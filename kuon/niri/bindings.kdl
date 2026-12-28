@@ -1,0 +1,79 @@
+// The names after each action group the actual keys in Settings.
+// A bare Super on niri 26.04 cannot distinguish a tap from a chord.
+binds {
+    Mod+A repeat=false { spawn "kuonctl" "start"; } // start
+    Mod+Space repeat=false { spawn "kuonctl" "search"; } // search
+    Mod+I repeat=false { spawn "kuonctl" "settings"; } // settings
+    Mod+N repeat=false { spawn "kuonctl" "nimb"; } // nimb
+    Mod+Return repeat=false { spawn "kuon-terminal"; } // terminal
+    Mod+T repeat=false { spawn "kuon-terminal"; } // terminal
+    Mod+Shift+Space repeat=false { switch-layout "next"; } // language
+    Mod+Q repeat=false { close-window; } // close
+    Mod+O repeat=false { toggle-overview; } // overview
+    Mod+V repeat=false { toggle-window-floating; } // floating
+    Mod+Shift+V repeat=false { switch-focus-between-floating-and-tiling; } // floatfocus
+    Mod+F repeat=false { maximize-column; } // maximize
+    Mod+Shift+F repeat=false { fullscreen-window; } // fullscreen
+    Mod+R { switch-preset-column-width; } // preset
+    Mod+Backslash { set-column-width "50%"; } // half
+    Mod+Minus { set-column-width "-10%"; } // narrower
+    Mod+Equal { set-column-width "+10%"; } // wider
+    Mod+C { center-column; } // center
+    Mod+Comma { consume-or-expel-window-left; } // joinleft
+    Mod+Period { consume-or-expel-window-right; } // joinright
+
+    Mod+Left { focus-column-left; } // left
+    Mod+H { focus-column-left; } // left
+    Mod+Right { focus-column-right; } // right
+    Mod+L { focus-column-right; } // right
+    Mod+Up { focus-window-up; } // up
+    Mod+K { focus-window-up; } // up
+    Mod+Down { focus-window-down; } // down
+    Mod+J { focus-window-down; } // down
+    Mod+Ctrl+Left { move-column-left; } // moveleft
+    Mod+Ctrl+H { move-column-left; } // moveleft
+    Mod+Ctrl+Right { move-column-right; } // moveright
+    Mod+Ctrl+L { move-column-right; } // moveright
+    Mod+Ctrl+Up { move-window-up; } // moveup
+    Mod+Ctrl+K { move-window-up; } // moveup
+    Mod+Ctrl+Down { move-window-down; } // movedown
+    Mod+Ctrl+J { move-window-down; } // movedown
+
+    Mod+Page_Up { focus-workspace-up; } // prevworkspace
+    Mod+Page_Down { focus-workspace-down; } // nextworkspace
+    Mod+Ctrl+Page_Up { move-column-to-workspace-up; } // moveprev
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; } // movenext
+    Mod+Tab repeat=false { focus-workspace-previous; } // previous
+    Mod+1 { focus-workspace 1; } // workspace
+    Mod+2 { focus-workspace 2; } // workspace
+    Mod+3 { focus-workspace 3; } // workspace
+    Mod+4 { focus-workspace 4; } // workspace
+    Mod+5 { focus-workspace 5; } // workspace
+    Mod+6 { focus-workspace 6; } // workspace
+    Mod+7 { focus-workspace 7; } // workspace
+    Mod+8 { focus-workspace 8; } // workspace
+    Mod+9 { focus-workspace 9; } // workspace
+    Mod+Ctrl+1 { move-column-to-workspace 1; } // send
+    Mod+Ctrl+2 { move-column-to-workspace 2; } // send
+    Mod+Ctrl+3 { move-column-to-workspace 3; } // send
+    Mod+Ctrl+4 { move-column-to-workspace 4; } // send
+    Mod+Ctrl+5 { move-column-to-workspace 5; } // send
+    Mod+Ctrl+6 { move-column-to-workspace 6; } // send
+    Mod+Ctrl+7 { move-column-to-workspace 7; } // send
+    Mod+Ctrl+8 { move-column-to-workspace 8; } // send
+    Mod+Ctrl+9 { move-column-to-workspace 9; } // send
+
+    XF86AudioRaiseVolume { spawn "kuonctl" "louder"; } // volup
+    XF86AudioLowerVolume { spawn "kuonctl" "quieter"; } // voldown
+    XF86AudioMute repeat=false { spawn "kuonctl" "mute"; } // mute
+    XF86AudioPlay repeat=false { spawn "kuonctl" "play"; } // play
+    XF86AudioPrev { spawn "kuonctl" "prev"; } // prev
+    XF86AudioNext { spawn "kuonctl" "next"; } // next
+    XF86MonBrightnessUp { spawn "kuonctl" "brighter"; } // brighter
+    XF86MonBrightnessDown { spawn "kuonctl" "dimmer"; } // dimmer
+
+    Print { screenshot; } // shot
+    Ctrl+Print { screenshot-screen; } // screen
+    Mod+Shift+Slash { show-hotkey-overlay; } // help
+    Mod+Shift+E repeat=false { quit; } // exit
+}

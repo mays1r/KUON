@@ -1,0 +1,2 @@
+include "config.kdl"
+animations { off; }

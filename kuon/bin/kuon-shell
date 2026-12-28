@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+# Keep application launches on the compositor's Wayland socket.
+export QT_QPA_PLATFORM=wayland
+exec "$KUON_QS" --no-duplicate --path "$KUON_ROOT/shell"

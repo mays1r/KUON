@@ -1,0 +1,3 @@
+// Nested compositor only. No XWayland integration or session imports.
+include "config.kdl"
+xwayland-satellite { off; }

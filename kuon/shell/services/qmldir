@@ -1,0 +1,7 @@
+singleton Prefs 1.0 Prefs.qml
+singleton Niri 1.0 Niri.qml
+singleton Ui 1.0 Ui.qml
+singleton Apps 1.0 Apps.qml
+singleton SystemInfo 1.0 SystemInfo.qml
+singleton Media 1.0 Media.qml
+Commands 1.0 Commands.qml
