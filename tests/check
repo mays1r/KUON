@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+cd "$(dirname -- "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1
+for script in install preview uninstall kuon/bin/* tests/check; do
+    sh -n "$script"
+done
+shellcheck install preview uninstall kuon/bin/* tests/check
+node tests/catalog.cjs
+/usr/bin/python3 -B -m unittest discover -s tests -v
+for file in kuon/niri/config.kdl kuon/niri/preview.kdl kuon/niri/reduced.kdl kuon/niri/preview-reduced.kdl; do
+    niri validate -c "$file"
+done
+foot --check-config --config kuon/foot.ini
+lint=${QMLLINT:-/usr/lib/qt6/bin/qmllint}
+if [ ! -x "$lint" ]; then lint=qmllint; fi
+"$lint" -E -W 0 -i kuon/shell/services/qmldir -i kuon/shell/theme/qmldir \
+    kuon/shell/shell.qml kuon/shell/*/*.qml
+echo 'KDL, Foot, shell scripts and QML checks passed.'
