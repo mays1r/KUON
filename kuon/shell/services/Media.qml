@@ -6,7 +6,8 @@ import Quickshell.Services.Pipewire
 
 Singleton {
     id: root
-    readonly property var players: Mpris.players.values
+    readonly property var playerModel: Mpris.players
+    readonly property var players: playerModel.values
     readonly property var player: players.find(p => p.isPlaying) || players[0] || null
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var audio: sink?.ready ? sink.audio : null

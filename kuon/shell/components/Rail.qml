@@ -1,5 +1,4 @@
 import QtQuick
-import "../theme"
 
 Rectangle {
     id: rail

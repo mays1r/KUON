@@ -28,8 +28,11 @@ Card {
     }
     function reset() {
         selection = 0;
-        apps.positionViewAtBeginning();
-        favorites.positionViewAtBeginning();
+        Qt.callLater(() => {
+            apps.forceLayout();
+            apps.positionViewAtBeginning();
+            favorites.positionViewAtBeginning();
+        });
     }
     onCountChanged: if (selection >= count) selection = 0
 
@@ -43,6 +46,15 @@ Card {
 
     ListView {
         id: favorites
+        snapMode: ListView.SnapToItem
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse
+            onWheel: event => {
+                const width = favorites.currentItem?.width ?? ((favorites.width - 18) / 4);
+                const target = favorites.contentX + Math.sign(-event.angleDelta.y) * (width + 6);
+                favorites.contentX = Math.max(0, Math.min(favorites.contentWidth - favorites.width, target));
+            }
+        }
         anchors { left: pinned.left; top: pinned.bottom; topMargin: 8; right: pinned.right }
         height: root.compact ? 54 : 68
         orientation: ListView.Horizontal
@@ -73,7 +85,12 @@ Card {
                 anchors { bottom: parent.bottom; bottomMargin: root.compact ? 5 : 8; horizontalCenter: parent.horizontalCenter }
                 width: parent.width - 10
                 horizontalAlignment: Text.AlignHCenter
-                text: favorite.modelData.name
+                text: {
+                    const app = favorite.modelData;
+                    if (app.name.length < 11 || !app.exe) return app.name;
+                    const token = app.name.split(" ").find(s => s.toLowerCase() === app.exe.toLowerCase());
+                    return token || app.name;
+                }
                 font.pixelSize: 12
                 color: favorite.selected ? Theme.glow : Theme.text
             }
@@ -88,17 +105,19 @@ Card {
     }
     ListView {
         id: apps
+        readonly property real rowSize: Math.max(1, height / Math.max(1, Math.round(height / (root.compact ? 34 : 40))))
+        snapMode: ListView.SnapToItem
         anchors { left: library.left; right: library.right; rightMargin: 6; top: library.bottom; topMargin: 6; bottom: parent.bottom; bottomMargin: 10 }
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: Apps.all
-        currentIndex: root.selection - Apps.favorites.length
+        currentIndex: Math.max(-1, root.selection - Apps.favorites.length)
         highlightMoveDuration: 0
         delegate: ApplicationRow {
             required property int index
             required property var modelData
             width: apps.width
-            height: Math.floor(apps.height / Math.max(1, Math.round(apps.height / (root.compact ? 34 : 40))))
+            height: apps.rowSize
             app: modelData
             showPin: true
             selected: root.navigating && apps.currentIndex === index

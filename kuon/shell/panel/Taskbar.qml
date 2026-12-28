@@ -7,9 +7,11 @@ import "../components"
 import "../theme"
 import "../services"
 
-PanelWindow {
+// QS creates its platform-specific PanelWindow at runtime. The shipped
+// tooling metadata describes the abstract interface.
+PanelWindow { // qmllint disable uncreatable-type
     id: root
-    readonly property string outputName: screen?.name || ""
+    required property string outputName
     readonly property var spaces: Niri.onOutput(outputName)
     readonly property var current: spaces.find(s => s.is_active)
     readonly property var tasks: Niri.onWorkspace(current?.id)
@@ -130,7 +132,7 @@ PanelWindow {
                 icon: task.app?.icon || ""
             }
             Label {
-                x: 34; width: parent.width - 40
+                x: 34; width: Math.max(0, parent.width - 40)
                 visible: parent.width >= 80
                 anchors.verticalCenter: parent.verticalCenter
                 text: task.description

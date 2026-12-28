@@ -59,6 +59,8 @@ Card {
         height: width
         anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: -3; right: parent.right; rightMargin: 32 }
         rotation: 2
+        layer.enabled: true
+        layer.smooth: true
         Rectangle {
             x: 7; y: 7; width: parent.width; height: parent.height
             color: Theme.bg; border.color: "#674052"; radius: 2

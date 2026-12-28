@@ -1,0 +1,61 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import "../theme"
+import "../components"
+import "../services"
+
+Item {
+    id: page
+    readonly property var info: SystemInfo.machine
+    readonly property var rows: [
+        [Prefs.tr("Версия", "Version"), "KUON " + Prefs.version + "  /  BLACK ARCHIVE"],
+        [Prefs.tr("Система", "System"), info.distro],
+        [Prefs.tr("Ядро", "Kernel"), info.kernel],
+        [Prefs.tr("Окружение", "Desktop"), "Niri " + Prefs.versions.NIRI + " · Quickshell " + Prefs.versions.QS],
+        [Prefs.tr("Устройство", "Device"), info.model],
+        [Prefs.tr("Процессор", "Processor"), info.cpu],
+        [Prefs.tr("Память", "Memory"), info.memory ? (info.memory / 1048576).toFixed(1) + " GiB" : ""],
+        [Prefs.tr("Свободно", "Free space"), info.homeFree ? (info.homeFree / 1073741824).toFixed(1) + " GiB  /  ~" : ""]
+    ].filter(pair => !!pair[1])
+    Heading {
+        id: heading
+        width: parent.width
+        text: Prefs.tr("О системе", "About")
+        hint: "Wayland"
+    }
+
+    ListView {
+        id: list
+        anchors { top: heading.bottom; topMargin: 12; left: parent.left; right: parent.right; rightMargin: 10; bottom: parent.bottom }
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        model: page.rows
+        delegate: Item {
+            id: detail
+            required property var modelData
+            width: list.width
+            height: Math.max(36, value.implicitHeight + 14)
+            Label {
+                x: 4; width: 112
+                anchors.verticalCenter: parent.verticalCenter
+                font.pixelSize: 13
+                color: Theme.muted
+                text: detail.modelData[0]
+            }
+            Label {
+                id: value
+                x: 120; width: parent.width - 120
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.Wrap
+                font.pixelSize: 13
+                text: detail.modelData[1]
+            }
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.edge }
+        }
+    }
+    ScrollMark {
+        anchors { top: list.top; bottom: list.bottom; right: parent.right }
+        view: list
+    }
+}

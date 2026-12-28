@@ -20,6 +20,11 @@ Singleton {
 
     function open(name, screenName) {
         dismiss.stop();
+        if (view === "nimb" && name !== "nimb") {
+            triggerInside = false;
+            islandInside = false;
+            dragging = false;
+        }
         output = screenName || currentScreen;
         view = name;
         if (name !== "nimb")

@@ -18,7 +18,8 @@ Singleton {
     property int refreshed: 0
     readonly property bool hasBattery: battery?.isPresent ?? false
     readonly property var battery: UPower.displayDevice
-    readonly property var network: Networking.devices.values.find(dev => dev.connected)
+    readonly property var deviceModel: Networking.devices
+    readonly property var network: deviceModel.values.find(dev => dev.connected)
     readonly property bool networkAvailable: Networking.backend !== NetworkBackendType.None
     readonly property bool wifi: network?.type === DeviceType.Wifi
     readonly property string connection: !networkAvailable ? Prefs.tr("Нет сервиса сети", "Network unavailable")

@@ -5,16 +5,19 @@ import "../theme"
 import "../services"
 import "../start"
 import "../search"
+import "../settings"
 
-PanelWindow {
+// QS creates its platform-specific PanelWindow at runtime. The shipped
+// tooling metadata describes the abstract interface.
+PanelWindow { // qmllint disable uncreatable-type
     id: overlay
     required property string outputName
-    readonly property bool open: Ui.output === outputName && ["start", "search"].includes(Ui.view)
+    readonly property bool open: Ui.output === outputName && ["start", "search", "settings"].includes(Ui.view)
     property string page: ""
     property real progress: open ? 1 : 0
 
     anchors { left: true; right: true; top: true; bottom: true }
-    margins.bottom: Theme.panelHeight
+    margins.bottom: Theme.panelHeight // qmllint disable missing-property
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "kuon-sheets"
@@ -34,12 +37,16 @@ PanelWindow {
             overlay.page = name;
             if (name === "start") start.reset();
             if (name === "search") search.reset();
+            if (name === "settings") settings.reset();
         }
     }
 
     Item {
         id: layer
-        anchors.fill: parent
+        // A hidden layer surface reports zero size before its first configure.
+        // Keep list geometry stable across maps, output changes and DPI changes.
+        width: parent.width || 1024
+        height: parent.height || 640
         enabled: overlay.open
         opacity: overlay.progress
         Keys.onEscapePressed: Ui.close()
@@ -56,6 +63,14 @@ PanelWindow {
             height: Math.min(590, parent.height - 24)
             x: 12
             y: parent.height - height - 12 + (1 - overlay.progress) * 12
+        }
+        Settings {
+            id: settings
+            visible: overlay.page === "settings"
+            width: Math.min(748, parent.width - 24)
+            height: Math.min(460, parent.height - 24)
+            x: Math.round((parent.width - width) / 2)
+            y: Math.round((parent.height - height) / 2) + (1 - overlay.progress) * 10
         }
         Search {
             id: search

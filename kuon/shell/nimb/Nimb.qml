@@ -5,7 +5,9 @@ import "../components"
 import "../theme"
 import "../services"
 
-PanelWindow {
+// QS creates its platform-specific PanelWindow at runtime. The shipped
+// tooling metadata describes the abstract interface.
+PanelWindow { // qmllint disable uncreatable-type
     id: island
     required property string outputName
     readonly property bool open: Ui.view === "nimb" && Ui.output === outputName
@@ -13,13 +15,13 @@ PanelWindow {
 
     anchors.bottom: true
     // The input surface includes the narrow visual gap above the taskbar.
-    margins.bottom: Theme.panelHeight
+    margins.bottom: Theme.panelHeight // qmllint disable missing-property
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "kuon-nimb"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
-    implicitWidth: Math.min(420, (screen?.width ?? 640) - 24)
+    implicitWidth: 420
     implicitHeight: SystemInfo.light ? 224 : 182
     visible: open || progress > 0
     Behavior on progress {

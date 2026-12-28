@@ -13,7 +13,7 @@ ShellRoot {
             id: output
             required property ShellScreen modelData
             Backdrop { screen: output.modelData }
-            Taskbar { screen: output.modelData }
+            Taskbar { screen: output.modelData; outputName: output.modelData.name }
             Sheets { screen: output.modelData; outputName: output.modelData.name }
             Nimb { screen: output.modelData; outputName: output.modelData.name }
         }

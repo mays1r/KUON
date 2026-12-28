@@ -5,7 +5,9 @@ import "../theme"
 import "../components"
 import "../services"
 
-PanelWindow {
+// QS creates its platform-specific PanelWindow at runtime. The shipped
+// tooling metadata describes the abstract interface.
+PanelWindow { // qmllint disable uncreatable-type
     id: root
     anchors { top: true; bottom: true; left: true; right: true }
     WlrLayershell.layer: WlrLayer.Background
