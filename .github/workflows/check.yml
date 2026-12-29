@@ -1,0 +1,45 @@
+name: Arch Linux checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nested-desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: archlinux:base
+      options: --shm-size=1g
+    steps:
+      - name: Prepare disposable Arch container
+        run: |
+          pacman -Syu --noconfirm --needed \
+            niri quickshell qt6-svg qt6-wayland qt6-declarative foot dbus mesa \
+            python python-gobject xdg-desktop-portal-gtk noto-fonts ttf-dejavu \
+            xorg-server-xvfb xorg-xkbcomp xorg-xdpyinfo libxkbcommon-x11 xdotool \
+            grim libxtst shellcheck desktop-file-utils nodejs git \
+            pipewire wireplumber mpv mpv-mpris
+          useradd -m -s /bin/bash kuontest
+          pacman -Q niri quickshell qt6-base foot mesa python xorg-server-xvfb
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify as an ordinary user
+        run: |
+          mkdir /home/kuontest/KUON
+          cp -r install uninstall preview kuon installer tests /home/kuontest/KUON/
+          chown -R kuontest:kuontest /home/kuontest/KUON
+          runuser -u kuontest -- env HOME=/home/kuontest /bin/bash -ec '
+            cd /home/kuontest/KUON
+            ./install --check
+            ./tests/check
+            ./tests/gui.py
+            ./tests/media.py
+            ./tests/measure.py --rounds 3 --idle 5
+          '
