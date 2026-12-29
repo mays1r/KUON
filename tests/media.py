@@ -86,7 +86,8 @@ def check(d, stack):
     control = d.work / "mpv.sock"
     plugin = Path("/usr/lib/mpv-mpris/mpris.so")
     assert plugin.is_file(), "This test requires Arch's mpv-mpris package"
-    stack.enter_context(service(d, "mpv", "--no-config", "--no-terminal", "--ao=null",
+    stack.enter_context(service(d, "mpv", "--no-config", "--no-terminal", "--ao=pipewire",
+                                "--audio-device=pipewire/kuon-fixture",
                                 "--no-video", "--pause", "--loop-file=inf", "--script=" + str(plugin),
                                 "--input-ipc-server=" + str(control), silent))
     d.restart()
@@ -100,6 +101,10 @@ def check(d, stack):
     d.key("space")
     until(lambda: mpv_paused(control) and not d.status()["playing"], what="pause via MPRIS")
     print("PASS  Nimb controls verified through mpv's own IPC")
+    d.key("space")
+    until(lambda: mpv_paused(control) is False, what="resume the silent audio stream")
+    d.run_cmd("wpctl", "set-volume", sink, "46%")
+    until(lambda: d.status()["volume"] == 46, what="external sink change in Nimb")
     d.move(633, 684)
     d.x("mousedown", 1)
     try:
@@ -118,7 +123,7 @@ def check(d, stack):
     until(lambda: "MUTED" not in d.run_cmd("wpctl", "get-volume", sink), what="sink unmute")
     d.move(50, 70)
     d.expect("")
-    print("PASS  Drag outside, 63% volume, mute and unmute verified directly with wpctl")
+    print("PASS  External 46%, drag outside, 63% volume, mute and unmute verified with wpctl")
     d.checked_log()
 
 
