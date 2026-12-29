@@ -55,7 +55,7 @@
     "shell/settings/Settings.qml": "9e309d1ed0f6d3d3003d52542822406bf5633135ae241db5176d43c49770567f",
     "shell/settings/Shortcuts.qml": "7a30a1967b7ba448c043a2fc452c7d5d4757b7543a7b1aefefdc4e806a5845fb",
     "shell/shell.qml": "1bca806479754518976712d713b7f3f28948d2c1f7787362b8982e255bd6f298",
-    "shell/start/Identity.qml": "a569ab279728bb77f9b6e0a4330210e49b8ae0e517be5533f4037e2329d2d19c",
+    "shell/start/Identity.qml": "0aa16d7341506598a63006dd0a3fb8695249984c387de0c8f6a6ca843cecb220",
     "shell/start/OverviewCard.qml": "25713fae805e9fa6ee9eeda11b26fd367bf6acf7ef04d3e4aa251799f4cb46cb",
     "shell/start/Power.qml": "ea2b647ab773e1b4aa24d79104a0de4307693c3d39d6e55823e6b5443028a02f",
     "shell/start/Programs.qml": "12a92ca40109482e097649200aba074f9014342a6bfbdf03ef671ddcf87418f5",

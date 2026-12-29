@@ -59,21 +59,23 @@ Card {
         height: width
         anchors { verticalCenter: parent.verticalCenter; verticalCenterOffset: -3; right: parent.right; rightMargin: 32 }
         rotation: 2
-        layer.enabled: true
-        layer.smooth: true
+        // Direct rendering keeps the raised stamp intact at fractional scale.
         Rectangle {
             x: 7; y: 7; width: parent.width; height: parent.height
             color: Theme.bg; border.color: "#674052"; radius: 2
+            antialiasing: true
         }
         Rectangle {
             anchors.fill: parent
             color: Theme.ivory
             border.color: "#9d6c7f"; radius: 2
+            antialiasing: true
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 5
                 color: Theme.raised
                 border.color: "#8d6273"
+                antialiasing: true
                 Image {
                     anchors.centerIn: parent
                     source: "../assets/mark.svg"
