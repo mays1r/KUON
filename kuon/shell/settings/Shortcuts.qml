@@ -15,14 +15,32 @@ Item {
         id: heading
         width: parent.width
         text: Prefs.tr("Горячие клавиши", "Shortcuts")
-        hint: Prefs.preview ? "Mod = Alt" : "Mod = Win"
+        hint: Prefs.preview ? Prefs.tr("Просмотр · Mod = Alt", "Preview · Mod = Alt") : "Mod = Win"
+    }
+    Label {
+        id: tap
+        anchors { top: heading.bottom; topMargin: 8; left: parent.left; right: parent.right }
+        text: Prefs.winTap
+            ? Prefs.tr("Win открывает Пуск при отпускании.", "Release Win alone to open Start.")
+            : Prefs.tr("Одиночный Win недоступен. Пуск — ", "Win alone is unavailable. Start — ")
+                + Prefs.mod + "+A / KUON"
+        font.pixelSize: 12
+        color: Theme.ivory
+        wrapMode: Text.WordWrap
+    }
+    Label {
+        id: navigation
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        text: Prefs.tr("← → разделы     ↑ ↓ список     Esc закрыть", "← → sections     ↑ ↓ list     Esc close")
+        font.pixelSize: 12
+        color: Theme.muted
     }
 
     ListView {
         id: list
         readonly property real rowHeight: height / Math.max(1, Math.round(height / 36))
         snapMode: ListView.SnapToItem
-        anchors { top: heading.bottom; topMargin: 8; left: parent.left; right: parent.right; rightMargin: 10; bottom: parent.bottom }
+        anchors { top: tap.bottom; topMargin: 6; left: parent.left; right: parent.right; rightMargin: 10; bottom: navigation.top; bottomMargin: 8 }
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         model: SystemInfo.keys

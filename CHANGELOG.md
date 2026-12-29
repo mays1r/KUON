@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 · 2026-12-29 · Fluid Control
+
+- Moved Nimb to a compact top-centre surface. Its input region follows the visible controls, with a continuous hover path, reversible motion and instant transitions in reduced motion mode. Fullscreen windows cover it.
+- Kept the bottom taskbar and removed the old trigger. Reserved a small top margin for tiled windows and short displays.
+- Bound Win+Tab to overview and Win+Ctrl+Tab to the previous workspace. Kept Alt+Tab and Alt+Shift+Tab on Niri’s own switcher and made workspaces 1–9 available from login.
+- Added native Win release where supported, with Win+A and KUON as fallbacks. Alt+Shift uses release-aware Niri or XKB rules. Updated Controls and the read-only installer diagnostics.
+- Tested upgrades from the published 0.1.0 tree, rollback, six display configurations, media controls and an SDDM login cycle. See the [measurements](docs/VALIDATION.md) and [controls](docs/CONTROLS.md).
+
 ## 0.1.0 · 2026-12-29
 
 First working release of the KUON Black Archive session for Niri.

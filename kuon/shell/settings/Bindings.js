@@ -8,6 +8,10 @@ const names = {
     language: ["Смена раскладки", "Switch keyboard layout"],
     close: ["Закрыть окно", "Close window"],
     overview: ["Обзор", "Overview"],
+    nextwindow: ["Следующее окно", "Next window"],
+    prevwindow: ["Предыдущее окно", "Previous window"],
+    nextapp: ["Следующее окно приложения", "Next window of this app"],
+    prevapp: ["Предыдущее окно приложения", "Previous window of this app"],
     floating: ["Плавающее окно", "Toggle floating"],
     floatfocus: ["Фокус между слоями", "Switch floating/tiling focus"],
     maximize: ["Развернуть колонку", "Maximize column"],
@@ -56,8 +60,8 @@ function display(combos, mod) {
     let values = combos;
     if (combos.length === 9 && combos.every((c, i) => c.endsWith("+" + (i + 1))))
         values = [combos[0] + "…9"];
-    const keys = {Mod: mod, Return: "Enter", Minus: "−", Equal: "=", Backslash: "\\",
-        Slash: "/", Comma:",", Period:".", Page_Up:"PgUp", Page_Down:"PgDn",
+    const keys = {Mod: mod, Super: "Win", Return: "Enter", Minus: "−", Equal: "=", Backslash: "\\",
+        Slash: "/", Comma:",", Period:".", grave:"\u0060", Page_Up:"PgUp", Page_Down:"PgDn",
         Left:"←", Up:"↑", Right:"→", Down:"↓"};
     return values.map(s => s.split("+").map(k => keys[k] || k).join("+")).join("  /  ");
 }

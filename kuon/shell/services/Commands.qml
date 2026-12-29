@@ -26,7 +26,7 @@ IpcHandler {
             lang: Prefs.data.language, motion: Prefs.motion, wallpaper: Prefs.data.wallpaper,
             profileError: Prefs.error, audio: !!Media.audio, volume: Media.volume,
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,
-            light: !!SystemInfo.light, bindings: SystemInfo.keys.length
+            light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls
         });
     }
 }

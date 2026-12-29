@@ -2,6 +2,7 @@
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from inventory import INVENTORY, SOURCE, validate, verified_source
 from transaction import apply, plan, safe_directory
 
 sys.path.insert(0, str(SOURCE / "lib"))
-from runtime import BASE_PACKAGES, OPTIONAL, dependencies, profile_path, read_profile
+from runtime import BASE_PACKAGES, OPTIONAL, dependencies, graphics_report, profile_path, read_profile
 
 
 def confirm(message):
@@ -87,11 +88,20 @@ def main():
             for folder in (home / ".config", profile_path().parent, task.prefix.parent / ".kuon-backups"):
                 safe_directory(folder)
             read_profile(profile_path())
-            _, versions = dependencies()
+            tools, versions = dependencies()
             print("Checked:", " · ".join(f"{k} {v}" for k, v in versions.items()))
-            print("KDL (4 variants), Foot and Python GIO: OK")
-            if versions["NIRI"] != "26.04" or versions["QS"] != "0.3.2":
-                print("Different build from Niri 26.04 / Quickshell 0.3.2. Test ./preview first.")
+            mode = tools["CONTROLS"]
+            print("Niri executable:", tools["NIRI"])
+            if args.check:
+                with open(tools["NIRI"], "rb") as binary:
+                    print("Niri SHA-256:", hashlib.file_digest(binary, "sha256").hexdigest())
+                print("Graphics (diagnostic only):", graphics_report())
+            print("Win tap:", "native release" if mode == "release" else "unsupported, use Win+A / KUON")
+            print("Alt+Shift:", {"release": "native release", "xkb": "XKB lock on release",
+                                 "base": "unavailable, use Win+Shift+Space"}[mode])
+            print("KDL (session, preview, normal and reduced motion), Foot and Python GIO: OK")
+            if versions["NIRI"] not in ("26.04", "26.12") or versions["QS"] != "0.3.2":
+                print("Different runtime from the tested builds. Test ./preview first.")
             if args.register_session:
                 if task.changed:
                     raise ValueError("Install the matching user copy with ./install first.")

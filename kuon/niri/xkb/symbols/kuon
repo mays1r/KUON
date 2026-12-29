@@ -1,0 +1,20 @@
+// Keep Shift and Mod1 effective. Any subsequent key cancels the pending group change.
+default partial modifier_keys
+xkb_symbols "toggle" {
+    key <LFSH> {
+        type[1] = "PC_ALT_LEVEL2", symbols[1] = [Shift_L, Shift_L],
+        actions[1] = [SetMods(modifiers=Shift), {SetMods(modifiers=Shift), LockGroup(group=+1, lockOnRelease)}]
+    };
+    key <RTSH> {
+        type[1] = "PC_ALT_LEVEL2", symbols[1] = [Shift_R, Shift_R],
+        actions[1] = [SetMods(modifiers=Shift), {SetMods(modifiers=Shift), LockGroup(group=+1, lockOnRelease)}]
+    };
+    key <LALT> {
+        type[1] = "TWO_LEVEL", symbols[1] = [Alt_L, Alt_L],
+        actions[1] = [SetMods(modifiers=Mod1), {SetMods(modifiers=Mod1), LockGroup(group=+1, lockOnRelease)}]
+    };
+    key <RALT> {
+        type[1] = "TWO_LEVEL", symbols[1] = [Alt_R, Alt_R],
+        actions[1] = [SetMods(modifiers=Mod1), {SetMods(modifiers=Mod1), LockGroup(group=+1, lockOnRelease)}]
+    };
+};

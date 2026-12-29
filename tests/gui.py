@@ -4,9 +4,11 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import struct
 import time
 
+from measure import Probe
 from nested import Nested, REPO, until
 
 
@@ -37,18 +39,34 @@ def check_windows(d):
     time.sleep(.25)
     windows = d.ipc("Windows")
     assert all(w["app_id"] == "foot" for w in windows)
-    assert all(w["layout"]["window_size"] == [665, 702] for w in windows), windows
+    assert all(w["layout"]["window_size"] == [665, 686] for w in windows), windows
     assert d.status()["windows"] == 2
     d.key("Alt_L+Left")
     until(lambda: d.ipc("FocusedWindow")["id"] == first["id"], what="keyboard focus")
-    d.click(480, 746)
+    d.click(782, 746)
     until(lambda: d.ipc("FocusedWindow")["id"] != first["id"], what="panel focus")
+    # Both points are inside the transparent part of the persistent surface.
+    d.click(599, 94)
+    until(lambda: d.ipc("FocusedWindow")["id"] == first["id"], what="left click-through")
+    d.click(758, 94)
+    until(lambda: d.ipc("FocusedWindow")["id"] != first["id"], what="right click-through")
+    d.key("Alt_L+n")
+    d.expect("nimb")
+    d.click(213, 305)
+    d.expect("")
+    until(lambda: (d.ipc("FocusedWindow") or {}).get("id") == first["id"], what="outside window click")
     d.key("Alt_L+Shift_L+f")
     until(lambda: d.ipc("FocusedWindow")["layout"]["window_size"] == [1366, 768], what="fullscreen")
+    time.sleep(.4)
+    d.move(683, 10)
+    time.sleep(.32)
+    assert not d.status()["view"] and d.ipc("FocusedWindow")
+    d.move(605, 400)
     d.key("Alt_L+Shift_L+f")
     d.key("Alt_L+v")
     until(lambda: d.ipc("FocusedWindow")["is_floating"], what="floating")
     d.key("Alt_L+v")
+    check_switcher(d)
     d.click(190, 747)
     until(lambda: any(s["idx"] == 2 and s["is_active"] for s in d.ipc("Workspaces")), what="workspace")
     time.sleep(.25)
@@ -56,13 +74,23 @@ def check_windows(d):
 
 
 def check_nimb(d):
+    island, = [s for s in d.ipc("Layers") if s["namespace"] == "kuon-nimb"]
+    assert island["layer"] == "Top" and island["keyboard_interactivity"] == "None"
+    d.key("Alt_L+n")
+    d.expect("nimb")
+    d.click(325, 355)
+    d.expect("")
+    time.sleep(.23)
     d.move(680, 744)
+    time.sleep(.28)
+    assert not d.status()["view"], "bottom duplicate"
+    d.move(680, 12)
     d.expect("nimb")
     time.sleep(.25)
-    d.move(682, 724)  # transparent seam above the trigger
+    d.move(682, 26)  # boundary between handle and controls
     time.sleep(.4)
     assert d.status()["view"] == "nimb"
-    d.move(680, 660)
+    d.move(680, 138)
     time.sleep(.4)
     assert d.status()["view"] == "nimb"
     d.move(70, 75)
@@ -72,17 +100,41 @@ def check_nimb(d):
     until(lambda: not d.status()["view"], interval=.01, what="leave timer")
     delay = time.monotonic() - left
     assert .18 <= delay < .55, delay
-    d.move(683, 746)  # reverse an in-flight close
+    time.sleep(.045)
+    d.move(683, 12)  # reverse an in-flight close
     d.expect("nimb")
     time.sleep(.38)
     assert d.status()["view"] == "nimb"
     d.key("Escape")
     d.expect("")
     d.move(300, 400)
-    d.click(682, 746)
+    d.click(682, 12)
     d.expect("nimb")
     d.move(200, 400)
     d.expect("")
+    time.sleep(.22)
+    probe = Probe(d)
+    try:
+        # Repeatedly reverse a close before its final frame, without waiting
+        # for the compositor to destroy or reconfigure a surface.
+        for _ in range(8):
+            probe.hover(True)
+            d.expect("nimb")
+            time.sleep(.09)
+            probe.hover(False)
+            until(lambda: not d.status()["view"], interval=.01, what="automatic close")
+            time.sleep(.035)
+        probe.hover(True)
+        d.expect("nimb")
+        time.sleep(.27)
+        assert max(probe.strip(610, 26)[:2]) >= 160
+        d.key("Escape")
+        d.expect("")
+        time.sleep(.25)
+        assert not d.status()["view"], "Escape immediately reopened on hover"
+        probe.hover(False)
+    finally:
+        probe.close(probe.display)
     print(f"PASS  Nimb seam, leave ({delay*1000:.0f} ms observed), re-entry, Escape and click")
 
 
@@ -102,6 +154,26 @@ def check_prefs(d):
     state = d.status()
     assert state["lang"] == "en" and state["wallpaper"] == "grid" and not state["motion"]
     assert not state["profileError"] and not state["light"]
+    probe = Probe(d)
+    try:
+        time.sleep(.3)
+        for enter in (True, False):
+            old = probe.strip(610, 26)
+            if enter:
+                probe.hover(True)
+            else:
+                probe.chord("Escape")
+            # Reduced motion must present the final state on the first change.
+            def changed():
+                red = probe.strip(610, 26)
+                return red if red != old else None
+            first = until(changed, interval=.003, what="instant transition")
+            assert (max(first[:2]) >= 160 if enter else max(first) < 100), first
+            time.sleep(.25)
+            assert first == probe.strip(610, 26), "intermediate animation frame in reduced motion"
+        probe.hover(False)
+    finally:
+        probe.close(probe.display)
     key_view(d, "Alt_L+i", "settings")
     d.click(758, 288)
     d.click(405, 277)
@@ -115,33 +187,173 @@ def check_prefs(d):
 
 
 def check_super(d):
-    # Test real Super chords on the nested backend, with only its modifier overridden.
+    # Use the actual selected entry point and Super as the nested modifier.
+    # Trace only KUON invocations on this disposable display. The real kuonctl
+    # still handles every invocation, including the release-only action.
+    mode = d.status()["controls"]
     test_kdl = d.work / "super.kdl"
-    config = REPO / "kuon/niri/preview.kdl"
-    test_kdl.write_text(f'include {json.dumps(str(config))}\ninput {{ mod-key-nested "Super"; }}\n')
+    config = REPO / "kuon/niri" / (("" if mode == "base" else mode + "-") + "preview.kdl")
+    calls = d.work / "calls"
+    calls.touch()
+    wrapper = d.work / "kuonctl"
+    wrapper.write_text("#!/bin/sh\n" + "printf '%s\\n' \"$1\" >> " + shlex.quote(str(calls)) +
+                       '\nexec "$KUON_ROOT/bin/kuonctl" "$@"\n')
+    wrapper.chmod(0o700)
+    path = os.pathsep.join([str(d.work), str(REPO / "kuon/bin"), d.env["PATH"]])
+    test_kdl.write_text(f'include {json.dumps(str(config))}\ninput {{ mod-key-nested "Super"; }}\n'
+                        f'environment {{ PATH {json.dumps(path)}; }}\n')
     d.run_cmd("niri", "validate", "-c", test_kdl)
     d.action("LoadConfigFile", path=str(test_kdl))
-    time.sleep(.45)
-    d.key("Super_L")
-    time.sleep(.2)
-    assert not d.status()["view"]
-    for key, view in [("space", "search"), ("i", "settings"), ("a", "start")]:
+    time.sleep(.55)
+    expected = []
+    for key in ("Super_L", "Super_R"):
+        d.x("keydown", key)
+        time.sleep(.2)
+        assert not d.status()["view"] and calls.read_text().splitlines() == expected
+        d.x("keyup", key)
+        if mode == "release":
+            expected.append("start")
+            d.expect("start")
+            time.sleep(.26)
+            assert d.status()["view"] == "start"
+            d.key("Escape")
+            d.expect("")
+        else:
+            time.sleep(.25)
+            assert not d.status()["view"]
+        assert calls.read_text().splitlines() == expected, calls.read_text()
+    for key, view in [("space", "search"), ("i", "settings"), ("a", "start"), ("n", "nimb")]:
         key_view(d, "Super_L+" + key, view)
+        expected.append(view)
+        assert d.status()["view"] == view and calls.read_text().splitlines() == expected
         d.key("Escape")
         d.expect("")
+    d.key("Super_L+Tab")
+    until(lambda: d.ipc("OverviewState")["is_open"], what="Win+Tab overview")
+    d.key("Escape")
+    until(lambda: not d.ipc("OverviewState")["is_open"], what="leave overview")
+    time.sleep(.3)
+    for index in range(1, 10):
+        d.key(f"Super_L+{index}")
+        until(lambda: any(s["idx"] == index and s["is_active"] for s in d.ipc("Workspaces")),
+              what=f"Super+{index}")
     before = len(d.ipc("Windows"))
     d.key("Super_L+Return")
     until(lambda: len(d.ipc("Windows")) == before + 1, what="Super+Enter")
-    assert not d.status()["view"]
+    time.sleep(.35)
+    assert not d.status()["view"] and calls.read_text().splitlines() == expected
     d.key("Super_L+3")
     d.action("LoadConfigFile", path=str(config))
     time.sleep(.5)
-    print("PASS  Injected Super+A/Space/I/Enter, unbound bare Super (nested backend)")
+    print(f"PASS  Win release ({mode}), one action per chord, overview, workspaces 1–9 and terminal")
+
+
+def check_switcher(d):
+    layout = lambda: d.ipc("KeyboardLayouts")["current_idx"]
+    focus = lambda: (d.ipc("FocusedWindow") or {}).get("id")
+    assert layout() == 0
+    mode = d.status()["controls"]
+    for order in ("Alt_L+Shift_L", "Shift_L+Alt_L", "Alt_R+Shift_R", "Shift_R+Alt_R"):
+        previous = layout()
+        d.key(order)
+        if mode != "base":
+            until(lambda: layout() != previous, what=f"{order} layout")
+        else:
+            assert layout() == previous
+    assert layout() == 0
+    # Establish a known MRU order. Niri's default debounce is 750 ms.
+    first, second = [w["id"] for w in d.ipc("Windows")]
+    for win in (first, second):
+        d.action("FocusWindow", id=win)
+        until(lambda: focus() == win, what="prepare focus order")
+        time.sleep(.85)
+    d.key("Alt_L+Return")
+    until(lambda: len(d.ipc("Windows")) == 3 and focus() not in (None, first, second),
+          what="third terminal")
+    third = focus()
+    time.sleep(.85)
+    for key, target in (("Alt_L+Tab", second), ("Alt_L+Tab", third),
+                        ("Alt_L+Shift_L+Tab", first), ("Shift_L+Alt_L+Tab", second)):
+        d.key(key)
+        until(lambda: focus() == target, what=f"{key} selected {target}")
+        time.sleep(.85)
+        assert layout() == 0 and not d.status()["view"]
+    d.key("Alt_L+Shift_L+space")
+    until(lambda: layout() == 1, what="layout fallback")
+    d.key("Alt_L+Shift_L+Tab")
+    until(lambda: focus() != second and focus(), what="reverse in Russian")
+    time.sleep(.25)
+    assert layout() == 1
+    d.key("Alt_L+Shift_L+space")
+    until(lambda: layout() == 0, what="restore English")
+    d.key("Alt_L+q")
+    until(lambda: len(d.ipc("Windows")) == 2, what="close focused window")
+    print("PASS  Native forward/reverse MRU on 3 Foot windows and layout isolation in both languages")
+
+
+def check_region(d, width, scale):
+    cx = width // 2
+    # Moving a floating window back to a column retains a fixed pixel
+    # width. Restore proportional tiling using the real 50% shortcut.
+    d.key("Alt_L+Left")
+    d.key("Alt_L+backslash")
+    time.sleep(.38)
+    d.key("Alt_L+Right")
+    d.key("Alt_L+backslash")
+    time.sleep(.38)
+
+    def active():
+        return (d.ipc("FocusedWindow") or {}).get("id")
+
+    def sizes():
+        return sorted((w["id"], w["layout"]["window_size"]) for w in d.ipc("Windows"))
+
+    def halves():
+        windows = [w for w in d.ipc("Windows") if w["workspace_id"] == workspace]
+        return len(windows) == 2 and all(abs(w["layout"]["window_size"][0] -
+                                             (width / scale - 36) / 2) <= 2 for w in windows)
+
+    workspace = next(s["id"] for s in d.ipc("Workspaces") if s["is_active"])
+    until(halves, what="two 50% columns")
+    before = sizes()
+    right = until(active, what="right column")
+    d.click(cx - round(75 * scale), round(94 * scale))
+    until(lambda: active() and active() != right, what="left window below collapsed Nimb")
+    d.click(cx + round(75 * scale), round(94 * scale))
+    until(lambda: active() == right, what="right window below collapsed Nimb")
+    d.move(cx - round(125 * scale), round(10 * scale))
+    time.sleep(.12)
+    assert not d.status()["view"], "transparent shoulder captured input"
+    d.move(cx, round(10 * scale))
+    d.expect("nimb")
+    time.sleep(.27)
+    probe = Probe(d)
+    try:
+        for sign in (-1, 1):
+            # Check actual pixel bounds at both ends of the 420 logical-pixel rule.
+            x = cx + sign * round(203 * scale)
+            y = round(26 * scale)
+            assert max(probe.strip(x, y - 2)[:6]) >= 140, (x, y, scale)
+    finally:
+        probe.close(probe.display)
+    d.move(cx, round(26 * scale))
+    d.move(cx + round(180 * scale), round(125 * scale))
+    time.sleep(.32)
+    assert d.status()["view"] == "nimb"
+    assert before == sizes(), "window resized while opening Nimb"
+    d.move(cx + round(225 * scale), round(123 * scale))
+    d.expect("")
+    time.sleep(.25)
+    assert before == sizes(), "window resized while closing Nimb"
 
 
 def check_sizes(d):
-    for width, height, scale in [(1366, 768, 1), (1366, 768, 1.25), (1366, 768, 1.5), (1920, 1080, 1)]:
+    d.key("Alt_L+1")
+    until(lambda: any(s["idx"] == 1 and s["is_active"] for s in d.ipc("Workspaces")), what="workspace 1")
+    time.sleep(.32)
+    for width, height, scale in [(w, h, s) for w, h in [(1366, 768), (1920, 1080)] for s in (1, 1.25, 1.5)]:
         d.size(width, height, scale)
+        check_region(d, width, scale)
         for key, view in (("a", "start"), ("space", "search"), ("i", "settings"), ("n", "nimb")):
             key_view(d, "Alt_L+" + key, view)
             out = d.work / "check.png"
@@ -164,14 +376,32 @@ def check_cycles(d):
     d.key("Escape")
     d.expect("")
     assert d.pid() == pid
-    assert len(d.ipc("Layers")) == 2
+    assert sorted(s["namespace"] for s in d.ipc("Layers")) == ["kuon-nimb", "kuon-panel", "kuon-paper"]
     d.checked_log()
     print("PASS  Rapid switches, single shell and no stuck overlay")
+
+
+def check_text_input(d):
+    # Test what an actual Wayland client receives, including shifted keys.
+    output = d.work / "typed"
+    d.action("Spawn", command=["kuon-terminal", "-e", "sh", "-c",
+                               'read -r line; printf %s "$line" > "$1"', "client", str(output)])
+    until(lambda: (d.ipc("FocusedWindow") or {}).get("app_id") == "foot", what="terminal input")
+    time.sleep(.42)
+    forward, reverse = ("Alt_L+Shift_L", "Shift_L+Alt_L") if d.status()["controls"] != "base" else (
+        "Alt_L+Shift_L+space", "Alt_L+Shift_L+space")
+    for key in ("a", "Shift_L+a", forward, "a", "Shift_L+a", reverse, "a", "Return"):
+        d.key(key)
+    until(lambda: output.exists() and output.stat().st_size, what="terminal received test line")
+    assert output.read_text() == "aAфФa", output.read_text()
+    until(lambda: not d.ipc("Windows"), what="test terminal closed")
+    print("PASS  English, Russian, Shift and back to English as read by Foot")
 
 
 def main():
     assert os.geteuid() != 0, "Run as an ordinary user"
     with Nested() as desktop:
+        check_text_input(desktop)
         check_windows(desktop)
         check_nimb(desktop)
         check_prefs(desktop)

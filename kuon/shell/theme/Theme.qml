@@ -28,7 +28,8 @@ QtObject {
     readonly property bool hasKanji: Qt.fontFamilies().some(s => /CJK|Source Han|IPAGothic|Meiryo|WenQuanYi/.test(s))
 
     readonly property int panelHeight: 42
+    readonly property int nimbHeight: 26
     readonly property int reaction: 120
     readonly property int transition: 185
-    readonly property int closeDelay: 245
+    readonly property int closeDelay: 190
 }

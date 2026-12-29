@@ -10,7 +10,13 @@ import re
 import statistics as stats
 import time
 
-from nested import Nested, until
+from nested import Nested, REPO, until
+
+
+def report(label, values, unit="ms"):
+    p95 = sorted(values)[math.ceil(.95 * len(values)) - 1]
+    print(f"{label} n={len(values)} median {stats.median(values):.1f} {unit} "
+          f"p95 {p95:.1f} {unit} range {min(values):.1f}–{max(values):.1f} {unit}", flush=True)
 
 
 def bind(lib, name, output, *parameters):
@@ -31,6 +37,7 @@ class Probe:
         self.window = int(desktop.window)
         self.close = bind(x, "XCloseDisplay", integer, ptr)
         self.send = bind(test, "XTestFakeKeyEvent", integer, ptr, uint, integer, word)
+        self.motion = bind(test, "XTestFakeMotionEvent", integer, ptr, integer, integer, integer, word)
         self.flush = bind(x, "XFlush", integer, ptr)
         self.read = bind(x, "XGetImage", ptr, ptr, word, integer, integer, uint, uint, word, integer)
         self.pixel = bind(x, "XGetPixel", word, ptr, integer, integer)
@@ -38,8 +45,16 @@ class Probe:
         keycode = bind(x, "XKeysymToKeycode", c.c_ubyte, ptr, word)
         symbol = bind(x, "XStringToKeysym", word, c.c_char_p)
         self.keys = {name: keycode(self.display, symbol(name.encode()))
-                     for name in ("Alt_L", "a", "i", "Escape")}
+                     for name in ("Alt_L", "a", "space", "i", "Escape")}
         assert all(self.keys.values())
+        self.legacy = (REPO / "kuon/VERSION").read_text().strip() == "0.1.0"
+        self.trigger_y = 745 if self.legacy else 12
+        self.accent_y = 544 if self.legacy else 26
+
+    def hover(self, enter):
+        x, y = (683, self.trigger_y) if enter else (200, 300)
+        assert self.motion(self.display, -1, x, y, 0)
+        self.flush(self.display)
 
     def chord(self, *keys):
         for name in keys:
@@ -58,7 +73,7 @@ class Probe:
             self.free(image)
 
     def sample(self, key):
-        x, y = (63, 124) if key == "a" else (350, 133)
+        x, y = {"a": (63, 124), "space": (465, 144), "i": (350, 133)}[key]
         base = self.strip(x, y)
         assert max(base) < 100, base
         first = None
@@ -79,6 +94,39 @@ class Probe:
         until(lambda: self.strip(x, y) == base, interval=.01, what="restored background")
         time.sleep(.16)
         return first, elapsed
+
+    def island(self):
+        # Same part of the upper accent in both versions. It moves while fading
+        # in 0.1.0, hence a strip instead of just the final pixel.
+        background = self.strip(610, self.accent_y)
+        assert max(background) < 100, background
+        for enter in (True, False):
+            previous = self.strip(610, self.accent_y)
+            if not enter:
+                assert previous[0] >= 160, previous
+            changes = []
+            first = near = None
+            start = time.perf_counter()
+            self.hover(enter)
+            while True:
+                red = self.strip(610, self.accent_y)
+                elapsed = (time.perf_counter() - start) * 1000
+                if red != previous:
+                    changes.append(elapsed)
+                    previous = red
+                delta = max(abs(a - b) for a, b in zip(red, background))
+                if first is None and (delta >= 12 if enter else red[0] < 156):
+                    first = elapsed
+                if near is None and (max(red[:2]) >= 160 if enter else delta < 8):
+                    near = elapsed
+                if near is not None and elapsed > near + 140:
+                    break
+                assert elapsed < 2500, (enter, background, red, changes)
+                time.sleep(.003)
+            assert first is not None and len(changes) > 1, changes
+            if not enter:
+                assert red == background, (red, background)
+            yield first, near, [b - a for a, b in zip(changes, changes[1:])]
 
 
 def resources(pid):
@@ -103,27 +151,36 @@ def resources(pid):
 def timings(d, rounds):
     probe = Probe(d)
     pid = d.pid()
-    data = {"a": [], "i": []}
+    data = {"a": [], "space": [], "i": []}
+    phases = {"Nimb open": [], "Nimb leave": []}
     try:
         for index in range(rounds + 2):
             for key in data:
                 sample = probe.sample(key)
                 if index >= 2:
                     data[key].append(sample)
+            for phase, values in zip(phases, probe.island()):
+                if index >= 2:
+                    phases[phase].append(values)
             if index == 1:
                 print("After warm-up")
                 before = resources(pid)
         d.expect("")
         assert d.pid() == pid
-        print(f"After {rounds * 2} open/close cycles")
+        print(f"After {rounds * 4} open/close cycles")
         after = resources(pid)
         assert after[1] <= before[1] + 8 and after[2] <= before[2] + 1, (before, after)
         for key, samples in data.items():
             for phase, values in zip(("First visible", "Near-opaque"), zip(*samples)):
-                name = "Start" if key == "a" else "Settings"
-                p95 = sorted(values)[math.ceil(.95 * len(values)) - 1]
-                print(f"{name} {phase} n={len(values)} median {stats.median(values):.1f} ms "
-                      f"p95 {p95:.1f} ms range {min(values):.1f}–{max(values):.1f} ms")
+                name = {"a": "Start", "space": "Search", "i": "Settings"}[key]
+                report(f"{name} {phase}", values)
+        for name, samples in phases.items():
+            first, near, intervals = zip(*samples)
+            report(f"{name} first", first)
+            report(f"{name} near", near)
+            report(f"{name} visible changes", [len(seq) + 1 for seq in intervals], "frames")
+            report(f"{name} between changes", [t for seq in intervals for t in seq])
+            report(f"{name} longest gap per cycle", [max(seq) for seq in intervals])
     finally:
         probe.close(probe.display)
 
@@ -134,16 +191,20 @@ def measure_idle(d, seconds):
     trace = d.work / "wayland.log"
     d.restart(["sh", "-c", 'exec env WAYLAND_DEBUG=client kuon-shell 2>"$1"', "trace", str(trace)])
     pid = d.pid()
+    niri_pid = int(d.sock.stem.rsplit(".", 1)[1])
+    assert (Path("/proc") / str(niri_pid) / "comm").read_text().strip() == "niri"
     time.sleep(3)
     commits = re.compile(rb"wl_surface[@#]\d+\.commit\(")
     start = trace.stat().st_size
     assert commits.search(trace.read_bytes()), "Expected startup surface commits in the Wayland trace"
     print(f"Idle for {seconds} seconds")
     ticks = resources(pid)[0]
+    niri_ticks = resources(niri_pid)[0]
     start_time = time.monotonic()
     time.sleep(seconds)
     elapsed = time.monotonic() - start_time
     end_ticks, _, _ = resources(pid)
+    niri_end, _, _ = resources(niri_pid)
     with trace.open("rb") as fd:
         fd.seek(start)
         lines = fd.read()
@@ -151,13 +212,34 @@ def measure_idle(d, seconds):
     cpu = (end_ticks - ticks) / os.sysconf("SC_CLK_TCK")
     print(f"Idle {elapsed:.2f} s, shell CPU {cpu:.3f} s ({100 * cpu / elapsed:.3f}% of one core), "
           f"Wayland surface commits {count}", flush=True)
+    niri_cpu = (niri_end - niri_ticks) / os.sysconf("SC_CLK_TCK")
+    print(f"Niri CPU {niri_cpu:.3f} s ({100 * niri_cpu / elapsed:.3f}% of one core)", flush=True)
     assert count <= math.ceil(seconds / 60) * 6 + 6, "Unexpected idle redraws"
     assert d.pid() == pid
+
+    # Count remaps independently from X11 timing. Ignore transient client object
+    # numbers, which Wayland can recycle between consecutive openings.
+    start = trace.stat().st_size
+    probe = Probe(d)
+    try:
+        for _ in range(3):
+            probe.hover(True)
+            d.expect("nimb")
+            time.sleep(.35)
+            probe.hover(False)
+            d.expect("")
+            time.sleep(.32)
+    finally:
+        probe.close(probe.display)
+    lines = trace.read_bytes()[start:]
+    maps = len(re.findall(rb'get_layer_surface\([^\n]*"kuon-nimb"', lines))
+    print(f"3 hover cycles, layer creations {maps}, shell commits {len(commits.findall(lines))}")
+    assert maps == (3 if probe.legacy else 0)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rounds", type=int, default=20)
+    parser.add_argument("--rounds", type=int, default=40)
     parser.add_argument("--idle", type=int, default=120)
     args = parser.parse_args()
     assert args.rounds >= 1 and args.idle >= 1 and os.geteuid() != 0

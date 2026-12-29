@@ -15,7 +15,11 @@ ShellRoot {
             Backdrop { screen: output.modelData }
             Taskbar { screen: output.modelData; outputName: output.modelData.name }
             Sheets { screen: output.modelData; outputName: output.modelData.name }
-            Nimb { screen: output.modelData; outputName: output.modelData.name }
+            Nimb {
+                screen: output.modelData
+                outputName: output.modelData.name
+                outputWidth: output.modelData.width
+            }
         }
     }
 }

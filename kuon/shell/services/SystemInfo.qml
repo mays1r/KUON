@@ -26,7 +26,7 @@ Singleton {
         : !network ? Prefs.tr("Нет сети", "Offline")
         : wifi ? (network.networks.values.find(n => n.connected)?.name || "Wi-Fi")
         : "Ethernet"
-    readonly property var keys: parseKeys(keyFile.text())
+    readonly property var keys: parseKeys(keyFile.text() + "\n" + (Prefs.winTap ? releaseFile.text() : ""))
     readonly property real memoryLoad: machine.memory && machine.available
         ? 1 - machine.available / machine.memory : -1
 
@@ -39,6 +39,8 @@ Singleton {
             if (!groups[match[2]]) groups[match[2]] = [];
             groups[match[2]].push(match[1]);
         }
+        if (Prefs.controls === "xkb" && groups.language)
+            groups.language.unshift("Alt+Shift");
         return Object.keys(groups).map(key => ({key: key, combos: groups[key]}));
     }
 
@@ -76,6 +78,11 @@ Singleton {
     FileView {
         id: keyFile
         path: Prefs.base + "/niri/bindings.kdl"
+        blockLoading: true
+    }
+    FileView {
+        id: releaseFile
+        path: Prefs.winTap ? Prefs.base + "/niri/release.kdl" : ""
         blockLoading: true
     }
     Process {

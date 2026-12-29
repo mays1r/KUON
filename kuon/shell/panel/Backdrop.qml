@@ -13,8 +13,19 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "kuon-paper"
     exclusionMode: ExclusionMode.Ignore
-    mask: Region {}
+    // Keyboard invocation may start with the cursor far from the island.
+    // Only the wallpaper behind windows listens for this outside click.
+    mask: Region {
+        width: Ui.keyboardIsland ? root.width : 0
+        height: root.height
+    }
     color: Theme.bg
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: Ui.keyboardIsland
+        onPressed: Ui.close()
+    }
 
     Image {
         anchors.fill: parent

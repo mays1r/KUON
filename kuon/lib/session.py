@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 
-from runtime import ROOT, dependencies, profile_path, read_profile
+from runtime import ROOT, config_path, dependencies, profile_path, read_profile
 
 
 def prepare_profile(path):
@@ -102,7 +102,10 @@ def launch(preview, temp=None):
     profile = prepare_profile(path)
     cfg = ("preview" if profile["animations"] else "preview-reduced") if preview else (
         "config" if profile["animations"] else "reduced")
-    config = ROOT / "niri" / (cfg + ".kdl")
+    config = config_path(ROOT, cfg, tools["CONTROLS"])
+    if tools["CONTROLS"] == "xkb":
+        # Scoped to this compositor. xkb.kdl drops the path for its children.
+        env["XKB_CONFIG_EXTRA_PATH"] = str(ROOT / "niri/xkb")
     env.update(KUON_PROFILE=str(path), NIRI_CONFIG=str(config))
     args = [tools["NIRI"], "--config", str(config)]
     if preview:

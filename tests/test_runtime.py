@@ -54,19 +54,62 @@ class DesktopEntries(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
+    def test_graphics_diagnostics_are_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for index, vendor in enumerate(("0x8086", "0x1002", "0x10de")):
+                device = root / f"card{index}/device"
+                device.mkdir(parents=True)
+                (device / "vendor").write_text(vendor)
+            (root / "card0-eDP-1").mkdir()
+            (root / "renderD128").touch()
+            before = dict(os.environ)
+            self.assertEqual(runtime.graphics_report(root, root),
+                             "DRM card0 Intel, card1 AMD, card2 NVIDIA, accessible render nodes renderD128")
+            self.assertEqual(dict(os.environ), before)
+
     def test_bindings_are_unique_and_localized(self):
         kdl = (BASE / "niri/bindings.kdl").read_text()
-        rows = re.findall(r"^    (\S+)\s+.*\}\s+// (\w+)$", kdl, re.M)
-        self.assertEqual(len(rows), kdl.count("{") - 1)
-        self.assertEqual(len(set(key for key, group in rows)), len(rows))
+        kdl += "\n" + (BASE / "niri/release.kdl").read_text()
+        rows = re.findall(r"^[ \t]+(\S+)\s+.*\}\s+// (\w+)$", kdl, re.M)
+        self.assertEqual(len(rows), sum(bool(re.match(r"^\s*\S+.*\}\s*(//.*)?$", line))
+                                        for line in kdl.splitlines() if line.strip() != "}"))
+        for mod in ("Super", "Alt"):
+            combos = [tuple(sorted(key.replace("Mod+", mod + "+").split("+"))) for key, _ in rows]
+            self.assertEqual(len(set(combos)), len(rows))
         labels = (BASE / "shell/settings/Bindings.js").read_text()
         self.assertEqual(set(group for key, group in rows),
                          set(re.findall(r"^    (\w+): \[", labels, re.M)))
         mapping = dict(rows)
         for key, expected in (("Mod+A", "start"), ("Mod+I", "settings"),
-                              ("Mod+Space", "search"), ("Mod+Return", "terminal")):
+                              ("Mod+Space", "search"), ("Mod+Return", "terminal"),
+                              ("Super", "start"), ("Super+Tab", "overview"),
+                              ("Alt+Tab", "nextwindow"), ("Alt+Shift+Tab", "prevwindow"),
+                              ("Alt+Shift", "language"), ("Mod+Backslash", "half")):
             self.assertEqual(mapping[key], expected)
+        for index in range(1, 10):
+            self.assertEqual(mapping[f"Mod+{index}"], "workspace")
+            self.assertEqual(mapping[f"Mod+Ctrl+{index}"], "send")
+        self.assertIn('Super { release { spawn "kuonctl" "start"; }; }', kdl)
+        self.assertIn('Alt+Shift { release { switch-layout "next"; }; }', kdl)
         self.assertFalse(any(key.endswith(("Super_L", "Super_R")) for key in mapping))
+
+    def test_parser_capability_not_version_selects_the_config(self):
+        with patch.object(runtime.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            self.assertEqual(runtime.controls("/exact/niri"), "release")
+            self.assertEqual(run.call_args.args[0], ["/exact/niri", "validate", "--config",
+                                                    BASE / "niri/release.kdl"])
+            run.return_value.returncode = 1
+            with patch.object(runtime.ctypes, "CDLL", return_value=object()):
+                self.assertEqual(runtime.controls("/exact/niri"), "base")
+            with patch.object(runtime.ctypes, "CDLL") as lib:
+                lib.return_value.xkb_keymap_new_from_names2 = object()
+                self.assertEqual(runtime.controls("/exact/niri"), "xkb")
+        for mode in ("xkb", "release"):
+            for config in runtime.CONFIGS:
+                self.assertEqual(runtime.config_path(BASE, config, mode).read_text().splitlines(),
+                                 [f'include "{config}.kdl"', f'include "{mode}.kdl"'])
 
     def test_invalid_kdl_blocks_install_preflight(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -106,7 +149,11 @@ class Config(unittest.TestCase):
                 self.assertNotIn(key, nested)
             self.assertEqual(nested["WAYLAND_DISPLAY"], str(parent / "wayland-0"))
             self.assertEqual(nested["XDG_RUNTIME_DIR"], str(work))
-            self.assertEqual(Path(nested["NIRI_CONFIG"]).name, "preview.kdl")
+            mode = runtime.controls(nested["KUON_NIRI"])
+            self.assertEqual(Path(nested["NIRI_CONFIG"]), runtime.config_path(BASE, "preview", mode))
+            self.assertEqual(nested["KUON_CONTROLS"], mode)
+            if mode == "xkb":
+                self.assertEqual(nested["XKB_CONFIG_EXTRA_PATH"], str(BASE / "niri/xkb"))
             self.assertTrue(Path(nested["KUON_PROFILE"]).is_relative_to(work))
 
     def test_login_passes_explicit_config_no_global_changes(self):
@@ -118,7 +165,8 @@ class Config(unittest.TestCase):
             with patch.dict(os.environ, {"HOME": tmp}), patch.object(session.os, "execve") as start:
                 session.launch(False)
             executable, cmd, env = start.call_args.args
-            self.assertEqual(cmd, [executable, "--config", str(BASE / "niri/reduced.kdl"), "--session"])
+            config = runtime.config_path(BASE, "reduced", runtime.controls(executable))
+            self.assertEqual(cmd, [executable, "--config", str(config), "--session"])
             self.assertEqual(env["KUON_PROFILE"], str(path))
             self.assertEqual(env["NIRI_CONFIG"], cmd[2])
             self.assertFalse((home / ".config/niri").exists())

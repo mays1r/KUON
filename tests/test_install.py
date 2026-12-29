@@ -66,7 +66,7 @@ class PrivateHome(unittest.TestCase):
 class InstallTests(PrivateHome):
     def test_bundle_matches_checkout(self):
         self.assertEqual(len(self.allowed), len(inventory.build()["files"]))
-        self.assertEqual(self.bundle["release"], "0.1.0")
+        self.assertEqual(self.bundle["release"], "0.1.1")
 
     def test_cli_readonly_repeated_install_remove(self):
         self.put(self.home / ".config-angelos/test", "do not edit")
@@ -151,12 +151,15 @@ class InstallTests(PrivateHome):
         self.assertEqual(path.read_text(), "personal edit")
 
     def upgrade(self):
-        self.install()
+        old = self.home / "previous"
+        shutil.copytree(self.source, old)
+        self.put(old / "VERSION", "0.1.0\n")
+        self.put(old / "shell/assets/mark.svg", "<svg/>")
+        transaction.apply(self.plan(inventory.build(old)), old)
+        # The corruption tests mutate the candidate. Keep both trees private.
         new = self.home / "candidate"
         shutil.copytree(self.source, new)
-        self.put(new / "VERSION", "0.1.1\n")
-        self.put(new / "shell/assets/mark.svg", "<svg/>")
-        return new, self.plan(inventory.build(new))
+        return new, self.plan(self.bundle)
 
     def test_upgrade_backs_up_only_changed_files(self):
         new, task = self.upgrade()

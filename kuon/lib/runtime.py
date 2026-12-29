@@ -1,5 +1,6 @@
 """Shared checks. This module must never create files when imported."""
 
+import ctypes
 import json
 import os
 from pathlib import Path
@@ -65,6 +66,45 @@ def checked(command):
     return message
 
 
+def controls(binary, root=ROOT):
+    # Probe the actual parser, including release-only modifier syntax. Distros
+    # can ship backports or a modified build with the same version number.
+    probe = subprocess.run([binary, "validate", "--config", root / "niri/release.kdl"],
+                           capture_output=True, timeout=10)
+    if probe.returncode == 0:
+        return "release"
+    # libxkbcommon 1.11 introduced v2 RMLVO and LockGroup(lockOnRelease).
+    # Older parsers can silently ignore the flag and switch during Alt+Tab.
+    try:
+        xkb = ctypes.CDLL("libxkbcommon.so.0")
+        if hasattr(xkb, "xkb_keymap_new_from_names2"):
+            return "xkb"
+    except OSError:
+        pass
+    return "base"
+
+
+def config_path(root, config, mode):
+    prefix = "" if mode == "base" else mode + "-"
+    return root / "niri" / (prefix + config + ".kdl")
+
+
+def graphics_report(drm=Path("/sys/class/drm"), devices=Path("/dev/dri")):
+    """Read-only preflight. Neither a vendor ID nor an open node selects a renderer."""
+    vendors = {"0x8086": "Intel", "0x1002": "AMD", "0x10de": "NVIDIA"}
+    cards = []
+    for card in sorted(drm.glob("card[0-9]*")):
+        if not card.name[4:].isdigit():
+            continue
+        try:
+            vendor = (card / "device/vendor").read_text().strip().lower()
+        except OSError:
+            vendor = "unknown"
+        cards.append(f"{card.name} {vendors.get(vendor, vendor)}")
+    nodes = [p.name for p in sorted(devices.glob("renderD*")) if os.access(p, os.R_OK | os.W_OK)]
+    return f"DRM {', '.join(cards) or 'not reported'}, accessible render nodes {', '.join(nodes) or 'none'}"
+
+
 def dependencies(root=ROOT):
     tools = {"NIRI": executable("niri"), "QS": executable("qs", "quickshell"),
              "FOOT": executable("foot"), "DBUS": executable("dbus-run-session")}
@@ -77,7 +117,9 @@ def dependencies(root=ROOT):
         if not match or tuple(map(int, match[1].split("."))) < minimum:
             raise ValueError(f"{name} needs {'.'.join(map(str, minimum))} or later: {output}")
         versions[name] = match[1]
-    for config in CONFIGS:
-        checked([tools["NIRI"], "validate", "--config", root / "niri" / (config + ".kdl")])
+    tools["CONTROLS"] = controls(tools["NIRI"], root)
+    for mode in dict.fromkeys(("base", tools["CONTROLS"])):
+        for config in CONFIGS:
+            checked([tools["NIRI"], "validate", "--config", config_path(root, config, mode)])
     checked([tools["FOOT"], "--check-config", "--config", root / "foot.ini"])
     return tools, versions

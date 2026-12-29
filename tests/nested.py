@@ -102,7 +102,10 @@ class Nested:
         return int(pids[0])
 
     def overlay(self):
-        return [layer for layer in self.ipc("Layers") if layer["namespace"] in ("kuon-sheets", "kuon-nimb")]
+        # Nimb stays mapped. Its keyboard mode distinguishes the active card
+        # from the small status handle that passes all surrounding input through.
+        return [layer for layer in self.ipc("Layers") if layer["namespace"] == "kuon-sheets" or
+                (layer["namespace"] == "kuon-nimb" and layer["keyboard_interactivity"] != "None")]
 
     def expect(self, view):
         until(lambda: self.status()["view"] == view, what=f"view {view!r}")

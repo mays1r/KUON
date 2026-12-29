@@ -52,6 +52,11 @@ Singleton {
     }
 
     function hover(screenName, onTrigger, entered) {
+        if (view === "nimb" && output !== screenName && entered && onTrigger && !dragging) {
+            islandInside = false;
+            blockHover = false;
+            output = screenName;
+        }
         if (view && (view !== "nimb" || output !== screenName))
             return;
         if (onTrigger)
@@ -85,5 +90,9 @@ Singleton {
     Connections {
         target: Niri
         function onOverview() { root.close(); }
+        function onDesktopActivated(output) {
+            if (root.view === "nimb" && root.output === output && !root.dragging)
+                root.close();
+        }
     }
 }

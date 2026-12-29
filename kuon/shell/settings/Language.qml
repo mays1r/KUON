@@ -49,7 +49,7 @@ Item {
         anchors { left: parent.left; right: parent.right; top: languages.bottom; topMargin: 16 }
         text: Prefs.tr("Язык меняется только в KUON. Переключить раскладку клавиатуры можно сочетанием ",
                        "This changes the language of KUON only. Switch keyboard layouts with ")
-              + Prefs.mod + "+Shift+Space."
+              + (Prefs.controls === "base" ? Prefs.mod + "+Shift+Space." : "Alt+Shift.")
         wrapMode: Text.WordWrap
         font.pixelSize: 13
         color: Theme.muted

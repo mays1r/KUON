@@ -65,7 +65,8 @@ PanelWindow { // qmllint disable uncreatable-type
         id: workspaces
         x: start.x + start.width + 17
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(Math.max(0, root.spaces.length * (root.compact ? 34 : 40) - 4), root.width * 0.16)
+        readonly property int pitch: root.compact ? 34 : 40
+        width: Math.max(0, Math.min(root.spaces.length, Math.floor(root.width * 0.34 / pitch)) * pitch - spacing)
         height: 30; spacing: 4
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
@@ -100,14 +101,14 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     Meta {
         id: notice
-        anchors { left: workspaces.right; leftMargin: 12; right: trigger.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: workspaces.right; leftMargin: 12; right: statusRow.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
         text: !Niri.ready ? Prefs.tr("Нет IPC", "No IPC") : Niri.error || Apps.error
         color: Theme.rose
     }
     ListView {
         id: taskList
         visible: !notice.text
-        anchors { left: workspaces.right; leftMargin: 12; right: trigger.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        anchors { left: workspaces.right; leftMargin: 12; right: statusRow.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
         height: 32; spacing: 4
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
@@ -150,49 +151,5 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
 
-    Item {
-        id: trigger
-        width: root.compact ? 156 : 208
-        height: parent.height
-        anchors.horizontalCenter: parent.horizontalCenter
-        readonly property bool active: Ui.view === "nimb" && Ui.output === root.outputName
-        Rectangle {
-            height: 30
-            width: trigger.active ? parent.width : parent.width - 14
-            anchors.centerIn: parent
-            color: Theme.layer; border.color: trigger.active ? Theme.rose : "#644255"
-            radius: 3; topRightRadius: 12; bottomLeftRadius: 12
-            Behavior on width { NumberAnimation { duration: Prefs.fast; easing.type: Easing.OutCubic } }
-            Icon {
-                x: 13; size: 19; anchors.verticalCenter: parent.verticalCenter
-                name: Media.player ? "wave" : "music"; ink: Theme.rose
-            }
-            Meta {
-                anchors.verticalCenter: parent.verticalCenter
-                x: 42; width: parent.width - 70
-                text: Media.track || Prefs.tr("Нет медиа", "No media")
-                font.pixelSize: 12; color: Media.player ? Theme.text : Theme.muted
-            }
-            Icon {
-                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                name: "chevron"; ink: Theme.rose; size: 14
-                rotation: trigger.active ? 180 : 0
-                Behavior on rotation { NumberAnimation { duration: Prefs.fast } }
-            }
-        }
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onEntered: Ui.hover(root.outputName, true, true)
-            onExited: Ui.hover(root.outputName, true, false)
-            onClicked: {
-                Ui.blockHover = false;
-                Ui.hover(root.outputName, true, true);
-                if (!trigger.active) Ui.open("nimb", root.outputName);
-            }
-        }
-    }
-
-    Status { outputName: root.outputName; compact: root.compact }
+    Status { id: statusRow; outputName: root.outputName; compact: root.compact }
 }

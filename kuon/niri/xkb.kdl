@@ -1,0 +1,10 @@
+// Legacy Niri builds. The secondary modifier keeps working during chords.
+input {
+    keyboard {
+        xkb {
+            rules "kuon"
+            layout "us,ru"
+        }
+    }
+}
+environment { XKB_CONFIG_EXTRA_PATH null; }

@@ -30,15 +30,19 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify as an ordinary user
         run: |
-          mkdir /home/kuontest/KUON
+          mkdir /home/kuontest/KUON /home/kuontest/previous
+          git -c safe.directory="$PWD" archive 1bf84c3452a3d951f5a24d562dd5ca178df9cca0 -- \
+            install uninstall preview kuon installer | tar -C /home/kuontest/previous -xf -
           cp -r install uninstall preview kuon installer tests /home/kuontest/KUON/
-          chown -R kuontest:kuontest /home/kuontest/KUON
+          chown -R kuontest:kuontest /home/kuontest/KUON /home/kuontest/previous
           runuser -u kuontest -- env HOME=/home/kuontest /bin/bash -ec '
             cd /home/kuontest/KUON
             ./install --check
             ./tests/check
+            ./tests/upgrade.py ../previous
             ./tests/gui.py
             ./tests/media.py
             ./tests/measure.py --rounds 3 --idle 5

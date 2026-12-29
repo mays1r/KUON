@@ -13,6 +13,7 @@ Singleton {
     readonly property bool ready: stream.connected && requests.connected && spaces.length > 0
     readonly property string focusedOutput: spaces.find(s => s.is_focused)?.output || ""
     signal overview()
+    signal desktopActivated(string output)
 
     function onOutput(name) {
         return spaces.filter(s => s.output === name).sort((a, b) => a.idx - b.idx);
@@ -34,7 +35,8 @@ Singleton {
     function loadMotion(enabled) {
         const config = Prefs.preview ? (enabled ? "preview" : "preview-reduced")
                                      : (enabled ? "config" : "reduced");
-        action("LoadConfigFile", {path: Prefs.base + "/niri/" + config + ".kdl"});
+        const prefix = Prefs.controls === "base" ? "" : Prefs.controls + "-";
+        action("LoadConfigFile", {path: Prefs.base + "/niri/" + prefix + config + ".kdl"});
     }
 
     function event(e) {
@@ -49,6 +51,12 @@ Singleton {
                 is_active: s.output === target.output ? s.id === a.id : s.is_active,
                 is_focused: a.focused ? s.id === a.id : s.is_focused
             }));
+            if (a.focused) desktopActivated(target.output);
+        } else if (e.WorkspaceActiveWindowChanged) {
+            const w = e.WorkspaceActiveWindowChanged;
+            const space = spaces.find(s => s.id === w.workspace_id);
+            if (space?.is_active && w.active_window_id !== null)
+                desktopActivated(space.output);
         } else if (e.WorkspaceUrgencyChanged) {
             const u = e.WorkspaceUrgencyChanged;
             spaces = spaces.map(s => s.id === u.id ? Object.assign({}, s, {is_urgent: u.urgent}) : s);

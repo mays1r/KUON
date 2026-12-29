@@ -42,11 +42,13 @@ PanelWindow { // qmllint disable uncreatable-type
     }
 
     Item {
-        id: layer
+        id: sheetArea
         // A hidden layer surface reports zero size before its first configure.
         // Keep list geometry stable across maps, output changes and DPI changes.
         width: parent.width || 1024
         height: parent.height || 640
+        readonly property int safeTop: Theme.nimbHeight + 6
+        readonly property int availableHeight: height - safeTop - 12
         enabled: overlay.open
         opacity: overlay.progress
         Keys.onEscapePressed: Ui.close()
@@ -60,7 +62,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: start
             visible: overlay.page === "start"
             width: Math.min(parent.width - 24, Math.max(660, Math.min(748, Math.round(0.48 * parent.width))))
-            height: Math.min(590, parent.height - 24)
+            height: Math.min(590, sheetArea.availableHeight)
             x: 12
             y: parent.height - height - 12 + (1 - overlay.progress) * 12
         }
@@ -68,17 +70,17 @@ PanelWindow { // qmllint disable uncreatable-type
             id: settings
             visible: overlay.page === "settings"
             width: Math.min(748, parent.width - 24)
-            height: Math.min(460, parent.height - 24)
+            height: Math.min(460, sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
-            y: Math.round((parent.height - height) / 2) + (1 - overlay.progress) * 10
+            y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + (1 - overlay.progress) * 10
         }
         Search {
             id: search
             visible: overlay.page === "search"
             width: Math.min(536, parent.width - 24)
-            height: Math.min(114 + 42 * Math.min(6, Math.max(1, search.results.length)), parent.height - 32)
+            height: Math.min(114 + 42 * Math.min(6, Math.max(1, search.results.length)), sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
-            y: Math.round((parent.height - Math.min(366, parent.height - 32)) * 0.4) + (1 - overlay.progress) * 10
+            y: Math.max(sheetArea.safeTop, Math.round((parent.height - 366) * 0.4)) + (1 - overlay.progress) * 10
         }
     }
 }

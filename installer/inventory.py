@@ -11,6 +11,7 @@ MARKER = ".kuon-manifest.json"
 # Limit paths to the KUON tree, even when parsing an on-disk manifest.
 PATTERN = re.compile(
     r"VERSION|foot\.ini|bin/kuon[a-z-]*|lib/[a-z_]+\.py|niri/[a-z-]+\.kdl|"
+    r"niri/xkb/(?:rules|symbols)/kuon|"
     r"shell/(?:[a-z]+/)?(?:qmldir|[A-Za-z0-9_-]+\.(?:qml|js|svg|png))"
 )
 REQUIRED = {"VERSION", "bin/kuon-session", "bin/kuon-shell", "bin/kuonctl",

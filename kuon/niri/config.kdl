@@ -53,6 +53,12 @@ animations {
 workspace "one"
 workspace "two"
 workspace "three"
+workspace "four"
+workspace "five"
+workspace "six"
+workspace "seven"
+workspace "eight"
+workspace "nine"
 
 include "bindings.kdl"
 spawn-at-startup "kuon-shell"

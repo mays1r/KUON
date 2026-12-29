@@ -1,5 +1,14 @@
 // The names after each action group the actual keys in Settings.
-// A bare Super on niri 26.04 cannot distinguish a tap from a chord.
+// Give Tab with Alt exclusively to Niri, even when nested Mod is Alt.
+recent-windows {
+    binds {
+        Alt+Tab { next-window; } // nextwindow
+        Alt+Shift+Tab { previous-window; } // prevwindow
+        Alt+grave { next-window filter="app-id"; } // nextapp
+        Alt+Shift+grave { previous-window filter="app-id"; } // prevapp
+    }
+}
+
 binds {
     Mod+A repeat=false { spawn "kuonctl" "start"; } // start
     Mod+Space repeat=false { spawn "kuonctl" "search"; } // search
@@ -9,6 +18,7 @@ binds {
     Mod+T repeat=false { spawn "kuon-terminal"; } // terminal
     Mod+Shift+Space repeat=false { switch-layout "next"; } // language
     Mod+Q repeat=false { close-window; } // close
+    Super+Tab repeat=false { toggle-overview; } // overview
     Mod+O repeat=false { toggle-overview; } // overview
     Mod+V repeat=false { toggle-window-floating; } // floating
     Mod+Shift+V repeat=false { switch-focus-between-floating-and-tiling; } // floatfocus
@@ -43,7 +53,7 @@ binds {
     Mod+Page_Down { focus-workspace-down; } // nextworkspace
     Mod+Ctrl+Page_Up { move-column-to-workspace-up; } // moveprev
     Mod+Ctrl+Page_Down { move-column-to-workspace-down; } // movenext
-    Mod+Tab repeat=false { focus-workspace-previous; } // previous
+    Mod+Ctrl+Tab repeat=false { focus-workspace-previous; } // previous
     Mod+1 { focus-workspace 1; } // workspace
     Mod+2 { focus-workspace 2; } // workspace
     Mod+3 { focus-workspace 3; } // workspace

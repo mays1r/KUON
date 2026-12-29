@@ -10,6 +10,8 @@ Singleton {
 
     readonly property string base: Quickshell.env("KUON_ROOT") || ""
     readonly property bool preview: Quickshell.env("KUON_PREVIEW") === "1"
+    readonly property string controls: Quickshell.env("KUON_CONTROLS") || "base"
+    readonly property bool winTap: controls === "release"
     readonly property string mod: preview ? "Alt" : "Win"
     readonly property string version: versionFile.text().trim()
     readonly property var versions: JSON.parse(Quickshell.env("KUON_VERSIONS") || "{}")
