@@ -99,12 +99,14 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
     Meta {
-        anchors { left: workspaces.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
-        text: !Niri.ready ? Prefs.tr("Нет IPC", "No IPC") : Niri.error
+        id: notice
+        anchors { left: workspaces.right; leftMargin: 12; right: trigger.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        text: !Niri.ready ? Prefs.tr("Нет IPC", "No IPC") : Niri.error || Apps.error
         color: Theme.rose
     }
     ListView {
         id: taskList
+        visible: !notice.text
         anchors { left: workspaces.right; leftMargin: 12; right: trigger.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
         height: 32; spacing: 4
         orientation: ListView.Horizontal

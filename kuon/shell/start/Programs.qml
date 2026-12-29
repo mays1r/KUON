@@ -118,6 +118,8 @@ Card {
             required property var modelData
             width: apps.width
             height: apps.rowSize
+            // The software scene graph may draw a cached Shape past a list clip.
+            visible: y + height / 2 >= apps.contentY && y + height / 2 < apps.contentY + apps.height
             app: modelData
             showPin: true
             selected: root.navigating && apps.currentIndex === index

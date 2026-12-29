@@ -1,5 +1,13 @@
 #!/bin/sh
 set -eu
 # Keep application launches on the compositor's Wayland socket.
+if [ "${QT_QPA_PLATFORM+x}" ]; then
+    export KUON_PREVIOUS_QPA="$QT_QPA_PLATFORM"
+fi
 export QT_QPA_PLATFORM=wayland
+# Respect every explicit Qt renderer and the normal GPU path. When the caller
+# already requires CPU rendering, avoid emulating OpenGL for 2D Qt Quick.
+if [ "${LIBGL_ALWAYS_SOFTWARE:-}" = 1 ] && [ -z "${QT_QUICK_BACKEND:-}" ] && [ -z "${QSG_RHI_BACKEND:-}" ]; then
+    export QT_QUICK_BACKEND=software KUON_QT_SOFTWARE=1
+fi
 exec "$KUON_QS" --no-duplicate --path "$KUON_ROOT/shell"

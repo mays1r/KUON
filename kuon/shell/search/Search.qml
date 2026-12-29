@@ -113,6 +113,7 @@ Frame {
             app: modelData
             width: list.width
             height: 40
+            visible: y + height / 2 >= list.contentY && y + height / 2 < list.contentY + list.height
             selected: list.currentIndex === index
             activeFocusOnTab: false
             onClicked: Apps.launch(modelData)

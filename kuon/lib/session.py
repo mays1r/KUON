@@ -1,11 +1,14 @@
 """Enter a login session or a private, disposable nested compositor."""
 
+import ctypes
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 from runtime import ROOT, dependencies, profile_path, read_profile
 
@@ -26,6 +29,45 @@ def prepare_profile(path):
     return data
 
 
+def run_nested(command, env):
+    # Niri detaches the programs it spawns. Adopt those grandchildren inside
+    # the disposable preview so they are reaped even without a real init.
+    # PR_SET_CHILD_SUBREAPER applies only to this supervisor, never the host.
+    if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) != 0:
+        return subprocess.call(command, env=env)
+
+    def stop(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, stop)
+    child = subprocess.Popen(command, env=env, start_new_session=True)
+    try:
+        while True:
+            pid, status = os.waitpid(-1, 0)
+            if pid == child.pid:
+                child.returncode = os.waitstatus_to_exitcode(status)
+                return child.returncode
+    except KeyboardInterrupt:
+        # This is a new process group containing only the preview session.
+        try:
+            os.killpg(child.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        child.wait(timeout=5)
+        return 130
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+        # Give layer clients time to see the display disconnect. Never wait
+        # indefinitely for an application that wants to outlive its display.
+        deadline = time.monotonic() + 1
+        while time.monotonic() < deadline:
+            try:
+                if not os.waitpid(-1, os.WNOHANG)[0]:
+                    time.sleep(.02)
+            except ChildProcessError:
+                break
+
+
 def launch(preview, temp=None):
     tools, versions = dependencies()
     env = os.environ.copy()
@@ -44,7 +86,8 @@ def launch(preview, temp=None):
         if env.get("WAYLAND_DISPLAY"):
             env["WAYLAND_DISPLAY"] = str(Path(env["XDG_RUNTIME_DIR"]) / env["WAYLAND_DISPLAY"])
         for key in ("DBUS_SESSION_BUS_ADDRESS", "WAYLAND_SOCKET", "PIPEWIRE_REMOTE",
-                    "PULSE_SERVER", "NOTIFY_SOCKET", "LISTEN_FDS", "LISTEN_PID"):
+                    "PIPEWIRE_RUNTIME_DIR", "PIPEWIRE_CORE", "PULSE_RUNTIME_PATH", "PULSE_SERVER",
+                    "NOTIFY_SOCKET", "LISTEN_FDS", "LISTEN_PID"):
             env.pop(key, None)
         env["XDG_DATA_DIRS"] = (env.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))
                                 + ":" + env.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share"))
@@ -64,7 +107,7 @@ def launch(preview, temp=None):
     args = [tools["NIRI"], "--config", str(config)]
     if preview:
         print(f"KUON preview · Alt+A / Alt+Space / Alt+I · {temp}", flush=True)
-        return subprocess.call([tools["DBUS"], "--", *args], env=env)
+        return run_nested([tools["DBUS"], "--", *args], env)
     os.execve(args[0], [*args, "--session"], env)
 
 

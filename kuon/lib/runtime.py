@@ -70,9 +70,10 @@ def dependencies(root=ROOT):
              "FOOT": executable("foot"), "DBUS": executable("dbus-run-session")}
     checked(["/usr/bin/python3", "-IB", "-c", "from gi.repository import Gio, GLib"])
     versions = {}
-    for name, minimum in (("NIRI", (26, 4)), ("QS", (0, 3, 2)), ("FOOT", (1, 23))):
+    for name, product, minimum in (("NIRI", "niri", (26, 4)), ("QS", "quickshell", (0, 3, 2)),
+                                   ("FOOT", "foot", (1, 23))):
         output = checked([tools[name], "--version"])
-        match = re.search(r"\b(\d+\.\d+(?:\.\d+)?)\b", output)
+        match = re.search(rf"(?im)^\s*{product}(?: version:?)?\s+v?(\d+\.\d+(?:\.\d+)?)\b", output)
         if not match or tuple(map(int, match[1].split("."))) < minimum:
             raise ValueError(f"{name} needs {'.'.join(map(str, minimum))} or later: {output}")
         versions[name] = match[1]

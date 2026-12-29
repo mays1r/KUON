@@ -199,6 +199,16 @@ class InstallTests(PrivateHome):
                 self.install()
         self.assertEqual(before, snapshot(self.home))
 
+    def test_failed_backup_commit_restores_tree_and_new_directories(self):
+        new, _ = self.upgrade()
+        self.put(new / "shell/extra/Another.qml", "import QtQuick\nItem {}\n")
+        task = self.plan(inventory.build(new))
+        before = snapshot(self.home, True)
+        with patch.object(Path, "rename", side_effect=OSError("injected backup error")):
+            with self.assertRaisesRegex(OSError, "backup error"):
+                transaction.apply(task, new)
+        self.assertEqual(before, snapshot(self.home, True))
+
     def test_staging_detects_tampered_source(self):
         new, task = self.upgrade()
         (new / "VERSION").write_text("replaced during install")
@@ -217,6 +227,19 @@ class InstallTests(PrivateHome):
 
 
 class RegistrationTests(PrivateHome):
+    def setUp(self):
+        super().setUp()
+        # Match the system helper's umask even when a user has umask 0002.
+        self.addCleanup(os.umask, os.umask(0o022))
+
+    def test_group_writable_parent_is_refused(self):
+        folder = self.home / "usr"
+        folder.mkdir()
+        folder.chmod(0o775)
+        with self.assertRaisesRegex(ValueError, "Untrusted"):
+            system.change(self.home, True)
+        self.assertEqual(list(folder.iterdir()), [])
+
     def test_registration_in_private_root(self):
         other = self.put(self.home / "usr/share/wayland-sessions/angelos.desktop", "mine")
         self.assertEqual(len(system.change(self.home, True)), 2)

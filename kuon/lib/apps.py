@@ -40,6 +40,13 @@ def catalog():
 
 
 def run(app_id):
+    # Shell-only Qt selections must not change renderer/platform for other apps.
+    if os.environ.pop("KUON_QT_SOFTWARE", None) == "1":
+        os.environ.pop("QT_QUICK_BACKEND", None)
+    if "KUON_PREVIOUS_QPA" in os.environ:
+        os.environ["QT_QPA_PLATFORM"] = os.environ.pop("KUON_PREVIOUS_QPA")
+    else:
+        os.environ.pop("QT_QPA_PLATFORM", None)
     if not app_id.endswith(".desktop") or "/" in app_id:
         raise ValueError("Invalid desktop ID")
     app = Gio.DesktopAppInfo.new(app_id)

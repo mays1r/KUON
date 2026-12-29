@@ -81,6 +81,11 @@ class Config(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "needs 26.4"):
                 runtime.dependencies()
 
+    def test_unrelated_qs_alias_rejected(self):
+        with patch.object(runtime, "checked", side_effect=["", "niri 26.04", "something 90.0"]):
+            with self.assertRaisesRegex(ValueError, "QS needs"):
+                runtime.dependencies()
+
     def test_preview_environment_is_private(self):
         with tempfile.TemporaryDirectory() as tmp:
             parent = Path(tmp)
@@ -88,14 +93,16 @@ class Config(unittest.TestCase):
             work.mkdir()
             env = {"XDG_RUNTIME_DIR": tmp, "WAYLAND_DISPLAY": "wayland-0",
                    "NIRI_SOCKET": "outside", "QS_CONFIG_PATH": "outside",
-                   "DBUS_SESSION_BUS_ADDRESS": "outside", "PIPEWIRE_REMOTE": "outside"}
-            with patch.dict(os.environ, env), patch.object(session.subprocess, "call", return_value=0) as call:
+                   "DBUS_SESSION_BUS_ADDRESS": "outside", "PIPEWIRE_REMOTE": "outside",
+                   "PIPEWIRE_RUNTIME_DIR": "outside", "PULSE_RUNTIME_PATH": "outside"}
+            with patch.dict(os.environ, env), patch.object(session, "run_nested", return_value=0) as call:
                 session.launch(True, work)
             cmd = call.call_args.args[0]
             self.assertEqual(Path(cmd[0]).name, "dbus-run-session")
             self.assertNotIn("--session", cmd)
-            nested = call.call_args.kwargs["env"]
-            for key in ("NIRI_SOCKET", "QS_CONFIG_PATH", "DBUS_SESSION_BUS_ADDRESS", "PIPEWIRE_REMOTE"):
+            nested = call.call_args.args[1]
+            for key in ("NIRI_SOCKET", "QS_CONFIG_PATH", "DBUS_SESSION_BUS_ADDRESS", "PIPEWIRE_REMOTE",
+                        "PIPEWIRE_RUNTIME_DIR", "PULSE_RUNTIME_PATH"):
                 self.assertNotIn(key, nested)
             self.assertEqual(nested["WAYLAND_DISPLAY"], str(parent / "wayland-0"))
             self.assertEqual(nested["XDG_RUNTIME_DIR"], str(work))

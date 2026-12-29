@@ -92,6 +92,7 @@ def apply(task, source):
     created, changed = [], []
     stage = None
     keep_stage = False
+    completed = False
     saved = None
     try:
         for path in parents:
@@ -139,12 +140,18 @@ def apply(task, source):
         if task.old and task.new:
             backups = base.parent / ".kuon-backups"
             safe_directory(backups)
-            backups.mkdir(mode=0o700, exist_ok=True)
-            saved = backups / (task.old["release"] + "-" + stage.name.removeprefix(".kuon-stage-"))
-            previous.rename(saved)
+            if not backups.exists():
+                backups.mkdir(mode=0o700)
+                created.append(backups)
+            candidate = backups / (task.old["release"] + "-" + stage.name.removeprefix(".kuon-stage-"))
+            if candidate.exists() or candidate.is_symlink():
+                raise ValueError(f"Backup destination exists: {candidate}")
+            previous.rename(candidate)
+            saved = candidate
         if task.old:
             remaining = set(task.new["directories"]) if task.new else set()
             empty_only(base / d for d in reversed(task.old["directories"]) if d not in remaining)
+        completed = True
         return saved
     except BaseException:
         try:
@@ -162,5 +169,5 @@ def apply(task, source):
     finally:
         if stage is not None and not keep_stage:
             shutil.rmtree(stage, ignore_errors=True)
-        if not task.changed or len(changed) != len(task.writes) + len(task.deletes) + 1:
+        if not completed:
             empty_only(reversed(created))

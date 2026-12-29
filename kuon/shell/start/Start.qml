@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import "../components"
 import "../theme"
 import "../services"
@@ -30,7 +29,7 @@ Frame {
         case 0: Ui.open("search", Ui.output); break;
         case 1:
             Ui.close();
-            Quickshell.execDetached([Prefs.base + "/bin/kuon-terminal"]);
+            Niri.action("Spawn", {command: [Prefs.base + "/bin/kuon-terminal"]});
             break;
         case 2: Ui.open("settings", Ui.output); break;
         case 3: power.open(); break;
