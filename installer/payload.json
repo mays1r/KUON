@@ -7,7 +7,7 @@
     "bin/kuonctl": "91280c8801835bdf53f38d078f7e2eac75532ed34a676a8818bb07861d31cd06",
     "foot.ini": "3d18bb61f8c832747ad165bcf6566f4a0ee163d1530d435991786f1849f4d247",
     "lib/apps.py": "e5bf430a73242c6ec25f2650b34c23679bb470f804db93a39455453cdf64125c",
-    "lib/desktop.py": "8d89b6c4160d261e18dda634c2638217db5cef30786eee99f7444e6ab3a03dd2",
+    "lib/desktop.py": "ba6a407df4d9f69a406bc65131b7cc9635ecf86bea400f7f49d47a7e2c58e525",
     "lib/devices.py": "a94d2b5d14750001e9db41d5517afd2c5d0cc958eb57925c7f4408dd7121add1",
     "lib/display.py": "fa1957a69b1f9861dd19dae7d2d6872a74b7d5e9f7ae733ea0af66e8eed0c666",
     "lib/gamma.py": "af363e008effe54afdbc52a3cf4fdbf23a2e4d3ac6778e941612d4bb0b077de5",

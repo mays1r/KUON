@@ -126,7 +126,10 @@ def render(root, mode, nested, data):
     if mode == "xkb":
         source += "environment { XKB_CONFIG_EXTRA_PATH null; }\n"
     if mode == "release":
-        source += (root / "niri/release.kdl").read_text()
+        # Like release-config.kdl, keep the release bindings in a separate
+        # include. Niri accepts only one top-level binds block per file.
+        release = (root / "niri/release.kdl").resolve()
+        source += f'include {json.dumps(str(release), ensure_ascii=False)}\n'
     if nested:
         source += "xwayland-satellite { off; }\n"
     return source
