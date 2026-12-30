@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 · 2026-12-30
+
+- Win+I opens eight searchable settings categories with keyboard navigation, Russian and English labels and direct links from the panel.
+- Compact Start combines search, pins, the app list, Settings, Files and power actions. The expanded layout remains available.
+- Taskbar controls use PipeWire, WirePlumber, NetworkManager, BlueZ and system power services when available. The clock opens the calendar. Mako history is optional.
+- Display changes require confirmation within 15 seconds. Backlight and native gamma controls appear on supported systems. Input, tiling, shortcuts and window animations use validated private Niri configuration.
+- Configure app defaults and startup for KUON, adjust menu size and accents, or reduce shell and window motion independently. Existing profiles, Nimb timing and the verified updater are preserved.
+
+See [Setup](docs/SETUP.md) and [Tests and limitations](docs/VALIDATION.md).
+
 ## 0.1.2 · 2026-12-30
 
 - Nimb opens and closes by changing the visible frame and input region over 264 ms. Moving back reverses the transition. Start, Search, the power menu and panel selections have new transitions. Reduced motion stays instant.

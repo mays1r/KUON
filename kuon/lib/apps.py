@@ -4,6 +4,10 @@ import json
 import os
 import shutil
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import desktop
 
 from gi.repository import Gio, GLib
 
@@ -56,7 +60,7 @@ def run(app_id):
         # Use our Foot palette without changing the user's default terminal.
         keyfile = GLib.KeyFile()
         keyfile.load_from_file(app.get_filename(), GLib.KeyFileFlags.KEEP_TRANSLATIONS)
-        command = "kuon-terminal"
+        command = "kuon-terminal --foot"
         if app.get_boolean("Terminal"):
             command += " -- " + app.get_string("Exec")
         keyfile.set_boolean(GROUP, "Terminal", False)
@@ -71,17 +75,41 @@ def run(app_id):
         raise ValueError(f"Cannot launch {app_id}")
 
 
+def preferred(role):
+    chosen = desktop.read(Path(os.environ["KUON_PROFILE"]))[role]
+    if chosen:
+        return chosen
+    if role == "terminal":
+        return "foot.desktop"
+    app = (Gio.AppInfo.get_default_for_type("inode/directory", False) if role == "files"
+           else Gio.AppInfo.get_default_for_uri_scheme("https")
+           or Gio.AppInfo.get_default_for_uri_scheme("http")
+           or Gio.AppInfo.get_default_for_type("text/html", False))
+    if app and app.get_id():
+        return app.get_id()
+    group = "FileManager" if role == "files" else "WebBrowser"
+    return next((a["id"] for a in catalog() if group in a["categories"]), "")
+
+
+def startup():
+    # Invoked by Niri's startup hook only, never by opening the settings page.
+    if os.environ.get("KUON_PREVIEW") != "0":
+        return
+    for app_id in desktop.read(Path(os.environ["KUON_PROFILE"]))["startup"]:
+        try:
+            run(app_id)
+        except (ValueError, OSError, GLib.Error):
+            continue
+
+
 if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["list"]:
             print(json.dumps(list(catalog()), ensure_ascii=False))
-        elif sys.argv[1:] == ["browser"]:
-            browser = (Gio.AppInfo.get_default_for_uri_scheme("https")
-                       or Gio.AppInfo.get_default_for_uri_scheme("http")
-                       or Gio.AppInfo.get_default_for_type("text/html", False))
-            if not browser or not browser.get_id():
-                raise ValueError("No default browser")
-            run(browser.get_id())
+        elif sys.argv[1:] == ["startup"]:
+            startup()
+        elif len(sys.argv) == 2 and sys.argv[1] in desktop.ROLES:
+            run(preferred(sys.argv[1]))
         elif len(sys.argv) == 3 and sys.argv[1] == "run":
             run(sys.argv[2])
         else:

@@ -10,6 +10,7 @@ Item {
     required property string label
     required property string displayValue
     property int step: 1
+    readonly property bool sliding: drag.pressed
     signal moved(int next)
     implicitHeight: 70
     activeFocusOnTab: enabled
@@ -26,6 +27,11 @@ Item {
             adjust(e.key === Qt.Key_Home ? from : to);
             e.accepted = true;
         }
+    }
+    Rectangle {
+        anchors.fill: parent; anchors.margins: -2
+        visible: range.activeFocus
+        color: "transparent"; border.color: Theme.rose; radius: 3
     }
     Label { x: 1; text: range.label }
     Meta {

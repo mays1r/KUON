@@ -6,6 +6,8 @@ import "../services"
 
 Item {
     id: updates
+    implicitHeight: 420
+    Component.onCompleted: if (visible && !Prefs.preview && !busy) request("status")
     readonly property string repository: "https://github.com/mays1r/KUON"
     property string operation: ""
     property string problem: ""
@@ -92,7 +94,7 @@ Item {
     Heading {
         width: parent.width
         text: Prefs.tr("Обновления", "Updates")
-        hint: "KUON  /  " + Prefs.version
+        hint: Prefs.tr("Запущена ", "Running ") + Prefs.version + Prefs.tr("  ·  На диске ", "  ·  Installed ") + (Prefs.preview ? "—" : updates.installed)
     }
     Action {
         id: repositoryLink
@@ -181,7 +183,7 @@ Item {
             visible: !Prefs.preview && !!updates.backup
             label: updates.confirming ? Prefs.tr("Подтвердить откат", "Confirm rollback")
                                       : Prefs.tr("Откат ", "Restore ") + updates.previous
-            height: 38; width: 158
+            height: 38; width: 174
             enabled: !updates.busy
             ink: Theme.rose; border.color: Theme.line
             onClicked: updates.request("rollback")

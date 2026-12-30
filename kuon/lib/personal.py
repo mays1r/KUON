@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import desktop
 import devices
 import runtime
 from transaction import safe_directory
@@ -115,10 +116,10 @@ def view(data, folder):
     return result
 
 
-def configure(state, motion):
+def configure(state, motion, options=None):
     return devices.configuration(runtime.ROOT, Path(os.environ["KUON_WORK"]),
                                  os.environ["KUON_CONTROLS"], os.environ["KUON_PREVIEW"] == "1",
-                                 motion, state)
+                                 motion, state, options)
 
 
 def save(profile, key, value):
@@ -127,7 +128,13 @@ def save(profile, key, value):
     original = runtime.read_profile(profile)
     state = previous.copy()
     motion = original["animations"]
-    if key == "import":
+    old = options = desktop.read(profile, motion)
+    settings = profile.with_name("desktop.json")
+    if key in desktop.DEFAULTS:
+        if key in ("tap", "padNatural") and not devices.touchpad():
+            raise ValueError("No touchpad detected")
+        options = desktop.change(old, key, value)
+    elif key == "import":
         state["imported"] = import_wall(profile.parent / "wallpapers", value)
         state["wallpaper"] = "custom"
     elif key == "wallpaper":
@@ -152,16 +159,23 @@ def save(profile, key, value):
     validate(state)
     if key in ("wallpaper", "import"):
         atomic(companion, state)
+    elif key == "animations":
+        # Split the old shared motion setting only once, preserving the Niri choice.
+        if not settings.exists():
+            atomic(settings, options)
+        if runtime.read_profile(profile) != original:
+            raise ValueError("Profile changed")
+        atomic(profile, dict(original, animations=motion))
+    elif key in desktop.DEFAULTS and key not in desktop.NIRI:
+        atomic(settings, options)
     else:
-        current = configure(previous, original["animations"])
-        candidate = configure(state, motion)
+        current = configure(previous, original["animations"], old)
+        candidate = configure(state, motion, options)
         runtime.checked([os.environ["KUON_NIRI"], "validate", "--config", candidate])
         try:
             devices.reload_config(candidate)
-            if key == "animations":
-                if runtime.read_profile(profile) != original:
-                    raise ValueError("Profile changed")
-                atomic(profile, dict(original, animations=motion))
+            if key in desktop.NIRI:
+                atomic(settings, options)
             else:
                 atomic(companion, state)
         except Exception:
@@ -170,7 +184,7 @@ def save(profile, key, value):
             except Exception as exc:
                 raise RuntimeError("Could not restore Niri. Sign in again.") from exc
             raise
-    return dict(state=view(state, profile.parent), motion=motion)
+    return dict(state=view(state, profile.parent), motion=motion, desktop=options)
 
 
 def run(args):
@@ -182,7 +196,7 @@ def run(args):
         raise ValueError("Invalid login profile")
     if args == ["load"]:
         return dict(state=view(read(profile.with_name("personal.json")), profile.parent),
-                    touchpad=devices.touchpad())
+                    touchpad=devices.touchpad(), desktop=desktop.read(profile))
     if args == ["themes"]:
         return dict(themes=sorted(devices.themes()), sizes=list(devices.SIZES))
     if len(args) == 2:
@@ -204,6 +218,8 @@ def run(args):
 if __name__ == "__main__":
     try:
         print(json.dumps(dict(run(sys.argv[1:]), ok=True)))
+    except desktop.Conflict:
+        print(json.dumps(dict(ok=False, error="conflict")))
     except RuntimeError as exc:
         print(json.dumps(dict(ok=False, error="restore", detail=str(exc)[:180])))
     except (ImportError, ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as exc:

@@ -73,7 +73,9 @@ class Probe:
             self.free(image)
 
     def sample(self, key):
-        x, y = {"a": (63, 124), "space": (465, 144), "i": (350, 133)}[key]
+        x, y = {"a": (63, 166), "space": (465, 144), "i": (188, 32)}[key]
+        if self.legacy:
+            x, y = {"a": (63, 124), "space": (465, 144), "i": (350, 133)}[key]
         # Search descends from above. Start rises from the bottom edge.
         # Include the whole travel path, but keep the final pixel test exact.
         offset = 26 if key == "space" else 0

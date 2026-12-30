@@ -1,10 +1,22 @@
 #!/bin/sh
 set -eu
+if [ "${1:-}" = --startup ]; then
+    if [ "$KUON_PREVIEW" = 0 ] && [ -f "${KUON_PROFILE%/*}/outputs.json" ]; then
+        /usr/bin/python3 -IB "$KUON_ROOT/lib/display.py" restore || :
+    fi
+    if [ "$KUON_PREVIEW" = 0 ] && [ -f "${KUON_PROFILE%/*}/desktop.json" ]; then
+        exec /usr/bin/python3 -IB "$KUON_ROOT/lib/apps.py" startup
+    fi
+    exit 0
+fi
 # Keep application launches on the compositor's Wayland socket.
 if [ "${QT_QPA_PLATFORM+x}" ]; then
     export KUON_PREVIOUS_QPA="$QT_QPA_PLATFORM"
 fi
 export QT_QPA_PLATFORM=wayland
+if [ "$KUON_PREVIEW" = 1 ]; then
+    export PIPEWIRE_REMOTE=pipewire-0 PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+fi
 # Respect every explicit Qt renderer and the normal GPU path. When the caller
 # already requires CPU rendering, avoid emulating OpenGL for 2D Qt Quick.
 if [ "${LIBGL_ALWAYS_SOFTWARE:-}" = 1 ] && [ -z "${QT_QUICK_BACKEND:-}" ] && [ -z "${QSG_RHI_BACKEND:-}" ]; then

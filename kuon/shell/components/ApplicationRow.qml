@@ -32,6 +32,7 @@ Hit {
     }
     Action {
         visible: row.showPin
+        activeFocusOnTab: row.activeFocusOnTab
         width: 30; height: 30
         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
         description: row.pinned ? Prefs.tr("Открепить", "Unpin") : Prefs.tr("В избранное", "Pin")

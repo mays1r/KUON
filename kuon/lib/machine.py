@@ -19,6 +19,54 @@ def read(path):
         return ""
 
 
+def graphics(drm=Path("/sys/class/drm"), database=Path("/usr/share/hwdata/pci.ids")):
+    result = []
+    for card in sorted(drm.glob("card[0-9]*")):
+        if not card.name[4:].isdigit():
+            continue
+        vendor = read(card / "device/vendor").removeprefix("0x")
+        model = read(card / "device/device").removeprefix("0x")
+        driver = card / "device/driver"
+        name = driver.resolve().name if driver.exists() else ""
+        if vendor and model:
+            name = f"{vendor}:{model} {name}".strip()
+            try:
+                with database.open(errors="replace") as file:
+                    company = ""
+                    for line in file:
+                        if line.startswith(vendor + "  "):
+                            company = line[6:].strip()
+                        elif company and line.startswith("\t" + model + "  "):
+                            name = company + " · " + line[7:].strip()
+                            break
+                        elif company and line[0] not in ("#", "\t", "\n"):
+                            break
+            except OSError:
+                pass
+        if name:
+            result.append(name)
+    return " / ".join(result)
+
+
+def notifications(probe=False):
+    from gi.repository import Gio, GLib
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+        def query(interface, method):
+            return bus.call_sync("org.freedesktop.Notifications", "/fr/emersion/Mako",
+                                 interface, method, None, None,
+                                 Gio.DBusCallFlags.NO_AUTO_START, 1200, None).unpack()[0]
+        if probe:
+            return "ListHistory" in query("org.freedesktop.DBus.Introspectable", "Introspect")
+        items = query("fr.emersion.Mako", "ListNotifications") + query("fr.emersion.Mako", "ListHistory")
+        return [dict(title=str(item.get("summary", ""))[:180],
+                     app=str(item.get("app-name", ""))[:80], body=str(item.get("body", ""))[:500])
+                for item in items[:30]]
+    except (GLib.Error, IndexError, TypeError):
+        return False if probe else None
+
+
 def hardware():
     cpu = re.search(r"^model name\s*:\s*(.+)", read("/proc/cpuinfo"), re.MULTILINE)
     mem = {key: int(size) for key, size in
@@ -28,7 +76,7 @@ def hardware():
     except OSError:
         distro = "Linux"
     disk = shutil.disk_usage(Path.home())
-    return dict(user=getpass.getuser(), host=socket.gethostname(), distro=distro,
+    return dict(gpu=graphics(), user=getpass.getuser(), host=socket.gethostname(), distro=distro,
                 cpu=cpu[1].strip() if cpu else platform.machine(), kernel=platform.release(),
                 model=read("/sys/class/dmi/id/product_name"),
                 memory=mem.get("MemTotal"), available=mem.get("MemAvailable"),
@@ -85,7 +133,9 @@ if __name__ == "__main__":
         if action == "info":
             print(json.dumps(hardware()))
         elif action == "features":
-            print(json.dumps(dict(power=can_power(), backlight=backlight())))
+            print(json.dumps(dict(power=can_power(), backlight=backlight(), inbox=notifications(True))))
+        elif action == "notifications":
+            print(json.dumps(notifications()))
         elif action == "brightness":
             print(json.dumps(adjust(int(sys.argv[2])) if len(sys.argv) == 3 else backlight()))
         else:

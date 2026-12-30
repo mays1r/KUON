@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 
+import desktop
 import devices
 import manifest
 import personal
@@ -137,10 +138,13 @@ def launch(preview, temp=None):
     if fresh and not companion.exists():
         personal.atomic(companion, dict(personal.EMPTY, wallpaper="mist"))
     state = personal.read(companion)
-    config = devices.configuration(root, work, tools["CONTROLS"], preview, profile["animations"], state)
+    options = desktop.read(path, profile["animations"])
+    config = devices.configuration(root, work, tools["CONTROLS"], preview, profile["animations"],
+                                   state, options)
     if config.parent != root / "niri":
         checked([tools["NIRI"], "validate", "--config", config])
-    env.update(KUON_PERSONAL=json.dumps(personal.view(state, path.parent)),
+    env.update(KUON_DESKTOP=json.dumps(options, ensure_ascii=False),
+               KUON_PERSONAL=json.dumps(personal.view(state, path.parent)),
                KUON_WALLS=(path.parent / "wallpapers").as_uri(),
                KUON_HOME=Path.home().as_uri())
     if tools["CONTROLS"] == "xkb":

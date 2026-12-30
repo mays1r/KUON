@@ -32,11 +32,13 @@ Singleton {
         Prefs.change("favorites", next);
     }
 
-    function browser() {
+    function browser() { openDefault("browser"); }
+
+    function openDefault(role) {
         if (starter.running)
             return;
         error = "";
-        starter.exec(["/usr/bin/python3", "-IB", helper, "browser"]);
+        starter.exec(["/usr/bin/python3", "-IB", helper, role]);
         Ui.close();
     }
 

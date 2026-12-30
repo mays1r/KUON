@@ -7,11 +7,13 @@ Hit {
     required property bool checked
     property string title: ""
     property string hint: checked ? Prefs.tr("Вкл", "On") : Prefs.tr("Выкл", "Off")
-    height: 50
+    height: Math.max(48, caption.implicitHeight + 12)
     description: title
     idle: Theme.layer
     border.color: activeFocus ? Theme.rose : Theme.edge
-    Label {
+    Note {
+        id: caption
+        color: Theme.text; font.pixelSize: 14
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter; right: status.left; rightMargin: 8 }
         text: toggle.title
     }

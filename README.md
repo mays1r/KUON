@@ -1,24 +1,27 @@
 <p align="center"><img src="kuon/shell/assets/mark.svg" width="82" alt="KUON"></p>
 <h1 align="center">KUON 久遠</h1>
-<p align="center"><strong>0.1.2 &nbsp;·&nbsp; BLACK ARCHIVE / 異端</strong></p>
+<p align="center"><strong>0.2.0 &nbsp;·&nbsp; BLACK ARCHIVE / 異端</strong></p>
 
-A Wayland desktop session for Arch Linux and CachyOS, built with Niri and Quickshell.
-Hover at the top centre for media controls, use the bottom panel for windows and press **Win+F1** for shortcuts.
+A Wayland desktop for Arch Linux and CachyOS, built with Niri and Quickshell.
+Open **Start** with **Win+A**, search with **Win+Space** and find a setting with **Win+I**.
+Click a taskbar indicator for quick controls or hover at the top centre for Nimb.
 
-[![Start and the taskbar against a forest in fog](docs/screenshots/start.png)](docs/screenshots/start.png)
+[![Compact Start with pinned applications and the KUON taskbar](docs/screenshots/start.png)](docs/screenshots/start.png)
 
-[![Nimb controlling mpv above the Toronto skyline](docs/screenshots/nimb.png)](docs/screenshots/nimb.png)
+[![The KUON settings centre with the wallpaper picker](docs/screenshots/settings.png)](docs/screenshots/settings.png)
 
-[![Searching for Foot over a mountain ridge at dusk](docs/screenshots/search.png)](docs/screenshots/search.png)
+[![NetworkManager connection in the taskbar menu](docs/screenshots/panel.png)](docs/screenshots/panel.png)
 
-[Shortcuts](docs/screenshots/controls.png) · [Appearance](docs/screenshots/settings.png) · [Arch session](docs/screenshots/arch-session.png) · [Releases](https://github.com/mays1r/KUON/releases)
+**Already on 0.1.2?** Open **Settings → Updates → Check → Update**, then sign out and back in.
+
+[Release v0.2.0](https://github.com/mays1r/KUON/releases/tag/v0.2.0) · [All releases](https://github.com/mays1r/KUON/releases) · [Setup and rollback](docs/SETUP.md)
 
 ## Try and install
 
 From an existing desktop, run as your regular user.
 
 ```sh
-git clone --branch v0.1.2 https://github.com/mays1r/KUON.git
+git clone --branch v0.2.0 https://github.com/mays1r/KUON.git
 cd KUON
 ./install --check
 ./preview

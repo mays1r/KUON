@@ -7,6 +7,8 @@ import "../services"
 
 Item {
     id: page
+    implicitHeight: 428
+    Component.onCompleted: SystemInfo.refresh()
     readonly property var info: SystemInfo.machine
     readonly property var rows: [
         [Prefs.tr("Версия", "Version"), "KUON " + Prefs.version + "  /  BLACK ARCHIVE"],
@@ -15,6 +17,7 @@ Item {
         [Prefs.tr("Окружение", "Desktop"), "Niri " + Prefs.versions.NIRI + " · Quickshell " + Prefs.versions.QS],
         [Prefs.tr("Устройство", "Device"), info.model],
         [Prefs.tr("Процессор", "Processor"), info.cpu],
+        [Prefs.tr("Графика", "Graphics"), info.gpu || Prefs.tr("Нет данных DRM", "DRM not reported")],
         [Prefs.tr("Память", "Memory"), info.memory ? (info.memory / 1048576).toFixed(1) + " GiB" : ""],
         [Prefs.tr("Свободно", "Free space"), info.homeFree ? (info.homeFree / 1073741824).toFixed(1) + " GiB  /  ~" : ""]
     ].filter(pair => !!pair[1])

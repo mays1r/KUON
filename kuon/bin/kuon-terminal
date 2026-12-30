@@ -1,3 +1,9 @@
 #!/bin/sh
 set -eu
+if [ "${1:-}" = --foot ]; then
+    shift
+elif [ "$#" = 0 ] && [ -f "${KUON_PROFILE%/*}/desktop.json" ]; then
+    /usr/bin/python3 -IB "$KUON_ROOT/lib/apps.py" terminal && exit 0
+    # Keep the rescue terminal available after an application is uninstalled.
+fi
 exec "$KUON_FOOT" --config="$KUON_ROOT/foot.ini" "$@"

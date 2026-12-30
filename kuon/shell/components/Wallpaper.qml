@@ -20,7 +20,8 @@ Rectangle {
             : Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
         source: paper.photograph ? "../assets/" + paper.choice + ".jpg"
               : paper.choice === "custom" ? Prefs.customImage : ""
-        fillMode: Image.PreserveAspectCrop
+        fillMode: Prefs.desktop.fit === "contain" ? Image.PreserveAspectFit
+                  : Prefs.desktop.fit === "stretch" ? Image.Stretch : Image.PreserveAspectCrop
         opacity: paper.choice === "mist" ? 0.70 : 1
     }
     // A quiet tint at the panel edges for the bundled photographs.

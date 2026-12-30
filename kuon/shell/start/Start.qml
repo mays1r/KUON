@@ -31,7 +31,7 @@ Frame {
             Ui.close();
             Niri.action("Spawn", {command: [Prefs.base + "/bin/kuon-terminal"]});
             break;
-        case 2: Ui.open("settings", Ui.output); break;
+        case 2: Ui.settings("display", Ui.output); break;
         case 3: power.open(); break;
         }
     }

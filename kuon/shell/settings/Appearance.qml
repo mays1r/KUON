@@ -7,8 +7,9 @@ import "../services"
 
 Item {
     id: page
+    implicitHeight: 410
     property bool importing: false
-    readonly property real tileHeight: Math.floor((height - 114) / 2)
+    readonly property real tileHeight: Math.floor((height - 142) / 2)
     readonly property var gallery: [
         {id:"mist", title:Prefs.tr("Туман", "Mist")},
         {id:"city", title:Prefs.tr("Ночной город", "Nightfall")},
@@ -87,11 +88,12 @@ Item {
                 Tile { width: Math.floor((page.width + 8) / page.other.length) - 8 }
             }
         }
-        Toggle {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            title: Prefs.tr("Анимации", "Animations")
-            checked: Prefs.motion
-            onClicked: Personal.request("animations", !Prefs.motion)
+        Choice {
+            anchors.bottom: parent.bottom
+            title: Prefs.tr("Масштабирование", "Scaling")
+            option: "fit"
+            values: ["cover", "contain", "stretch"]
+            labels: Prefs.ru ? ["Заполнить", "Вместить", "Растянуть"] : ["Fill", "Fit", "Stretch"]
         }
     }
     Loader {
@@ -100,6 +102,7 @@ Item {
         focus: active
         sourceComponent: WallpaperBrowser {
             focus: true
+            onVisibleChanged: if (visible) forceActiveFocus()
             onBack: {
                 page.importing = false;
                 page.forceActiveFocus();

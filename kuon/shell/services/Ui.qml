@@ -8,6 +8,13 @@ Singleton {
     id: root
     property string view: ""
     property string output: ""
+    property string route: "display"
+    readonly property bool popup: ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
+
+    function settings(page, screenName) {
+        route = page;
+        open("settings", screenName || output || currentScreen);
+    }
     property bool triggerInside: false
     property bool islandInside: false
     property bool dragging: false
@@ -15,6 +22,13 @@ Singleton {
     property bool blockHover: false
     readonly property bool inside: triggerInside || islandInside || dragging
     readonly property string currentScreen: Niri.focusedOutput || Quickshell.screens[0]?.name || ""
+    signal cycleTabs(int delta)
+    function tabDelta(event) {
+        if (view !== "settings" || !(event.modifiers & Qt.ControlModifier)) return 0;
+        if ([Qt.Key_Q, "Й".charCodeAt(0)].includes(event.key)) return -1;
+        if ([Qt.Key_E, "У".charCodeAt(0)].includes(event.key)) return 1;
+        return 0;
+    }
     signal opened(string name)
     signal closed()
 

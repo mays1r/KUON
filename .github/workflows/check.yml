@@ -34,15 +34,19 @@ jobs:
       - name: Verify as an ordinary user
         run: |
           mkdir /home/kuontest/KUON /home/kuontest/previous
-          git -c safe.directory="$PWD" archive c2f19a7dd52e481b67950b26956d6799ef9fc344 -- \
+          git -c safe.directory="$PWD" archive a350128119a83e6922ba631d11e2cb2eb5e60497 -- \
             install uninstall preview kuon installer | tar -C /home/kuontest/previous -xf -
+          git -c safe.directory="$PWD" archive --format=tar.gz --prefix="KUON-${GITHUB_SHA}/" \
+            "$GITHUB_SHA" > /home/kuontest/candidate.tar.gz
           cp -r install uninstall preview kuon installer tests /home/kuontest/KUON/
           chown -R kuontest:kuontest /home/kuontest/KUON /home/kuontest/previous
-          runuser -u kuontest -- env HOME=/home/kuontest /bin/bash -ec '
+          runuser -u kuontest -- env HOME=/home/kuontest CANDIDATE_SHA="$GITHUB_SHA" /bin/bash -ec '
             cd /home/kuontest/KUON
             ./install --check
             ./tests/check
             ./tests/upgrade.py ../previous
+            python3 -B tests/verify_archive.py ../previous ../candidate.tar.gz "$CANDIDATE_SHA"
+            python3 -B tests/bus.py
             ./tests/gui.py
             ./tests/media.py
             ./tests/measure.py --rounds 3 --idle 5

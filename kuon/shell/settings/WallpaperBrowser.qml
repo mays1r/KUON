@@ -9,6 +9,7 @@ import "../services"
 Item {
     id: browser
     signal back()
+    Component.onCompleted: forceActiveFocus()
     property string picked: ""
     property url picture
     function choose(path, url, directory) {

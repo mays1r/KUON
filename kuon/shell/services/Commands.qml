@@ -26,6 +26,9 @@ IpcHandler {
             view: Ui.view, output: Ui.output, applications: Apps.all.length,
             workspaces: Niri.spaces.length, windows: Niri.windows.length, niri: Niri.ready,
             lang: Prefs.data.language, motion: Prefs.motion, wallpaper: Prefs.wallpaper,
+            page: Ui.route, compact: Prefs.compactStart, windowMotion: Prefs.desktop.windowMotion,
+            accent: Prefs.desktop.accent, gaps: Prefs.desktop.gaps, panelCompact: Prefs.compactPanel,
+            saving: Personal.busy, preferenceError: Personal.failed, favorites: Apps.favorites.length,
             profileError: Prefs.error, audio: !!Media.audio, volume: Media.volume,
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,
             light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls

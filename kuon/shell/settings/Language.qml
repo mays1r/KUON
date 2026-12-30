@@ -7,6 +7,7 @@ import "../services"
 
 Item {
     id: page
+    implicitHeight: 272
     Heading {
         id: heading
         width: parent.width

@@ -10,6 +10,8 @@ Singleton {
     id: root
     readonly property string helper: Prefs.base + "/lib/machine.py"
     readonly property var args: ["/usr/bin/python3", "-IB", helper]
+    property bool inbox: false
+    property bool lightError: false
     property var machine: ({})
     property var power: []
     property string powerError: ""
@@ -37,7 +39,8 @@ Singleton {
             if (!match)
                 continue;
             if (!groups[match[2]]) groups[match[2]] = [];
-            groups[match[2]].push(match[1]);
+            const custom = Prefs.desktop[match[2] + "Key"];
+            groups[match[2]].push(custom && /^Mod\+[A-Z]$/.test(match[1]) ? "Mod+" + custom : match[1]);
         }
         if (Prefs.controls === "xkb" && groups.language)
             groups.language.unshift("Alt+Shift");
@@ -51,8 +54,12 @@ Singleton {
         }
     }
 
+    function refreshFeatures() {
+        if (!features.running) features.running = true;
+    }
+
     function readBrightness() {
-        if (light && !brightness.running)
+        if (!Prefs.preview && !brightness.running)
             brightness.exec([...args, "brightness"]);
     }
 
@@ -93,6 +100,7 @@ Singleton {
         }
     }
     Process {
+        id: features
         running: true
         command: [...root.args, "features"]
         stdout: StdioCollector {
@@ -101,6 +109,7 @@ Singleton {
                 const data = JSON.parse(text);
                 root.light = data.backlight;
                 root.power = data.power;
+                root.inbox = data.inbox;
             }
         }
     }
@@ -110,8 +119,8 @@ Singleton {
             onStreamFinished: root.light = text.trim() ? JSON.parse(text) : null
         }
         onExited: code => {
-            if (code !== 0)
-                root.light = null;
+            root.lightError = code !== 0;
+            if (code !== 0) root.light = null;
             if (root.pending !== -1) {
                 const next = root.pending;
                 root.pending = -1;

@@ -43,8 +43,11 @@ class Nested:
         self.log = (self.work / "session.log").open("wb")
         self.group = self.xserver = None
         try:
+            # Recent Xvfb defaults to a 1280×1024 CRTC even with a larger framebuffer.
+            help_text = sp.run(["Xvfb", "-help"], capture_output=True, text=True, timeout=4)
+            crtcs = ["-crtcs", "1@2048x1200"] if "-crtcs" in help_text.stderr + help_text.stdout else []
             self.xserver = sp.Popen(["Xvfb", "-displayfd", "1", "-screen", "0", "2048x1200x24",
-                                     "-nolisten", "tcp", "-noreset"],
+                                     "-nolisten", "tcp", "-noreset", *crtcs],
                                     stdout=sp.PIPE, stderr=self.log, env=self.env)
             display = self.xserver.stdout.readline().decode().strip()
             assert display.isdigit(), "Xvfb failed to allocate a display"

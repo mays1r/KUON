@@ -7,6 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
     readonly property string socketPath: Quickshell.env("NIRI_SOCKET") || ""
+    property var layouts: ({})
     property var spaces: []
     property var windows: []
     property string error: ""
@@ -33,7 +34,11 @@ Singleton {
     }
 
     function event(e) {
-        if (e.WorkspacesChanged) {
+        if (e.KeyboardLayoutsChanged) {
+            layouts = e.KeyboardLayoutsChanged.keyboard_layouts;
+        } else if (e.KeyboardLayoutSwitched) {
+            layouts = Object.assign({}, layouts, {current_idx:e.KeyboardLayoutSwitched.idx});
+        } else if (e.WorkspacesChanged) {
             spaces = e.WorkspacesChanged.workspaces;
         } else if (e.WorkspaceActivated) {
             const a = e.WorkspaceActivated;

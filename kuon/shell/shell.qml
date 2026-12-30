@@ -7,6 +7,8 @@ import "nimb"
 
 ShellRoot {
     Commands {}
+    // Restore night light only if enabled by this profile.
+    readonly property bool nightLight: Night.level > 0
     Variants {
         model: Quickshell.screens
         Scope {

@@ -7,6 +7,8 @@ import "../services"
 
 Item {
     id: panel
+    implicitHeight: 382
+    Component.onCompleted: { reset(); Personal.listThemes(); }
     property string theme: ""
     property int size: 24
     readonly property var saved: Prefs.personal.cursor

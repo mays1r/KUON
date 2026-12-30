@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import "../components"
 import "../services"
@@ -9,68 +12,84 @@ Row {
     id: status
     required property string outputName
     required property bool compact
-    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-    spacing: compact ? 10 : 16
-
+    anchors { right: parent.right; rightMargin: compact ? 7 : 12; verticalCenter: parent.verticalCenter }
+    spacing: compact ? 1 : 3
     SystemClock { id: clock; precision: SystemClock.Minutes }
-    Item {
-        width: volume.width + 26; height: 32
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: Media.muted || !Media.audio ? "mute" : "sound"
-            ink: Media.audio ? Theme.text : Theme.muted
+
+    component Indicator: Hit {
+        id: button
+        required property string page
+        property string glyph: ""
+        property string title: ""
+        property bool accent: false
+        property bool online: true
+        height: 32
+        width: content.width + (status.compact ? 13 : 17)
+        selected: Ui.view === page && Ui.output === status.outputName
+        onClicked: Ui.toggle(page, status.outputName)
+        Row {
+            id: content
+            anchors.centerIn: parent
+            spacing: 6
+            Icon {
+                visible: !!button.glyph
+                name: button.glyph; size: 17
+                anchors.verticalCenter: parent.verticalCenter
+                ink: button.selected || button.accent ? Theme.rose : button.online ? Theme.ivory : Theme.muted
+            }
+            Label {
+                visible: !!button.title
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(124, implicitWidth)
+                text: button.title
+                font.family: button.page === "network" ? Theme.sans : Theme.mono
+                font.pixelSize: button.page === "calendar" ? 14 : 12
+                font.weight: button.page === "calendar" ? Font.DemiBold : Font.Normal
+                color: button.selected ? Theme.rose : button.online ? Theme.ivory : Theme.muted
+            }
         }
-        Meta {
-            id: volume
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            text: !Media.audio ? "—" : Media.muted ? Prefs.tr("Выкл", "Off") : Media.volume + "%"
-            color: Theme.text
-        }
-        MouseArea {
-            anchors.fill: parent
+    }
+
+    Indicator {
+        page: "audio"
+        description: Prefs.tr("Звук", "Sound")
+        glyph: Media.muted || !Media.audio ? "mute" : "sound"
+        online: !!Media.audio
+        title: !online || status.compact ? "" : Media.muted ? Prefs.tr("Выкл", "Off") : Media.volume + "%"
+        WheelHandler {
             enabled: !!Media.audio
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Media.mute()
             onWheel: event => Media.setVolume(Media.volume + (event.angleDelta.y > 0 ? 4 : -4))
         }
     }
-    Row {
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 7
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: !SystemInfo.network ? "offline" : SystemInfo.wifi ? "wifi" : "ethernet"
-            ink: SystemInfo.network ? Theme.text : Theme.muted
-        }
-        Label {
-            visible: !status.compact
-            width: Math.min(130, implicitWidth)
-            anchors.verticalCenter: parent.verticalCenter
-            text: SystemInfo.connection
-            font.pixelSize: 12; color: SystemInfo.network ? Theme.text : Theme.muted
-        }
+    Indicator {
+        page: "network"
+        description: SystemInfo.connection
+        glyph: !SystemInfo.network ? "offline" : SystemInfo.wifi ? "wifi" : "ethernet"
+        online: !!SystemInfo.network
+        title: status.compact ? "" : SystemInfo.connection
     }
-    Row {
-        visible: SystemInfo.hasBattery
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: "battery"
-            ink: SystemInfo.battery?.state === UPowerDeviceState.Charging ? Theme.rose : Theme.text
-        }
-        Meta {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Math.round((SystemInfo.battery?.percentage ?? 0) * 100) + "%"
-            color: Theme.text
-        }
+    Indicator {
+        page: "bluetooth"; glyph: "bluetooth"; description: "Bluetooth"
+        readonly property var adapters: Bluetooth.adapters
+        readonly property var radio: adapters.values[0]
+        online: radio?.enabled ?? false
+        accent: online && radio.devices.values.some(d => d.connected)
+    }
+    Indicator {
+        page: "power"
+        glyph: SystemInfo.hasBattery ? "battery" : "power"
+        description: Prefs.tr("Питание", "Power")
+        accent: SystemInfo.battery?.state === UPowerDeviceState.Charging
+        title: SystemInfo.hasBattery ? Math.round((SystemInfo.battery?.percentage ?? 0) * 100) + "%" : ""
+    }
+    Indicator {
+        visible: SystemInfo.inbox
+        page: "inbox"; glyph: "bell"
+        description: Prefs.tr("Уведомления", "Notifications")
     }
     Rectangle { width: 1; height: 18; color: Theme.line; anchors.verticalCenter: parent.verticalCenter }
-    Meta {
-        anchors.verticalCenter: parent.verticalCenter
-        text: Qt.formatDateTime(clock.date, "HH:mm")
-        font.pixelSize: 14
-        font.weight: Font.DemiBold
-        color: Theme.ivory
+    Indicator {
+        page: "calendar"; title: Qt.formatDateTime(clock.date, "HH:mm")
+        description: Prefs.tr("Календарь", "Calendar")
     }
 }

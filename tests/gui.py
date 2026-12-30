@@ -156,6 +156,68 @@ def check_nimb(d):
     print(f"PASS  Nimb geometry, seam, leave ({delay*1000:.0f} ms observed), re-entry, Escape and click")
 
 
+def settings_page(d, term, slug):
+    d.key("ctrl+f")
+    d.key("ctrl+a")
+    d.x("type", "--delay", 20, term)
+    d.key("Return")
+    until(lambda: d.status()["page"] == slug, what=f"settings search {term} → {slug}")
+    time.sleep(.10)
+
+
+def check_controls(d):
+    def sizes():
+        return sorted((w["id"], w["layout"]["window_size"]) for w in d.ipc("Windows"))
+
+    def click(x, y):
+        # Follow a short pointer path. Smithay releases a dismissed xdg_popup
+        # grab on the next motion event (a single XTest warp can be swallowed).
+        d.move(x - 5, y)
+        time.sleep(.04)
+        d.move(x, y)
+        time.sleep(.08)
+        d.click(x, y)
+
+    def view(name):
+        until(lambda: d.status()["view"] == name, what="panel " + name)
+        assert sizes() == before, "a menu changed the usable workspace"
+
+    assert d.status()["compact"] and d.ipc("Windows")
+    before = sizes()
+    key_view(d, "Alt_L+a", "start")
+    d.x("type", "--delay", 16, "foot")
+    d.key("Down")
+    view("start")
+    click(586, 322)
+    d.expect("")
+    view("")
+    # Right-aligned panel. The preview has no host audio, battery, or network.
+    for x, name in ((1055, "audio"), (1145, "network"), (1234, "bluetooth"),
+                    (1271, "power"), (1322, "calendar")):
+        click(x, 746)
+        view(name)
+    click(1322, 746)
+    view("")
+    click(1234, 746)
+    view("bluetooth")
+    click(1040, 688)
+    d.expect("settings")
+    assert d.status()["page"] == "bluetooth"
+    d.key("Escape")
+    d.expect("")
+    click(1145, 746)
+    view("network")
+    d.key("Escape")
+    view("")
+    click(1322, 746)
+    view("calendar")
+    click(825, 270)
+    view("")
+    assert [l["keyboard_interactivity"] for l in d.ipc("Layers") if l["namespace"]=="kuon-panel"] == ["None"]
+    d.checked_log()
+    print("PASS  Compact filter, popover switch, toggle, Escape, outside, deep link and window geometry")
+
+
 def check_prefs(d):
     def personal():
         return json.loads(d.profile.with_name("personal.json").read_text())
@@ -165,39 +227,48 @@ def check_prefs(d):
     shutil.copyfile(original, local)
     assert d.status()["wallpaper"] == "mist" and d.status()["motion"]
     key_view(d, "Alt_L+i", "settings")
-    d.click(758, 355)
+    if d.status()["page"] != "display":
+        settings_page(d, "resolution", "display")
+    for key, slug in [("ctrl+e", "audio"), ("ctrl+q", "display")]:
+        d.key(key)
+        until(lambda: d.status()["page"] == slug, what=key)
+    settings_page(d, "russian", "language")
+    d.click(710, 323)
     until(lambda: d.status()["lang"] == "en", what="English")
-    d.click(405, 277)
-    d.click(903, 310)
+    settings_page(d, 'wallpaper', 'wallpaper')
+    d.click(905, 295)
     until(lambda: d.status()["wallpaper"] == "ridge", what="mountain photograph")
-    d.click(945, 451)
+    d.click(910, 451)
     time.sleep(.4)
     d.key("Return")  # select the local JPEG, no disk change yet
     time.sleep(.5)
     assert not personal()["imported"]
-    d.click(926, 547)
+    d.click(923, 578)
     until(lambda: d.status()["wallpaper"] == "custom", what="local wallpaper", timeout=8)
     cached = d.profile.parent / "wallpapers" / personal()["imported"]
     local.unlink()
     assert cached.read_bytes() == original.read_bytes()
-    d.click(632, 428)
+    d.click(500, 428)
     until(lambda: d.status()["wallpaper"] == "grid", what="original grid")
-    d.click(420, 316)
-    d.click(861, 321)
-    d.click(982, 378)
-    d.click(950, 541)
+    settings_page(d, "mouse", "pointer")
+    d.click(861, 294)
+    d.click(941, 348)
+    d.click(925, 565)
     saved = until(lambda: personal()["mouse"], what="mouse configuration")
     assert saved["speed"] > 0 and saved["adaptive"] is False
-    d.click(420, 361)
+    settings_page(d, "cursor", "cursors")
     time.sleep(.48)  # real installed theme and its Xcursor image
-    d.click(820, 433)
+    d.click(713, 418)
     time.sleep(.35)
-    d.click(953, 540)
+    d.click(944, 550)
     cursor = until(lambda: personal()["cursor"], what="cursor configuration")
     assert cursor["theme"] and cursor["size"] == 36 and personal()["mouse"] == saved
-    d.click(420, 273)
-    d.click(985, 538)
+    settings_page(d, "motion", "motion")
+    d.click(940, 258)
     until(lambda: not d.status()["motion"], what="reduced motion")
+    assert d.status()["windowMotion"], "setting reduced shell motion also disabled Niri"
+    d.click(940, 487)
+    until(lambda: not d.status()["windowMotion"], what="reduced Niri motion")
     d.key("Escape")
     d.expect("")
     profile = json.loads(d.profile.read_text())
@@ -207,7 +278,7 @@ def check_prefs(d):
     until(lambda: d.status()["wallpaper"] == "grid", what="personal settings restored")
     state = d.status()
     assert state["lang"] == "en" and state["wallpaper"] == "grid" and not state["motion"]
-    assert not state["profileError"] and not state["light"]
+    assert not state["profileError"] and not state["light"] and not state["windowMotion"]
     probe = Probe(d)
     try:
         time.sleep(.3)
@@ -229,22 +300,26 @@ def check_prefs(d):
     finally:
         probe.close(probe.display)
     key_view(d, "Alt_L+i", "settings")
-    d.click(758, 288)
+    settings_page(d, "russian", "language")
+    d.click(740, 259)
     until(lambda: d.status()["lang"] == "ru", what="Russian")
-    d.click(420, 316)
-    d.click(623, 543)
+    settings_page(d, "mouse", "pointer")
+    d.click(446, 565)
     until(lambda: personal()["mouse"] is None, what="restore mouse only")
     assert personal()["cursor"] == cursor
-    d.click(420, 361)
-    d.click(623, 543)
+    settings_page(d, "cursor", "cursors")
+    d.click(446, 550)
     until(lambda: personal()["cursor"] is None, what="restore cursor only")
-    d.click(405, 277)
-    d.click(652, 310)
+    settings_page(d, "wallpaper", "wallpaper")
+    d.click(475, 280)
     until(lambda: d.status()["wallpaper"] == "mist", what="new wallpaper")
-    d.click(985, 538)
+    settings_page(d, "motion", "motion")
+    d.click(940, 487)
+    until(lambda: d.status()["windowMotion"] and not d.status()["motion"], what="Niri only")
+    d.click(940, 258)
     until(lambda: d.status()["motion"], what="motion restored")
     assert cached.read_bytes() == original.read_bytes()
-    d.click(420, 545)
+    d.click(306, 675)
     d.expect("keys")
     d.x("key", "--delay", 28, "Right", "Right", "Right", "Down", "Left", "Escape")
     d.expect("")
@@ -481,16 +556,19 @@ def check_text_input(d):
 
 def main():
     assert os.geteuid() != 0, "Run as an ordinary user"
+    from display_trial import check as check_display
     with Nested() as desktop:
+        check_display(desktop)
         check_text_input(desktop)
         check_windows(desktop)
+        check_controls(desktop)
         check_nimb(desktop)
         check_prefs(desktop)
         check_super(desktop)
         check_sizes(desktop)
         check_cycles(desktop)
         key_view(desktop, "Alt_L+a", "start")
-        desktop.x("key", "--delay", 40, "Tab", "Down", "Down", "Down", "Return", "Return")
+        desktop.x("key", "--delay", 55, "Tab", "Tab", "Tab", "Return", "Return")
         assert desktop.group.poll() is None
         desktop.x("key", "--delay", 60, "Down", "Return")
         assert desktop.group.wait(7) == 0

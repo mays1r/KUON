@@ -17,6 +17,12 @@ Singleton {
     readonly property var versions: JSON.parse(Quickshell.env("KUON_VERSIONS") || "{}")
     readonly property var defaults: ({version: 1, language: "ru", wallpaper: "grid", animations: true, favorites: null})
     property var data: defaults
+    property var desktop: JSON.parse(Quickshell.env("KUON_DESKTOP") || "{}")
+    readonly property real zoom: (desktop.size || 100) / 100
+    readonly property bool compactStart: desktop.start !== "expanded"
+    readonly property bool compactPanel: desktop.compactPanel ?? false
+    Binding { target: Theme; property: "accent"; value: root.desktop.accent || "rose" }
+    Binding { target: Theme; property: "compact"; value: root.compactPanel }
     property var personal: JSON.parse(Quickshell.env("KUON_PERSONAL") || "{}")
     readonly property string wallpaper: personal.wallpaper || data.wallpaper
     readonly property string customImage: personal.imported ? Quickshell.env("KUON_WALLS") + "/" + personal.imported : ""
@@ -24,8 +30,8 @@ Singleton {
     readonly property bool vintage: data.wallpaper === "higan"
     readonly property bool ru: data.language === "ru"
     readonly property bool motion: data.animations
-    readonly property int fast: motion ? Theme.reaction : 0
-    readonly property int duration: motion ? Theme.transition : 0
+    readonly property int fast: motion ? Math.round(Theme.reaction * 100 / (desktop.uiSpeed || 100)) : 0
+    readonly property int duration: motion ? Math.round(Theme.transition * 100 / (desktop.uiSpeed || 100)) : 0
     property bool writable: false
     property bool error: false
 

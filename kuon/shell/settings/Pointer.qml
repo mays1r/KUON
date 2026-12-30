@@ -5,7 +5,9 @@ import "../services"
 
 Item {
     id: panel
+    implicitHeight: pad ? 444 : 398
     property bool pad: false
+    Component.onCompleted: reset()
     readonly property string device: pad ? "touchpad" : "mouse"
     readonly property var saved: Prefs.personal[device]
     property int speed: 0
@@ -57,13 +59,30 @@ Item {
         checked: panel.adaptive
         onClicked: panel.adaptive = !panel.adaptive
     }
-    Label {
-        anchors { left: parent.left; right: parent.right; top: accel.bottom; topMargin: 12 }
+    Toggle {
+        id: natural
+        anchors { left: parent.left; right: parent.right; top: accel.bottom; topMargin: 6 }
+        title: Prefs.tr("Естественная прокрутка", "Natural scrolling")
+        checked: panel.pad ? Prefs.desktop.padNatural : Prefs.desktop.mouseNatural
+        onClicked: Personal.request(panel.pad ? "padNatural" : "mouseNatural", !checked)
+    }
+    Toggle {
+        id: tapping
+        visible: panel.pad
+        height: visible ? 46 : 0
+        anchors { left: parent.left; right: parent.right; top: natural.bottom; topMargin: visible ? 5 : 0 }
+        title: Prefs.tr("Касание для щелчка", "Tap to click")
+        checked: Prefs.desktop.tap
+        onClicked: Personal.request("tap", !checked)
+    }
+    Note {
+        anchors { left: parent.left; right: parent.right; top: tapping.bottom; topMargin: 10 }
         wrapMode: Text.WordWrap
         font.pixelSize: 12; color: Theme.muted
         text: Prefs.preview
             ? Prefs.tr("В предпросмотре за указатель отвечает основная система. Проверьте скорость при входе в KUON.",
                        "The host controls the pointer in preview. Check its speed in a KUON login session.")
+            : !Personal.touchpad ? Prefs.tr("Тачпад не обнаружен. Настройки мыши действуют при её подключении.", "No touchpad detected. Mouse settings apply when a mouse is connected.")
             : Prefs.tr("Flat даёт постоянную скорость. Восстановление убирает только настройку этого устройства в KUON.",
                        "Flat gives a constant speed. Restore removes only the KUON setting for this device.")
     }

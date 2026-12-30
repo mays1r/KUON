@@ -15,12 +15,13 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property var spaces: Niri.onOutput(outputName)
     readonly property var current: spaces.find(s => s.is_active)
     readonly property var tasks: Niri.onWorkspace(current?.id)
-    readonly property bool compact: width < 1100
+    readonly property bool compact: width < 1100 || Prefs.compactPanel
 
     anchors { bottom: true; left: true; right: true }
     implicitHeight: Theme.panelHeight
     exclusiveZone: Theme.panelHeight
     WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: quick.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "kuon-panel"
     color: Theme.bg
 
@@ -121,7 +122,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: task
             required property var modelData
             readonly property var app: Apps.forWindow(modelData.app_id)
-            width: Math.max(34, Math.min(166, Math.floor((taskList.width + 4) / Math.max(1, taskList.count)) - 4))
+            width: !Prefs.desktop.labels ? 38 : Math.max(34, Math.min(166, Math.floor((taskList.width + 4) / Math.max(1, taskList.count)) - 4))
             height: 32
             selected: modelData.is_focused
             description: modelData.title || app?.name || modelData.app_id || ""
@@ -153,5 +154,6 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
 
+    QuickPanel { id: quick; host: root; outputName: root.outputName }
     Status { id: statusRow; outputName: root.outputName; compact: root.compact }
 }

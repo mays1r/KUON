@@ -24,6 +24,8 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
     visible: open || progress > 0
+    mask: open ? null : emptyMask
+    Region { id: emptyMask; width: 0; height: 0 }
     Behavior on progress {
         NumberAnimation {
             duration: Prefs.duration
@@ -39,7 +41,7 @@ PanelWindow { // qmllint disable uncreatable-type
             if (Ui.output !== overlay.outputName || name === "nimb")
                 return;
             overlay.page = name;
-            if (name === "start") start.reset();
+            if (name === "start") { if (Prefs.compactStart) compactMenu.reset(); else start.reset(); }
             if (name === "search") search.reset();
             if (name === "settings") settings.reset();
             if (name === "keys") keys.reset();
@@ -50,8 +52,11 @@ PanelWindow { // qmllint disable uncreatable-type
         id: sheetArea
         // A hidden layer surface reports zero size before its first configure.
         // Keep list geometry stable across maps, output changes and DPI changes.
-        width: parent.width || 1024
-        height: parent.height || 640
+        readonly property real zoom: Math.max(1, Math.min(Prefs.zoom, (parent.width || 1024) / 790, (parent.height || 640) / 383))
+        transformOrigin: Item.TopLeft
+        scale: zoom
+        width: Math.floor((parent.width || 1024) / zoom)
+        height: Math.floor((parent.height || 640) / zoom)
         readonly property int safeTop: Theme.nimbHeight + 6
         readonly property int availableHeight: height - safeTop - 12
         enabled: overlay.open
@@ -63,9 +68,17 @@ PanelWindow { // qmllint disable uncreatable-type
             onPressed: Ui.close()
         }
 
+        Compact {
+            id: compactMenu
+            visible: overlay.page === "start" && Prefs.compactStart
+            width: Math.min(parent.width - 24, 410, Math.floor(440 / sheetArea.zoom))
+            height: Math.min(548, sheetArea.availableHeight)
+            x: 12
+            y: parent.height - height - 12 + Math.round((1 - overlay.progress) * 24)
+        }
         Start {
             id: start
-            visible: overlay.page === "start"
+            visible: overlay.page === "start" && !Prefs.compactStart
             width: Math.min(parent.width - 24, Math.max(660, Math.min(748, Math.round(0.48 * parent.width))))
             height: Math.min(590, sheetArea.availableHeight)
             x: 12
@@ -74,8 +87,8 @@ PanelWindow { // qmllint disable uncreatable-type
         Settings {
             id: settings
             visible: overlay.page === "settings"
-            width: Math.min(748, parent.width - 24)
-            height: Math.min(460, sheetArea.availableHeight)
+            width: Math.min(1160, parent.width - 32)
+            height: Math.min(672, sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
             y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + (1 - overlay.progress) * 10
         }

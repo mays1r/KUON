@@ -1,0 +1,132 @@
+"""KUON-only desktop preferences. The two older v1 files remain readable by 0.1.2."""
+
+import json
+import re
+
+import runtime
+from transaction import safe_directory
+
+ACCENTS = {"rose": "#b55b79", "wine": "#c35268", "iris": "#a982b8"}
+BINDS = {"browser": "B", "terminal": "T", "nimb": "N"}
+ROLES = ("terminal", "browser", "files")
+CHOICES = {
+    "night": (0, 1, 2, 3), "accent": tuple(ACCENTS), "size": (100, 110, 120),
+    "start": ("compact", "expanded"), "fit": ("cover", "contain", "stretch"),
+    "layouts": ("us,ru", "ru,us", "us", "ru", "us,de", "us,fr", "us,ua", "us,ru,ua"),
+    "delay": range(150, 1001), "rate": range(5, 81),
+    "gaps": range(0, 41), "ring": range(0, 7), "radius": range(0, 21),
+    "width": (33, 50, 67, 75, 100), "center": ("never", "on-overflow", "always"),
+    "windowSpeed": (75, 100, 125, 150), "uiSpeed": (75, 100, 125, 150)
+}
+DEFAULTS = dict(version=1, night=0, accent="rose", size=100, start="compact", fit="cover",
+                compactPanel=False, labels=True, mouseNatural=False, padNatural=True, tap=True,
+                layouts="us,ru", delay=320, rate=32, gaps=12, ring=2, radius=3, width=50,
+                center="never", workspaceBack=False, windowMotion=True, windowSpeed=100,
+                uiSpeed=100, terminal="", files="", browser="", startup=[],
+                **{k + "Key": key for k, key in BINDS.items()})
+NIRI = {"accent", "mouseNatural", "padNatural", "tap", "layouts", "delay", "rate",
+        "gaps", "ring", "radius", "width", "center", "workspaceBack", "windowSpeed",
+        "windowMotion", *(k + "Key" for k in BINDS)}
+
+
+class Conflict(ValueError):
+    pass
+
+
+def bindings(data, root=runtime.ROOT):
+    # Substitute simultaneously so a remap can't accidentally capture another binding.
+    mapped = {old: data[key + "Key"] for key, old in BINDS.items()}
+    source = (root / "niri/bindings.kdl").read_text()
+    changed = re.sub(r"(?m)^(\s*Mod\+)([A-Z])(?=\s)",
+                     lambda m: m[1] + mapped.get(m[2], m[2]), source)
+    keys = re.findall(r"(?m)^\s*Mod\+([A-Z])\s", changed)
+    if len(keys) != len(set(keys)):
+        raise Conflict("Shortcut is in use")
+    return changed
+
+
+def desktop_id(value):
+    return (isinstance(value, str) and 8 < len(value) <= 255 and value.endswith(".desktop")
+            and "/" not in value and value.isprintable())
+
+
+def validate(data):
+    if not isinstance(data, dict) or data.keys() != DEFAULTS.keys() or data["version"] != 1:
+        raise ValueError("Invalid desktop profile")
+    for k, v in data.items():
+        if (type(v) is not type(DEFAULTS[k]) or k in CHOICES and v not in CHOICES[k]
+                or k.endswith("Key") and not re.fullmatch("[A-Z]", v)
+                or k in ROLES and v and not desktop_id(v)):
+            raise ValueError("Invalid setting: " + k)
+    apps = data["startup"]
+    if len(apps) > 32 or not all(map(desktop_id, apps)) or len(set(apps)) != len(apps):
+        raise ValueError("Invalid startup list")
+    bindings(data)
+    return data
+
+
+def read(profile, motion=None):
+    safe_directory(profile.parent)
+    path = profile.with_name("desktop.json")
+    if path.is_symlink():
+        raise ValueError("Refusing linked desktop profile")
+    if not path.exists():
+        if motion is None:
+            motion = runtime.read_profile(profile)["animations"]
+        return dict(DEFAULTS, startup=[], windowMotion=motion)
+    if not path.is_file() or path.stat().st_size > 65536:
+        raise ValueError("Invalid desktop profile")
+    return validate(json.loads(path.read_bytes()))
+
+
+def change(previous, key, value):
+    if key == "version" or key not in DEFAULTS:
+        raise ValueError("Unknown preference")
+    data = validate({**previous, key: value})
+    if key in ROLES or key == "startup":
+        import apps
+        added = set(value) - set(previous[key]) if key == "startup" else ({value} if value else set())
+        if added and not added.issubset({app["id"] for app in apps.catalog()}):
+            raise ValueError("Application not available")
+    return data
+
+
+def render(root, mode, nested, data):
+    """Derive a complete KUON KDL from the shipped config, never from a user's KDL."""
+    validate(data)
+    source = (root / "niri/config.kdl").read_text()
+
+    def replace(old, new):
+        nonlocal source
+        if source.count(old) != 1:
+            raise ValueError("Incompatible KUON config")
+        source = source.replace(old, new)
+
+    rules = 'rules "kuon"; ' if mode == "xkb" else ""
+    replace('layout "us,ru";', f'{rules}layout "{data["layouts"]}";')
+    replace("repeat-delay 320", f'repeat-delay {data["delay"]}')
+    replace("repeat-rate 32", f'repeat-rate {data["rate"]}')
+    extra = ""
+    if data["workspaceBack"]:
+        extra += "    workspace-auto-back-and-forth\n"
+    replace("    keyboard {", extra + "    keyboard {")
+    replace("gaps 12", f'gaps {data["gaps"]}')
+    replace('center-focused-column "never"', f'center-focused-column "{data["center"]}"')
+    replace("geometry-corner-radius 3", f'geometry-corner-radius {data["radius"]}')
+    replace("        width 2", f'        width {data["ring"]}' if data["ring"] else "        off")
+    replace("#b55b79", ACCENTS[data["accent"]])
+    size = {33: 1/3, 67: 2/3}.get(data["width"], data["width"]/100)
+    replace("default-column-width { proportion 0.5;", f"default-column-width {{ proportion {size:.5f};")
+    replace('include "bindings.kdl"', bindings(data, root))
+    if not data["windowMotion"]:
+        source = re.sub(r"(?ms)^animations \{.*?^\}", "animations { off; }", source)
+    elif data["windowSpeed"] != 100:
+        source = re.sub(r"duration-ms (\d+)",
+                        lambda m: f'duration-ms {round(int(m[1])*100/data["windowSpeed"])}', source)
+    if mode == "xkb":
+        source += "environment { XKB_CONFIG_EXTRA_PATH null; }\n"
+    if mode == "release":
+        source += (root / "niri/release.kdl").read_text()
+    if nested:
+        source += "xwayland-satellite { off; }\n"
+    return source

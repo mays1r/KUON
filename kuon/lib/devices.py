@@ -13,6 +13,7 @@ import tempfile
 import time
 import zlib
 
+import desktop
 import runtime
 
 NAME = re.compile(r"[A-Za-z0-9_.+-][A-Za-z0-9_.+ -]{0,95}")
@@ -110,28 +111,49 @@ def check(key, value):
         raise ValueError("Invalid pointer configuration")
 
 
-def configuration(root, work, mode, nested, motion, state):
+def configuration(root, work, mode, nested, motion, state, options=None):
+    if options is not None:
+        motion = options["windowMotion"]
     cfg = ("preview" if motion else "preview-reduced") if nested else ("config" if motion else "reduced")
     base = runtime.config_path(root, cfg, mode)
+    if options and any(options[k] != desktop.DEFAULTS[k] for k in desktop.NIRI - {"windowMotion", "tap", "mouseNatural", "padNatural"}):
+        base = materialize(work, desktop.render(root, mode, nested, options).encode())
     lines = [f'include {json.dumps(str(base), ensure_ascii=False)}']
     pointers = []
+    prefs = options or desktop.DEFAULTS
     for key in ("mouse", "touchpad", "cursor"):
         v = state[key]
         check(key, v)
-        if v is None:
-            continue
         if key == "cursor":
-            lines.append(f'cursor {{ xcursor-theme "{v["theme"]}"; xcursor-size {v["size"]}; }}')
-        else:
+            if v:
+                lines.append(f'cursor {{ xcursor-theme "{v["theme"]}"; xcursor-size {v["size"]}; }}')
+            continue
+        # Niri replaces each complete device block across includes. Preserve
+        # scrolling, tap and disable-while-typing alongside acceleration.
+        pad = key == "touchpad"
+        natural = prefs["padNatural" if pad else "mouseNatural"]
+        if not v and natural == pad and (not pad or prefs["tap"]):
+            continue
+        fields = []
+        if v:
             profile = "adaptive" if v["adaptive"] else "flat"
-            pointers.append(f'    {key} {{ accel-speed {v["speed"]/100:.2f}; '
-                            f'accel-profile "{profile}"; }}')
+            fields.extend([f'accel-speed {v["speed"]/100:.2f}', f'accel-profile "{profile}"'])
+        if natural:
+            fields.append("natural-scroll")
+        if pad:
+            if prefs["tap"]:
+                fields.append("tap")
+            fields.append("dwt")
+        pointers.append(f"    {key} {{ {'; '.join(fields)}; }}")
     if pointers:
         lines.extend(["input {", *pointers, "}"])
     if len(lines) == 1:
         return base
+    return materialize(work, ("\n".join(lines) + "\n").encode())
+
+
+def materialize(work, raw):
     # New path for every distinct candidate. Never edit a file Niri is watching.
-    raw = ("\n".join(lines) + "\n").encode()
     path = work / ("input-" + hashlib.sha256(raw).hexdigest() + ".kdl")
     if path.is_symlink():
         raise ValueError("Unexpected link")

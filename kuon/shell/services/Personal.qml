@@ -7,6 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
     readonly property var helper: ["/usr/bin/python3", "-IB", Prefs.base + "/lib/personal.py"]
+    property bool loaded: false
     property bool touchpad: false
     property var themes: []
     property var sizes: [16, 20, 24, 28, 32, 36, 40, 48, 56, 64]
@@ -14,11 +15,15 @@ Singleton {
     property string message: ""
     property bool failed: false
     property string action: ""
-    readonly property bool busy: writer.running
+    property var queue: []
+    readonly property bool busy: writer.running || queue.length > 0
     signal applied(string key)
 
     function request(key, value) {
-        if (busy) return;
+        if (writer.running) {
+            queue = queue.filter(p => p.key !== key).concat([{key: key, value: value}]);
+            return;
+        }
         message = "";
         failed = false;
         action = key;
@@ -42,7 +47,11 @@ Singleton {
                 const info = JSON.parse(text || "{}");
                 if (info.ok) {
                     root.touchpad = info.touchpad;
-                    if (!root.action) Prefs.personal = info.state;
+                    if (!root.action) {
+                        Prefs.personal = info.state;
+                        Prefs.desktop = info.desktop;
+                    }
+                    root.loaded = true;
                 }
             }
         }
@@ -76,12 +85,21 @@ Singleton {
     }
     Process {
         id: writer
+        onExited: {
+            if (root.queue.length) {
+                const p = root.queue[0];
+                root.queue = root.queue.slice(1);
+                root.request(p.key, p.value);
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 const info = JSON.parse(text || "{}");
                 root.failed = !info.ok;
                 if (!info.ok) {
-                    root.message = info.error === "restore"
+                    root.message = info.error === "conflict"
+                        ? Prefs.tr("Сочетание уже занято. Выберите другую клавишу.", "Shortcut in use. Choose another key.")
+                        : info.error === "restore"
                         ? Prefs.tr("Не удалось восстановить параметры. Войдите заново.", "Restore failed. Sign in again.")
                         : root.action === "import"
                         ? Prefs.tr("Нужен локальный PNG или JPEG до 32 МиБ.", "Choose a local PNG or JPEG up to 32 MiB.")
@@ -89,6 +107,7 @@ Singleton {
                     return;
                 }
                 Prefs.personal = info.state;
+                Prefs.desktop = info.desktop;
                 if (root.action === "animations")
                     Prefs.data = Object.assign({}, Prefs.data, {animations:info.motion});
                 root.message = Prefs.tr("Сохранено", "Saved");
