@@ -38,6 +38,8 @@ Singleton {
             const match = /^\s*(\S+)\s+.*\}\s+\/\/ (\w+)\s*$/.exec(line);
             if (!match)
                 continue;
+            if (match[1] === "Mod+S" && match[2] === "settings" && Prefs.remappedS)
+                continue;
             if (!groups[match[2]]) groups[match[2]] = [];
             const custom = Prefs.desktop[match[2] + "Key"];
             groups[match[2]].push(custom && /^Mod\+[A-Z]$/.test(match[1]) ? "Mod+" + custom : match[1]);

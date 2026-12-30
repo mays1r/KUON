@@ -11,7 +11,7 @@ Item {
     Component.onCompleted: SystemInfo.refresh()
     readonly property var info: SystemInfo.machine
     readonly property var rows: [
-        [Prefs.tr("Версия", "Version"), "KUON " + Prefs.version + "  /  BLACK ARCHIVE"],
+        [Prefs.tr("Версия", "Version"), "KUON " + Prefs.versionLabel + "  /  BLACK ARCHIVE"],
         [Prefs.tr("Система", "System"), info.distro],
         [Prefs.tr("Ядро", "Kernel"), info.kernel],
         [Prefs.tr("Окружение", "Desktop"), "Niri " + Prefs.versions.NIRI + " · Quickshell " + Prefs.versions.QS],

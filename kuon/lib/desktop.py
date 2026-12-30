@@ -29,6 +29,40 @@ NIRI = {"accent", "mouseNatural", "padNatural", "tap", "layouts", "delay", "rate
         "windowMotion", *(k + "Key" for k in BINDS)}
 
 
+# The v0.2.0 reader validates the exact key set of desktop.json. Keep additions
+# in an optional sibling so a rollback can use the original profile unchanged.
+INTERFACE = dict(listStart=False, occupiedOnly=False, showDate=False, twelveHour=False,
+                 panelAccent=False, wallpaperDim=0)
+
+
+def interface(profile):
+    safe_directory(profile.parent)
+    path = profile.with_name("interface.json")
+    if path.is_symlink():
+        raise ValueError("Refusing linked interface preferences")
+    if not path.exists():
+        return INTERFACE.copy()
+    if not path.is_file() or path.stat().st_size > 4096:
+        raise ValueError("Invalid interface preferences")
+    return check_interface(json.loads(path.read_bytes()))
+
+
+def check_interface(values):
+    if (not isinstance(values, dict) or values.keys() != INTERFACE.keys()
+            or any(type(values[k]) is not type(v) for k, v in INTERFACE.items())
+            or not 0 <= values["wallpaperDim"] <= 65):
+        raise ValueError("Invalid interface preferences")
+    return values
+
+
+def presentation(profile, options):
+    # A damaged optional file must not block login or other preferences.
+    try:
+        return options | interface(profile)
+    except (OSError, ValueError, RecursionError):
+        return options | INTERFACE
+
+
 class Conflict(ValueError):
     pass
 
@@ -37,6 +71,10 @@ def bindings(data, root=runtime.ROOT):
     # Substitute simultaneously so a remap can't accidentally capture another binding.
     mapped = {old: data[key + "Key"] for key, old in BINDS.items()}
     source = (root / "niri/bindings.kdl").read_text()
+    if "S" in mapped.values():
+        # S was a free letter in 0.2.0. A user's binding takes priority over
+        # the new shortcut. Mod+I is always available.
+        source = re.sub(r"(?m)^    Mod\+S .*// settings\n", "", source)
     changed = re.sub(r"(?m)^(\s*Mod\+)([A-Z])(?=\s)",
                      lambda m: m[1] + mapped.get(m[2], m[2]), source)
     keys = re.findall(r"(?m)^\s*Mod\+([A-Z])\s", changed)

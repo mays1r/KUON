@@ -40,7 +40,7 @@ Row {
             Label {
                 visible: !!button.title
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(124, implicitWidth)
+                width: button.page === "calendar" ? implicitWidth : Math.min(124, implicitWidth)
                 text: button.title
                 font.family: button.page === "network" ? Theme.sans : Theme.mono
                 font.pixelSize: button.page === "calendar" ? 14 : 12
@@ -89,7 +89,8 @@ Row {
     }
     Rectangle { width: 1; height: 18; color: Theme.line; anchors.verticalCenter: parent.verticalCenter }
     Indicator {
-        page: "calendar"; title: Qt.formatDateTime(clock.date, "HH:mm")
+        page: "calendar"
+        title: Qt.formatDateTime(clock.date, (Prefs.desktop.showDate ? "dd.MM  " : "") + (Prefs.desktop.twelveHour ? "hh:mm AP" : "HH:mm"))
         description: Prefs.tr("Календарь", "Calendar")
     }
 }

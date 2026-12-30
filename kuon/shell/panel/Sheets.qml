@@ -14,6 +14,7 @@ PanelWindow { // qmllint disable uncreatable-type
     required property string outputName
     readonly property bool open: Ui.output === outputName && ["start", "search", "settings", "keys"].includes(Ui.view)
     property string page: ""
+    property bool catalogOpen: false
     property real progress: open ? 1 : 0
 
     anchors { left: true; right: true; top: true; bottom: true }
@@ -41,7 +42,12 @@ PanelWindow { // qmllint disable uncreatable-type
             if (Ui.output !== overlay.outputName || name === "nimb")
                 return;
             overlay.page = name;
-            if (name === "start") { if (Prefs.compactStart) compactMenu.reset(); else start.reset(); }
+            if (name === "start") {
+                overlay.catalogOpen = Prefs.desktop.listStart;
+                if (!Prefs.compactStart) start.reset();
+                else if (overlay.catalogOpen) compactMenu.reset();
+                else quickStart.reset();
+            }
             if (name === "search") search.reset();
             if (name === "settings") settings.reset();
             if (name === "keys") keys.reset();
@@ -68,9 +74,19 @@ PanelWindow { // qmllint disable uncreatable-type
             onPressed: Ui.close()
         }
 
+        QuickStart {
+            id: quickStart
+            visible: overlay.page === "start" && Prefs.compactStart && !overlay.catalogOpen
+            width: Math.min(280, parent.width - 24)
+            height: Math.min(438, sheetArea.availableHeight)
+            x: 9
+            y: parent.height - height - 9 + Math.round((1 - overlay.progress) * 16)
+            onCatalog: { overlay.catalogOpen = true; compactMenu.reset(); }
+            onTypeToSearch: text => { Ui.open("search", overlay.outputName); search.seed(text); }
+        }
         Compact {
             id: compactMenu
-            visible: overlay.page === "start" && Prefs.compactStart
+            visible: overlay.page === "start" && Prefs.compactStart && overlay.catalogOpen
             width: Math.min(parent.width - 24, 410, Math.floor(440 / sheetArea.zoom))
             height: Math.min(548, sheetArea.availableHeight)
             x: 12

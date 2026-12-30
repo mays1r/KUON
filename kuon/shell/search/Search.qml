@@ -12,6 +12,11 @@ Frame {
 
     function releaseFocus() { field.focus = false; }
 
+    function seed(text) {
+        field.insert(0, text);
+        field.cursorPosition = text.length;
+    }
+
     function reset() {
         field.clear();
         list.currentIndex = results.length ? 0 : -1;

@@ -40,6 +40,55 @@ class Desktop(unittest.TestCase):
             with self.assertRaises(desktop.Conflict):
                 desktop.change(options, "browserKey", reserved)
 
+    def test_s_preserves_existing_user_shortcuts(self):
+        for role, original in desktop.BINDS.items():
+            options = desktop.change(desktop.DEFAULTS, role + "Key", "S")
+            keys = desktop.bindings(options).splitlines()
+            bound = [line for line in keys if line.strip().startswith("Mod+S ")]
+            self.assertEqual(len(bound), 1)
+            self.assertTrue(bound[0].endswith("// " + role))
+            self.assertTrue(any("Mod+I " in line and line.endswith("// settings") for line in keys))
+            with tempfile.TemporaryDirectory() as work:
+                config = devices.configuration(runtime.ROOT, Path(work), runtime.controls("niri"),
+                                               False, True, personal.EMPTY, options)
+                runtime.checked(["niri", "validate", "-c", config])
+            restored = desktop.change(options, role + "Key", original)
+            self.assertEqual(desktop.bindings(restored), desktop.bindings(desktop.DEFAULTS))
+            self.assertTrue(any("Mod+S " in line and line.endswith("// settings")
+                                for line in desktop.bindings(restored).splitlines()))
+
+    def test_interface_round_trip_and_rollback_compatibility(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / "settings.json"
+            p.write_text(json.dumps(runtime.DEFAULTS))
+            old = p.with_name("desktop.json")
+            old.write_text(json.dumps(dict(desktop.DEFAULTS, terminalKey="S")))
+            previous = old.read_bytes()
+            new = p.with_name("interface.json")
+            self.assertEqual(desktop.interface(p), desktop.INTERFACE)
+            self.assertFalse(new.exists())
+            with patch.object(devices, "reload_config") as reload:
+                for key in desktop.INTERFACE:
+                    personal.save(p, key, 35 if key == "wallpaperDim" else True)
+                self.assertEqual(old.read_bytes(), previous)
+                self.assertEqual(desktop.read(p)["terminalKey"], "S")
+                changed = personal.save(p, "labels", False)["desktop"]
+                self.assertTrue(all(changed[k] for k in desktop.INTERFACE))
+                self.assertEqual(changed["wallpaperDim"], 35)
+                self.assertEqual(changed, desktop.presentation(p, desktop.read(p)))
+                self.assertEqual(desktop.read(p).keys(), desktop.DEFAULTS.keys())
+                reload.assert_not_called()
+            new.write_text('{"showDate": "no"}')
+            self.assertEqual(desktop.presentation(p, desktop.read(p))["showDate"], False)
+            with self.assertRaises(ValueError):
+                personal.save(p, "showDate", True)
+            new.unlink()
+            new.symlink_to(old)
+            with self.assertRaises(ValueError):
+                personal.save(p, "listStart", True)
+            self.assertTrue(new.is_symlink())
+            self.assertEqual(desktop.read(p)["terminalKey"], "S")
+
     def test_reject_bad_options_before_write(self):
         with tempfile.TemporaryDirectory() as folder:
             p = Path(folder) / "settings.json"
@@ -50,7 +99,8 @@ class Desktop(unittest.TestCase):
                                    ("windowSpeed", 0), ("terminalKey", "Space"), ("start", ""),
                                    ("startup", ["../app.desktop"]), ("startup", "sample.desktop"),
                                    ("tap", 1), ("browser", "not-installed-kuon-test.desktop"),
-                                   ("accent", None), ("unknown", True)):
+                                   ("wallpaperDim", -1), ("wallpaperDim", 66), ("listStart", 1),
+                                   ("showDate", "yes"), ("accent", None), ("unknown", True)):
                     with self.assertRaises(ValueError, msg=key):
                         personal.save(p, key, value)
                 reload.assert_not_called()

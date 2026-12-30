@@ -8,7 +8,7 @@ Singleton {
     id: root
     property string view: ""
     property string output: ""
-    property string route: "display"
+    property string route: "home"
     readonly property bool popup: ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
 
     function settings(page, screenName) {
@@ -51,6 +51,7 @@ Singleton {
         if (view === name && output === screen) {
             close();
         } else {
+            if (name === "settings") route = "home";
             keyboardIsland = name === "nimb";
             blockHover = false;
             open(name, screen);

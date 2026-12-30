@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 RC1 · Local test candidate
+
+- Win+S opens Settings. If a saved shortcut already uses S, it keeps its action and Win+I opens Settings.
+- Compact Start opens a narrow column of quick actions. Typing opens the separate search. Pins, the app list and expanded Start remain available.
+- Settings opens on Home with wallpaper, accent, size and eight shortcuts. Taskbar options include a date, a 12-hour clock, an accent line and hiding empty workspaces. Wallpapers can be dimmed.
+- KUON waits for a late local PipeWire socket before connecting its audio client. Sound can check the session, devices and default volume controls without changing services.
+- Version 0.2.0 can read the same profile after rollback. New interface options are stored separately.
+
 ## 0.2.0 · 2026-12-30
 
 - Win+I opens eight searchable settings categories with keyboard navigation, Russian and English labels and direct links from the panel.

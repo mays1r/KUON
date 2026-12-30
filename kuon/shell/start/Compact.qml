@@ -154,7 +154,7 @@ Frame {
         spacing: 5
         Action {
             icon: "settings"; label: Prefs.tr("Настройки", "Settings")
-            onClicked: Ui.settings("display")
+            onClicked: Ui.settings("home")
         }
         Action {
             icon: "folder"; label: Prefs.tr("Файлы", "Files")

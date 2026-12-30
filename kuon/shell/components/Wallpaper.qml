@@ -130,4 +130,10 @@ Rectangle {
             color: Theme.rose
         }
     }
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.bg
+        opacity: (Prefs.desktop.wallpaperDim || 0) / 100
+        visible: opacity > 0
+    }
 }

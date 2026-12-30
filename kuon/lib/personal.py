@@ -130,6 +130,10 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
+    if key in desktop.INTERFACE:
+        extra = desktop.check_interface(desktop.interface(profile) | {key: value})
+        atomic(profile.with_name("interface.json"), extra)
+        return dict(state=view(state, profile.parent), motion=motion, desktop=options | extra)
     if key in desktop.DEFAULTS:
         if key in ("tap", "padNatural") and not devices.touchpad():
             raise ValueError("No touchpad detected")
@@ -184,7 +188,7 @@ def save(profile, key, value):
             except Exception as exc:
                 raise RuntimeError("Could not restore Niri. Sign in again.") from exc
             raise
-    return dict(state=view(state, profile.parent), motion=motion, desktop=options)
+    return dict(state=view(state, profile.parent), motion=motion, desktop=desktop.presentation(profile, options))
 
 
 def run(args):
@@ -196,7 +200,7 @@ def run(args):
         raise ValueError("Invalid login profile")
     if args == ["load"]:
         return dict(state=view(read(profile.with_name("personal.json")), profile.parent),
-                    touchpad=devices.touchpad(), desktop=desktop.read(profile))
+                    touchpad=devices.touchpad(), desktop=desktop.presentation(profile, desktop.read(profile)))
     if args == ["themes"]:
         return dict(themes=sorted(devices.themes()), sizes=list(devices.SIZES))
     if len(args) == 2:

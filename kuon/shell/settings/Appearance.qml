@@ -7,9 +7,10 @@ import "../services"
 
 Item {
     id: page
-    implicitHeight: 410
+    readonly property int galleryHeight: 410
+    implicitHeight: importing ? galleryHeight : galleryHeight + 68
     property bool importing: false
-    readonly property real tileHeight: Math.floor((height - 142) / 2)
+    readonly property real tileHeight: Math.floor((galleryHeight - 142) / 2)
     readonly property var gallery: [
         {id:"mist", title:Prefs.tr("Туман", "Mist")},
         {id:"city", title:Prefs.tr("Ночной город", "Nightfall")},
@@ -67,7 +68,7 @@ Item {
     }
 
     Item {
-        anchors.fill: parent
+        width: parent.width; height: page.galleryHeight
         visible: !page.importing
         Heading {
             width: parent.width
@@ -95,6 +96,12 @@ Item {
             values: ["cover", "contain", "stretch"]
             labels: Prefs.ru ? ["Заполнить", "Вместить", "Растянуть"] : ["Fill", "Fit", "Stretch"]
         }
+    }
+    OptionRange {
+        visible: !page.importing
+        y: page.galleryHeight + 11
+        option: "wallpaperDim"; label: Prefs.tr("Затемнение обоев", "Wallpaper dimming")
+        from: 0; to: 65; step: 5; suffix: "%"
     }
     Loader {
         anchors.fill: parent

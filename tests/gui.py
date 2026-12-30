@@ -23,7 +23,8 @@ def check_windows(d):
     d.click(54, 745)
     d.expect("start")
     time.sleep(.25)
-    d.key("Return")  # first suggested favorite is the installed Foot entry
+    d.key("Down")  # Search → Terminal on the quick actions panel
+    d.key("Return")
     d.expect("")
     until(lambda: len(d.ipc("Windows")) == 1, what="Start launched Foot")
     first = d.ipc("Windows")[0]
@@ -187,6 +188,13 @@ def check_controls(d):
     key_view(d, "Alt_L+a", "start")
     d.x("type", "--delay", 16, "foot")
     d.key("Down")
+    view("search")
+    click(90, 322)
+    view("")
+    key_view(d, "Alt_L+a", "start")
+    d.x("key", "--delay", 35, "Home", "Down", "Down", "Down", "Down", "Return")
+    view("start")
+    d.x("type", "--delay", 16, "foot")
     view("start")
     click(586, 322)
     d.expect("")
@@ -215,7 +223,7 @@ def check_controls(d):
     view("")
     assert [l["keyboard_interactivity"] for l in d.ipc("Layers") if l["namespace"]=="kuon-panel"] == ["None"]
     d.checked_log()
-    print("PASS  Compact filter, popover switch, toggle, Escape, outside, deep link and window geometry")
+    print("PASS  Quick actions, type to search, compact catalog, popover switch, toggle, Escape, outside, deep link and window geometry")
 
 
 def check_prefs(d):
@@ -227,8 +235,13 @@ def check_prefs(d):
     shutil.copyfile(original, local)
     assert d.status()["wallpaper"] == "mist" and d.status()["motion"]
     key_view(d, "Alt_L+i", "settings")
-    if d.status()["page"] != "display":
-        settings_page(d, "resolution", "display")
+    assert d.status()["page"] == "home"
+    d.click(540, 390)
+    until(lambda: d.status()["page"] == "panel", what="Home to taskbar")
+    d.click(950, 528)
+    extra = d.profile.with_name("interface.json")
+    until(lambda: extra.exists() and json.loads(extra.read_text())["showDate"], what="date on taskbar")
+    settings_page(d, "resolution", "display")
     for key, slug in [("ctrl+e", "audio"), ("ctrl+q", "display")]:
         d.key(key)
         until(lambda: d.status()["page"] == slug, what=key)
@@ -279,6 +292,7 @@ def check_prefs(d):
     state = d.status()
     assert state["lang"] == "en" and state["wallpaper"] == "grid" and not state["motion"]
     assert not state["profileError"] and not state["light"] and not state["windowMotion"]
+    assert json.loads(extra.read_text())["showDate"]
     probe = Probe(d)
     try:
         time.sleep(.3)
@@ -363,7 +377,7 @@ def check_super(d):
             time.sleep(.25)
             assert not d.status()["view"]
         assert calls.read_text().splitlines() == expected, calls.read_text()
-    for key, view in [("space", "search"), ("i", "settings"), ("a", "start"), ("n", "nimb"),
+    for key, view in [("space", "search"), ("s", "settings"), ("i", "settings"), ("a", "start"), ("n", "nimb"),
                       ("F1", "keys")]:
         key_view(d, "Super_L+" + key, view)
         expected.append(view)
@@ -394,8 +408,9 @@ def check_super(d):
         until(lambda: any(s["idx"] == index and s["is_active"] for s in d.ipc("Workspaces")),
               what=f"Super+{index}")
     before = len(d.ipc("Windows"))
-    d.key("Super_L+Return")
-    until(lambda: len(d.ipc("Windows")) == before + 1, what="Super+Enter")
+    for count, key in enumerate(("t", "Return"), start=1):
+        d.key("Super_L+" + key)
+        until(lambda: len(d.ipc("Windows")) == before + count, what="Super+" + key)
     time.sleep(.35)
     assert not d.status()["view"] and calls.read_text().splitlines() == expected
     d.key("Super_L+3")
@@ -568,7 +583,7 @@ def main():
         check_sizes(desktop)
         check_cycles(desktop)
         key_view(desktop, "Alt_L+a", "start")
-        desktop.x("key", "--delay", 55, "Tab", "Tab", "Tab", "Return", "Return")
+        desktop.x("key", "--delay", 55, "End", "Return", "Return")
         assert desktop.group.poll() is None
         desktop.x("key", "--delay", 60, "Down", "Return")
         assert desktop.group.wait(7) == 0

@@ -12,7 +12,12 @@ import "../services"
 PanelWindow { // qmllint disable uncreatable-type
     id: root
     required property string outputName
-    readonly property var spaces: Niri.onOutput(outputName)
+    readonly property var spaces: {
+        const all = Niri.onOutput(outputName);
+        return Prefs.desktop.occupiedOnly
+            ? all.filter(s => s.is_active || s.is_urgent || Niri.onWorkspace(s.id).length > 0)
+            : all;
+    }
     readonly property var current: spaces.find(s => s.is_active)
     readonly property var tasks: Niri.onWorkspace(current?.id)
     readonly property bool compact: width < 1100 || Prefs.compactPanel
@@ -34,7 +39,7 @@ PanelWindow { // qmllint disable uncreatable-type
             GradientStop { position: 1; color: "#131015" }
         }
     }
-    Rectangle { width: parent.width; height: 1; color: "#593344" }
+    Rectangle { width: parent.width; height: 1; color: Prefs.desktop.panelAccent ? Theme.rose : "#593344" }
 
     Hit {
         id: start

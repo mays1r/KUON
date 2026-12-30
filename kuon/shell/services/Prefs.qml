@@ -14,12 +14,16 @@ Singleton {
     readonly property bool winTap: controls === "release"
     readonly property string mod: preview ? "Alt" : "Win"
     readonly property string version: versionFile.text().trim()
+    // The format-1 updater compares the numeric version, not its UI label.
+    readonly property string versionLabel: version + " RC1"
     readonly property var versions: JSON.parse(Quickshell.env("KUON_VERSIONS") || "{}")
     readonly property var defaults: ({version: 1, language: "ru", wallpaper: "grid", animations: true, favorites: null})
     property var data: defaults
     property var desktop: JSON.parse(Quickshell.env("KUON_DESKTOP") || "{}")
     readonly property real zoom: (desktop.size || 100) / 100
     readonly property bool compactStart: desktop.start !== "expanded"
+    readonly property bool remappedS: [desktop.terminalKey, desktop.browserKey, desktop.nimbKey].includes("S")
+    readonly property string settingsShortcut: mod + (remappedS ? "+I" : "+S")
     readonly property bool compactPanel: desktop.compactPanel ?? false
     Binding { target: Theme; property: "accent"; value: root.desktop.accent || "rose" }
     Binding { target: Theme; property: "compact"; value: root.compactPanel }

@@ -11,7 +11,7 @@ Frame {
     readonly property var actions: [
         {icon:"search", text:Prefs.tr("Поиск", "Search"), shortcut:Prefs.mod + "+Space"},
         {icon:"terminal", text:Prefs.tr("Терминал", "Terminal"), shortcut:Prefs.mod + "+Enter"},
-        {icon:"settings", text:Prefs.tr("Настройки", "Settings"), shortcut:Prefs.mod + "+I"},
+        {icon:"settings", text:Prefs.tr("Настройки", "Settings"), shortcut:Prefs.settingsShortcut},
         {icon:"power", text:Prefs.tr("Завершение", "Power"), shortcut:""}
     ]
     property int actionIndex: -1
@@ -31,7 +31,7 @@ Frame {
             Ui.close();
             Niri.action("Spawn", {command: [Prefs.base + "/bin/kuon-terminal"]});
             break;
-        case 2: Ui.settings("display", Ui.output); break;
+        case 2: Ui.settings("home", Ui.output); break;
         case 3: power.open(); break;
         }
     }

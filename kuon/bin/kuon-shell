@@ -17,6 +17,12 @@ export QT_QPA_PLATFORM=wayland
 if [ "$KUON_PREVIEW" = 1 ]; then
     export PIPEWIRE_REMOTE=pipewire-0 PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR"
 fi
+# A failed first connection in Quickshell 0.3 stays offline until restart.
+# Defer just the audio client when the local user socket is not ready yet.
+export KUON_WAIT_PIPEWIRE=0
+if [ "${PIPEWIRE_REMOTE:-pipewire-0}" = pipewire-0 ] && [ ! -S "${PIPEWIRE_RUNTIME_DIR:-$XDG_RUNTIME_DIR}/pipewire-0" ]; then
+    export KUON_WAIT_PIPEWIRE=1
+fi
 # Respect every explicit Qt renderer and the normal GPU path. When the caller
 # already requires CPU rendering, avoid emulating OpenGL for 2D Qt Quick.
 if [ "${LIBGL_ALWAYS_SOFTWARE:-}" = 1 ] && [ -z "${QT_QUICK_BACKEND:-}" ] && [ -z "${QSG_RHI_BACKEND:-}" ]; then

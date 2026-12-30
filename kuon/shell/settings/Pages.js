@@ -9,6 +9,8 @@ function catalog(ru) {
         parent.tabs.push({id, file, title: ru ? title : english, category:list.length-1,
                           words: [title, english, keywords].join(" "), hint: ru ? hint : tip});
     }
+    group("home","Главная","Home");
+    tab("home","Home","Главная","Home","быстрый доступ quick access","","");
     group("window", "Система", "System");
     tab("display","Display","Экран","Display","монитор выход разрешение яркость подсветка масштаб частота герц ориентация ночной свет гамма цвет monitor screen resolution scale refresh rate rotation gamma night light brightness",
         "При смене режима проверьте чёткость текста и границы изображения. Если экран погас, подождите 15 секунд. KUON вернёт прежний режим.",
@@ -40,15 +42,18 @@ function catalog(ru) {
         "Переведите устройство в режим сопряжения. Если потребуется код, подтвердите его через системный агент BlueZ. Поиск длится до 25 секунд.",
         "Put the device in pairing mode. Use the system BlueZ agent for any PIN prompt. Discovery lasts up to 25 seconds.");
     group("image","Персонализация","Personalization");
-    tab("wallpaper","Appearance","Обои","Wallpaper","фон фото картинка импорт изображение масштабирование background photo import scale fit png jpg",
+    tab("wallpaper","Appearance","Обои","Wallpaper","фон фото картинка импорт изображение масштабирование затемнение background photo import dim brightness scale fit png jpg",
         "Импорт создаёт локальную копию JPEG или PNG до 32 МиБ. Исходная фотография остаётся на месте.",
         "Import copies a local JPEG or PNG up to 32 MiB into your profile. The original photo stays in place.");
-    tab("style","StylePage","Внешний вид","Appearance","палитра цвет акцент панель задач иконки подписи размер интерфейс theme accent color taskbar icons labels scale size",
-        "Акцент связывает элементы KUON и рамку фокуса Niri. Компактная панель освобождает немного места по высоте.",
-        "Accent colours apply to KUON controls and the Niri focus ring. The compact panel frees a little vertical space.");
+    tab("style","StylePage","Внешний вид","Appearance","палитра цвет акцент размер интерфейс theme accent color size scale",
+        "Акцент меняет цвет элементов KUON и рамки фокуса Niri. Размер меню не влияет на масштаб приложений.",
+        "The accent sets the colour of KUON controls and the Niri focus ring. Menu size leaves application scaling unchanged.");
+    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия рабочие столы panel clock time date labels icons desktops workspaces",
+        "На узких экранах панель сама сокращает подписи. Активный стол остаётся на панели, даже если на нём нет окон.",
+        "On narrow screens the panel shortens labels automatically. The active workspace stays visible even when empty.");
     tab("start","StartMode","Пуск","Start","меню компактный расширенный compact expanded launcher menu",
-        "Меню Пуск и быстрый поиск открываются независимо. Избранное доступно в обоих вариантах меню.",
-        "Start and quick search open independently. Both Start layouts use the same pinned apps.");
+        "Начните печатать в Пуске, чтобы открыть поиск. Избранное доступно в списке приложений и в расширенном меню.",
+        "Type in Quick Start to search. Your pins are available in the app list and the expanded menu.");
     tab("language","Language","Язык","Language","русский английский перевод english russian language locale",
         "Язык интерфейса и раскладки клавиатуры настраиваются независимо.",
         "The interface language and keyboard layouts can be changed independently.");

@@ -17,8 +17,9 @@ Frame {
     }
     readonly property var group: groups[current.category]
     readonly property int tab: group.tabs.findIndex(p => p.id === current.id)
-    readonly property bool compact: height < 526
-    readonly property bool wide: width >= 1010
+    readonly property bool home: current.id === "home"
+    readonly property bool compact: height < 580
+    readonly property bool wide: !home && width >= 1010
     readonly property bool live: visible && Ui.view === "settings"
     readonly property int gutter: compact ? 14 : 22
     readonly property bool searching: !!find.text.trim()
@@ -40,6 +41,7 @@ Frame {
         Personal.message = "";
     }
     function switchTab(delta) {
+        if (home) { category(delta); return; }
         const n = group.tabs.length;
         select(group.tabs[(tab + n + delta) % n]);
         tabs.itemAt(tab)?.forceActiveFocus();
@@ -52,7 +54,8 @@ Frame {
     function chooseResult(index) {
         if (matches[index]) {
             select(matches[index]);
-            tabs.itemAt(tab)?.forceActiveFocus();
+            if (home) navigation.itemAt(0)?.forceActiveFocus();
+            else tabs.itemAt(tab)?.forceActiveFocus();
         }
     }
     function back() {
@@ -78,6 +81,10 @@ Frame {
                 find.input.selectAll();
                 event.accepted = true;
             }
+        } else if (!searching && (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp)) {
+            const delta = event.key === Qt.Key_PageDown ? 1 : -1;
+            scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height, scroll.contentY + 0.8 * delta * scroll.height));
+            event.accepted = true;
         } else if (event.key === Qt.Key_F1) {
             Ui.toggle("keys", Ui.output);
             event.accepted = true;
@@ -138,7 +145,8 @@ Frame {
                         visible: !settings.searching
                         selected: settings.current.category === index
                         width: parent.width
-                        height: settings.compact ? 34 : 42
+                        height: Math.max(28, Math.min(settings.compact ? 34 : 42,
+                            Math.floor((nav.height + menu.spacing) / settings.groups.length) - menu.spacing))
                         icon: settings.groups[index].icon
                         label: settings.groups[index].title
                         inset: 10; iconSize: 17
@@ -195,7 +203,7 @@ Frame {
             Meta {
                 x: 19; anchors.verticalCenter: parent.verticalCenter
                 color: Theme.rose
-                text: "KUON  /  " + Prefs.version
+                text: "KUON  /  " + Prefs.versionLabel
                 font.letterSpacing: 1
             }
             Action {
@@ -215,7 +223,7 @@ Frame {
             id: number
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.rose; font.pixelSize: 13; font.letterSpacing: 1
-            text: "0" + (settings.current.category + 1) + "  /"
+            text: "0" + settings.current.category + "  /"
         }
         Label {
             anchors { left: number.right; leftMargin: 14; verticalCenter: parent.verticalCenter; right: sessionMark.left; rightMargin: 12 }
@@ -239,6 +247,7 @@ Frame {
     }
     Flow {
         id: sections
+        visible: !settings.home
         anchors { top: head.bottom; topMargin: settings.compact ? 6 : 13; left: head.left; right: head.right }
         spacing: 5
         Repeater {
@@ -265,18 +274,20 @@ Frame {
     }
     Rectangle {
         id: line
-        anchors { left: head.left; right: head.right; top: sections.bottom; topMargin: 7 }
+        anchors { left: head.left; right: head.right; top: settings.home ? head.bottom : sections.bottom; topMargin: 7 }
         color: Theme.edge; height: 1
     }
     PageScroll {
         id: scroll
         anchors { left: head.left; right: head.right; top: line.bottom; topMargin: settings.compact ? 10 : 18; bottom: foot.top; bottomMargin: 4 }
-        contentHeight: Math.max(editor.height, tips.y + tips.height) + 6
+        contentHeight: (settings.home ? editor.height : Math.max(editor.height, tips.y + tips.height)) + 6
         Card {
             id: editor
             x: 0; width: scroll.width - (settings.wide ? 238 : 9)
             height: Math.max(72, (updatePage.visible ? updatePage.height : pane.height) + 2 * padding)
-            readonly property int padding: settings.compact ? 13 : 18
+            readonly property int padding: settings.home ? 1 : settings.compact ? 13 : 18
+            color: settings.home ? "transparent" : Theme.card
+            border.width: settings.home ? 0 : 1
             Loader {
                 id: pane
                 x: editor.padding; y: x
@@ -284,6 +295,18 @@ Frame {
                 active: settings.live && settings.current.id !== "updates"
                 source: active ? settings.current.file + ".qml" : ""
                 focus: active
+                onLoaded: {
+                    const homePage = item as Home;
+                    if (homePage) homePage.viewportHeight = Qt.binding(() => scroll.height);
+                    reveal.restart();
+                }
+                NumberAnimation {
+                    id: reveal
+                    target: pane; property: "opacity"
+                    from: 0.52; to: 1
+                    duration: Prefs.fast
+                    easing.type: Easing.OutQuad
+                }
             }
             // An in-flight update must survive navigation and closing the sheet.
             Loader {
@@ -297,6 +320,7 @@ Frame {
         }
         Card {
             id: tips
+            visible: !settings.home
             x: settings.wide ? editor.width + 16 : 0
             y: settings.wide ? 0 : editor.height + 12
             width: settings.wide ? scroll.width - x - 10 : editor.width

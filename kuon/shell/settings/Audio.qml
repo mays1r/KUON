@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../components"
 import "../services"
@@ -9,9 +10,11 @@ import "../theme"
 Column {
     id: page
     spacing: Ui.popup ? 10 : 16
-    readonly property var nodeModel: Pipewire.nodes
-    readonly property var nodes: nodeModel.values
-    readonly property var source: Pipewire.defaultAudioSource
+    Component.onCompleted: Media.connectAudio()
+    readonly property var nodeModel: Media.attached ? Pipewire.nodes : null
+    readonly property var nodes: nodeModel?.values ?? []
+    onNodesChanged: if (report) report.text = ""
+    readonly property var source: Media.attached ? Pipewire.defaultAudioSource : null
     PwObjectTracker { objects: page.source ? [page.source] : [] }
 
     component AudioDevice: Column {
@@ -41,6 +44,7 @@ Column {
             if (!audio) return;
             problem = "";
             expected = value;
+            if (output && value > 0) silence = 0;
             if (output) Media.setVolume(value);
             else audio.volume = value / 100;
             verify.restart();
@@ -62,6 +66,12 @@ Column {
             text: control.title
             hint: !control.audio ? "—" : control.audio.muted ? Prefs.tr("ВЫКЛ", "MUTED") : control.volume + "%"
         }
+        Action {
+            visible: !Ui.popup && !control.device && control.devices.length === 1
+            width: parent.width; idle: Theme.raised; icon: "check"
+            label: Prefs.tr("Выбрать ", "Use ") + (control.devices[0]?.description || control.devices[0]?.name || control.title)
+            onClicked: control.setDefault(0)
+        }
         Picker {
             visible: !Ui.popup && control.devices.length > 1
             title: Prefs.tr("Основное устройство", "Default device")
@@ -70,7 +80,7 @@ Column {
             onChange: i => control.setDefault(i)
         }
         Note {
-            visible: Ui.popup || control.devices.length < 2 || !control.audio
+            visible: Ui.popup || (control.device ? control.devices.length < 2 || !control.audio : !control.devices.length)
             text: control.device && !control.audio ? Prefs.tr("Устройство не предоставляет регулятор громкости.", "No volume control on this device.")
                 : control.device?.description || control.device?.name
                 || (control.output ? Prefs.tr("Нет доступного выхода", "No output available")
@@ -105,8 +115,45 @@ Column {
     AudioDevice { output: true }
     AudioDevice { output: false }
     Note {
-        visible: Prefs.preview || !Pipewire.ready
+        visible: Prefs.preview || !Media.attached || !Pipewire.ready
         text: Prefs.preview ? Prefs.tr("Предпросмотр изолирован от звука основной системы.", "Preview is isolated from host audio.")
                             : Prefs.tr("Проверьте PipeWire и WirePlumber.", "Check PipeWire and WirePlumber.")
+    }
+    Action {
+        visible: !Ui.popup
+        enabled: !diagnostics.running
+        icon: "wave"; idle: Theme.raised
+        label: diagnostics.running ? Prefs.tr("Проверка…", "Checking…") : Prefs.tr("Проверить звук", "Check audio")
+        onClicked: {
+            report.text = "";
+            Media.connectAudio();
+            diagnostics.running = true;
+        }
+    }
+    Note { id: report; visible: !!text && !Ui.popup }
+    Process {
+        id: diagnostics
+        command: ["/usr/bin/python3", "-IB", Prefs.base + "/lib/audio_check.py"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const data = JSON.parse(text || "{}");
+                if (data.online) Media.connectAudio();
+                const yes = Prefs.tr("да", "yes"), no = Prefs.tr("нет", "no");
+                function flag(value) { return value == null ? "—" : value ? yes : no; }
+                function service(state) {
+                    if (!Prefs.ru) return state;
+                    return ({active:"активна", inactive:"неактивна", failed:"ошибка",
+                             activating:"запускается", deactivating:"останавливается"})[state] || state;
+                }
+                const services = Object.entries(data.services || {}).map(pair => pair[0] + " " + service(pair[1])).join("  ·  ");
+                report.text = "PipeWire " + flag(data.online) + "  ·  WirePlumber " + flag(data.policy)
+                    + "\n" + Prefs.tr("Выходы ", "Outputs ") + (data.sinks ?? "—")
+                    + "  ·  " + Prefs.tr("Входы ", "Inputs ") + (data.sources ?? "—")
+                    + "\n" + Prefs.tr("Чтение громкости через wpctl", "Volume readback via wpctl")
+                    + "  ·  " + Prefs.tr("выход ", "output ") + flag(data.sinkControl)
+                    + "  ·  " + Prefs.tr("вход ", "input ") + flag(data.sourceControl)
+                    + (services ? "\n" + services : "");
+            }
+        }
     }
 }

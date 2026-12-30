@@ -35,6 +35,12 @@ Column {
         }
     }
     Note {
+        visible: Prefs.remappedS
+        text: Prefs.tr("Сохранено ваше действие для ", "Your custom action takes priority on ")
+            + Prefs.mod + "+S. " + Prefs.tr("Настройки открывает ", "Open Settings with ") + Prefs.settingsShortcut + "."
+        color: Theme.rose
+    }
+    Note {
         text: Prefs.tr("Занятые буквы затемнены. Второе сочетание для терминала сохраняется — ", "Dimmed letters are reserved. The terminal also keeps ") + Prefs.mod + "+Enter."
     }
     Action {

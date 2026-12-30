@@ -1,21 +1,18 @@
-# Setting up KUON 0.2.0
+# Setting up KUON 0.2.1 RC1
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Moving from 0.1.2
+## Testing the candidate from 0.2.0
 
-On the installed desktop, press **Win+I**, open **Updates** and select **Check**. Review the version, commit and notes. Select **Update**, confirm, then sign out and back into **KUON**. Keep the existing SDDM entry. **Restore** can return to the previous installation.
-
-For a manual upgrade, sign out of KUON. From another desktop, use a clean checkout as your normal user. This also works for 0.1.1, which predates the graphical updater.
+For RC1, use the unpacked candidate in a new folder. Leave your installed desktop in place. Run the following in a terminal inside your regular desktop.
 
 ```sh
-git fetch origin tag v0.2.0
-git switch --detach v0.2.0
-./install --check
-./preview
+./install --check && ./preview
 ```
 
-Close the preview using **Start → Power → Exit preview** and confirm. Run `./install` and select **KUON** at sign-in.
+Close the preview using **Start → Power → Exit preview** and confirm. The stable updater still follows GitHub Releases. RC1 is distributed as a local archive only. Its format-1 payload uses the numeric version `0.2.1`. Installing the candidate over a stable installation would give it the same version as a future final 0.2.1. Use preview for this test.
+
+For a read-only check of your laptop's audio graph, run `python3 -IB kuon/lib/audio_check.py` in the unpacked folder **outside** preview. Check for `online`, `policy`, the number of sinks and sources, and the ability to read each default volume. A null value means the probe was unavailable. The report does not include device identifiers or stream names. A working graph does not establish that the speakers are audible.
 
 ## First install and packages
 
@@ -39,7 +36,7 @@ If a required Arch package is missing, `./install --deps` displays a separate `p
 | --- | --- | --- |
 | Start | Win alone on eligible builds, Win+A or KUON | Alt+A or KUON |
 | Search / default browser | Win+Space / Win+B | Alt+Space / Alt+B |
-| Settings / shortcut help | Win+I / Win+F1 | Alt+I / Alt+F1 |
+| Settings / shortcut help | Win+S or Win+I / Win+F1 | Alt+S or Alt+I / Alt+F1 |
 | Nimb | Win+N or hover at the top centre | Alt+N or hover |
 | Terminal | Win+T or Win+Enter | Alt+T or Alt+Enter |
 | Overview | Win+Tab or Win+W | Alt+W |
@@ -50,18 +47,18 @@ See [Сочетания клавиш](CONTROLS.md) for the full mapping and chan
 
 ## Preferences
 
-Press **Win+I** and type a setting name in English or Russian. Use ↑ and ↓ to select a search result, Enter to open it and Ctrl+F to search again. Ctrl+Q and Ctrl+E switch tabs. Tab and Shift+Tab move focus. A focused slider uses the arrow keys. Escape dismisses the current dialog or view.
+Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes priority. Home has wallpaper, accent and size controls plus shortcuts into the eight-category settings centre. Type a setting name in English or Russian. Use ↑ and ↓ to select a search result, Enter to open it and Ctrl+F to search again. Ctrl+Q and Ctrl+E switch tabs. Tab and Shift+Tab move focus. A focused slider uses the arrow keys. Escape dismisses the current dialog or view.
 
 - **System** lists connected displays and available modes. Confirm the result within 15 seconds or KUON will restore the previous settings. Only confirmed choices enter `outputs.json`. Select audio devices and power profiles where available.
 - **Devices** keeps separate mouse and touchpad settings, keyboard layouts and repeat controls. Preview installed Xcursor themes before applying. Some applications cache cursors until the next login.
 - **Network & Bluetooth** shows devices known to the system. Bluetooth scanning ends when you leave the page or after 25 seconds.
-- **Personalization** selects the accent, element size, panel density, Start layout and language. Choose a background and scaling mode or import a JPEG or PNG up to 32 MiB, 40 megapixels and 12,000 pixels per side. KUON keeps its own copy.
+- **Personalization** selects the accent, element size, panel density, task labels, empty workspaces, accent line, clock format, date, Start layout and language. Choose a background, dimming and scaling mode or import a JPEG or PNG up to 32 MiB, 40 megapixels and 12,000 pixels per side. KUON keeps its own copy.
 - **Windows & workspaces** configures layout, focus, motion and selected shortcuts. Niri validates generated files in KUON’s session directory. Interface and window motion can be changed independently. Nimb keeps its original timing.
 - **Applications** manages pins, KUON launch defaults and KUON-only startup. It leaves XDG associations alone.
 - **Accessibility** shares size and motion settings with the other pages.
 - **Updates** includes version information, hardware details and the updater.
 
-Your profile stays in `~/.config/kuon/`. Version 0.1.2 can still read `settings.json` (language, favourites, motion, legacy background), `personal.json` (devices and wallpaper) and the files in `wallpapers/`. The initial window motion setting inherits the old animation choice. Additional preferences go in `desktop.json`. Rolling back leaves the new files in place and 0.1.2 ignores them.
+Your profile stays in `~/.config/kuon/`. The formats of `settings.json`, `personal.json`, `desktop.json` and imported files in `wallpapers/` are unchanged from 0.2.0. New options use `interface.json` only after you change them. Rolling back leaves that file in place and 0.2.0 ignores it.
 
 ## Updating and restoring
 
@@ -71,7 +68,7 @@ The updater resolves a stable `vX.Y.Z` tag to a full commit ID and requires a su
 
 Installation stops on a changed release, unsafe paths, modified managed files, insufficient space or missing dependencies. Check the reported cause before retrying. A failed file replacement restores the previous files. On success the current session keeps its own copy in the runtime directory. Sign out and back in when ready.
 
-**Restore** asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.1.2 checkout](https://github.com/mays1r/KUON/tree/v0.1.2). Keep the shared session registration.
+**Restore** asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.0 checkout](https://github.com/mays1r/KUON/tree/v0.2.0). Keep the shared session registration.
 
 ## Removal
 

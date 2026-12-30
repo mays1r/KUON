@@ -11,7 +11,7 @@ import subprocess as sp
 import time
 import wave
 
-from nested import Nested, until
+from nested import Nested, REPO, until
 
 
 @contextmanager
@@ -68,6 +68,27 @@ def sink_id(d):
     return None
 
 
+def check_late_audio(d):
+    """The preview shell is already running when its private server starts."""
+    pid = d.pid()
+    d.key("Alt_L+s")
+    d.expect("settings")
+    time.sleep(.3)  # allow the new layer to take keyboard focus
+    d.x("type", "--delay", 24, "audio")
+    d.key("Return")
+    until(lambda: d.status()["page"] == "audio" and d.status()["audio"], what="late PipeWire")
+    result = json.loads(d.run_cmd("env", "KUON_PREVIEW=1", "python3", "-IB",
+                                  REPO / "kuon/lib/audio_check.py"))
+    assert result["services"] == {} and result["online"] and result["policy"], result
+    assert result["sinks"] == 1 and result["sinkControl"], result
+    assert result["sources"] == 0 and result["sourceControl"] is False, result
+    assert d.pid() == pid
+    d.key("Escape")
+    d.expect("")
+    d.checked_log()
+    print("PASS  Late PipeWire, WirePlumber and default output without a shell restart")
+
+
 def check(d, stack):
     private_env(d)
     assert not d.status()["player"] and not d.status()["audio"]
@@ -79,6 +100,7 @@ def check(d, stack):
               "node.name = kuon-fixture media.class = Audio/Sink object.linger = true "
               "audio.position = [ FL FR ] }")
     sink = until(lambda: sink_id(d), what="null sink")
+    check_late_audio(d)
     silent = d.work / "silence.wav"
     with wave.open(str(silent), "wb") as f:
         f.setparams((1, 2, 8000, 0, "NONE", "not compressed"))

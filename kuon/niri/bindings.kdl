@@ -12,6 +12,7 @@ recent-windows {
 binds {
     Mod+A repeat=false { spawn "kuonctl" "start"; } // start
     Mod+Space repeat=false { spawn "kuonctl" "search"; } // search
+    Mod+S repeat=false { spawn "kuonctl" "settings"; } // settings
     Mod+I repeat=false { spawn "kuonctl" "settings"; } // settings
     Mod+B repeat=false { spawn "kuonctl" "browser"; } // browser
     Mod+F1 repeat=false { spawn "kuonctl" "keys"; } // keys

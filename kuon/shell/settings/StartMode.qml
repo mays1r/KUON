@@ -28,7 +28,7 @@ Column {
                     choice: Prefs.wallpaper; small: true
                     Rectangle {
                         x: 9; y: 24; height: 126
-                        width: Math.round(parent.width * (tile.small ? .42 : .84))
+                        width: Math.round(parent.width * (tile.small ? (Prefs.desktop.listStart ? .52 : .34) : .84))
                         color: Theme.layer; border.color: Theme.line; radius: 2
                         Rectangle { width: parent.width; height: 1; color: Theme.rose }
                         Rectangle { x: 6; y: 7; width: parent.width - 12; height: tile.small ? 10 : 28; color: Theme.selected }
@@ -51,6 +51,13 @@ Column {
                 Icon { visible: tile.selected; name: "check"; x: parent.width - 34; y: 185; ink: Theme.rose }
             }
         }
+    }
+    Toggle {
+        width: parent.width
+        visible: Prefs.compactStart
+        title: Prefs.tr("Сразу открывать список приложений", "Open the application list first")
+        checked: !!Prefs.desktop.listStart
+        onClicked: Personal.request("listStart", !checked)
     }
     Note {
         text: (Prefs.winTap && !Prefs.preview ? Prefs.tr("Одиночный Win или ", "Tap Win or ") : "")

@@ -143,7 +143,7 @@ def launch(preview, temp=None):
                                    state, options)
     if config.parent != root / "niri":
         checked([tools["NIRI"], "validate", "--config", config])
-    env.update(KUON_DESKTOP=json.dumps(options, ensure_ascii=False),
+    env.update(KUON_DESKTOP=json.dumps(desktop.presentation(path, options), ensure_ascii=False),
                KUON_PERSONAL=json.dumps(personal.view(state, path.parent)),
                KUON_WALLS=(path.parent / "wallpapers").as_uri(),
                KUON_HOME=Path.home().as_uri())
@@ -153,7 +153,7 @@ def launch(preview, temp=None):
     env.update(KUON_PROFILE=str(path), NIRI_CONFIG=str(config))
     args = [tools["NIRI"], "--config", str(config)]
     if preview:
-        print(f"KUON preview · Alt+A / Alt+Space / Alt+I · {temp}", flush=True)
+        print(f"KUON preview · Alt+A / Alt+Space / Alt+S / Alt+I · {temp}", flush=True)
         return run_nested([tools["DBUS"], "--", *args], env)
     os.execve(args[0], [*args, "--session"], env)
 
