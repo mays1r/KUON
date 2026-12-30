@@ -21,7 +21,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             niri quickshell qt6-svg qt6-wayland qt6-declarative foot dbus mesa \
-            python python-gobject xdg-desktop-portal-gtk noto-fonts ttf-dejavu \
+            python python-gobject gdk-pixbuf2 libxcursor adwaita-cursors xdg-desktop-portal-gtk noto-fonts ttf-dejavu \
             xorg-server-xvfb xorg-xkbcomp xorg-xdpyinfo libxkbcommon-x11 xdotool \
             grim libxtst shellcheck desktop-file-utils nodejs git \
             pipewire wireplumber mpv mpv-mpris
@@ -34,7 +34,7 @@ jobs:
       - name: Verify as an ordinary user
         run: |
           mkdir /home/kuontest/KUON /home/kuontest/previous
-          git -c safe.directory="$PWD" archive 1bf84c3452a3d951f5a24d562dd5ca178df9cca0 -- \
+          git -c safe.directory="$PWD" archive c2f19a7dd52e481b67950b26956d6799ef9fc344 -- \
             install uninstall preview kuon installer | tar -C /home/kuontest/previous -xf -
           cp -r install uninstall preview kuon installer tests /home/kuontest/KUON/
           chown -R kuontest:kuontest /home/kuontest/KUON /home/kuontest/previous

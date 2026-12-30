@@ -1,12 +1,20 @@
 # Changelog
 
+## 0.1.2 · 2026-12-30
+
+- Nimb opens and closes by changing the visible frame and input region over 264 ms. Moving back reverses the transition. Start, Search, the power menu and panel selections have new transitions. Reduced motion stays instant.
+- Win+B opens the default browser. Win+F1 shows grouped shortcuts in Russian or English for the active Niri mode. Win+O returns to the previous workspace. Win+F toggles fullscreen, Win+Shift+F maximizes a column and Win+Shift+Space toggles floating. The alternate layout switch is now Win+Ctrl+Space.
+- Settings can apply or restore mouse and touchpad profiles, preview installed cursor themes, change cursor size and import a local JPEG or PNG. Three dark [CC0 photographs](docs/ASSETS.md) join the wallpaper picker. Existing preferences stay in place.
+- Updates checks stable GitHub Releases on request. Confirmed installs use a pinned commit, the Arch checks, an independent payload manifest and the existing installer transaction. A session keeps running from its private copy until the next login. The previous installation can be restored offline.
+- The [upgrade guide](docs/SETUP.md) covers the first move from 0.1.1. See [validation](docs/VALIDATION.md) for coverage and laptop checks.
+
 ## 0.1.1 · 2026-12-29 · Fluid Control
 
 - Moved Nimb to a compact top-centre surface. Its input region follows the visible controls, with a continuous hover path, reversible motion and instant transitions in reduced motion mode. Fullscreen windows cover it.
 - Kept the bottom taskbar and removed the old trigger. Reserved a small top margin for tiled windows and short displays.
 - Bound Win+Tab to overview and Win+Ctrl+Tab to the previous workspace. Kept Alt+Tab and Alt+Shift+Tab on Niri’s own switcher and made workspaces 1–9 available from login.
 - Added native Win release where supported, with Win+A and KUON as fallbacks. Alt+Shift uses release-aware Niri or XKB rules. Updated Controls and the read-only installer diagnostics.
-- Tested upgrades from the published 0.1.0 tree, rollback, six display configurations, media controls and an SDDM login cycle. See the [measurements](docs/VALIDATION.md) and [controls](docs/CONTROLS.md).
+- Tested upgrades from the published 0.1.0 tree, rollback, six display configurations, media controls and an SDDM login cycle. See the [0.1.1 measurements](https://github.com/mays1r/KUON/blob/v0.1.1/docs/VALIDATION.md) and [controls](https://github.com/mays1r/KUON/blob/v0.1.1/docs/CONTROLS.md).
 
 ## 0.1.0 · 2026-12-29
 

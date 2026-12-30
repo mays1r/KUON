@@ -14,6 +14,7 @@ from transaction import apply, plan, safe_directory
 
 sys.path.insert(0, str(SOURCE / "lib"))
 from runtime import BASE_PACKAGES, OPTIONAL, dependencies, graphics_report, profile_path, read_profile
+import personal
 
 
 def confirm(message):
@@ -88,6 +89,7 @@ def main():
             for folder in (home / ".config", profile_path().parent, task.prefix.parent / ".kuon-backups"):
                 safe_directory(folder)
             read_profile(profile_path())
+            personal.read(profile_path().with_name("personal.json"))
             tools, versions = dependencies()
             print("Checked:", " · ".join(f"{k} {v}" for k, v in versions.items()))
             mode = tools["CONTROLS"]
@@ -98,7 +100,7 @@ def main():
                 print("Graphics (diagnostic only):", graphics_report())
             print("Win tap:", "native release" if mode == "release" else "unsupported, use Win+A / KUON")
             print("Alt+Shift:", {"release": "native release", "xkb": "XKB lock on release",
-                                 "base": "unavailable, use Win+Shift+Space"}[mode])
+                                 "base": "unavailable, use Win+Ctrl+Space"}[mode])
             print("KDL (session, preview, normal and reduced motion), Foot and Python GIO: OK")
             if versions["NIRI"] not in ("26.04", "26.12") or versions["QS"] != "0.3.2":
                 print("Different runtime from the tested builds. Test ./preview first.")

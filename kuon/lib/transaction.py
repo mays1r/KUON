@@ -8,7 +8,7 @@ import shutil
 import stat
 import tempfile
 
-from inventory import MARKER, contents, digest, directories, validate
+from manifest import MARKER, contents, digest, directories, validate
 
 
 def mode(name):

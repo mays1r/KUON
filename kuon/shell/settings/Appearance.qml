@@ -7,103 +7,102 @@ import "../services"
 
 Item {
     id: page
-    Heading {
-        id: heading
-        width: parent.width
-        text: Prefs.tr("Обои", "Wallpaper")
-        hint: "BLACK ARCHIVE"
-    }
-    Row {
-        id: choices
-        anchors { left: parent.left; right: parent.right; top: heading.bottom; topMargin: 14 }
-        spacing: 12
-        Repeater {
-            model: [
-                {id:"higan", title: Prefs.tr("Хиган", "Higan")},
-                {id:"grid", title: Prefs.tr("Сетка", "Grid")}
-            ]
-            Hit {
-                id: wall
-                required property var modelData
-                width: (choices.width - choices.spacing) / 2
-                height: Math.min(164, page.height - 132)
-                description: modelData.title
-                idle: Theme.layer
-                selected: Prefs.data.wallpaper === modelData.id
-                border.color: selected || activeFocus ? Theme.rose : Theme.edge
-                onClicked: Prefs.change("wallpaper", modelData.id)
-                Item {
-                    id: thumb
-                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 5 }
-                    height: parent.height - 44
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: "../assets/paper.svg"
-                        sourceSize: Qt.size(280, 160)
-                    }
-                    GridLines { anchors.fill: parent; pitch: 12 }
-                    Image {
-                        visible: wall.modelData.id === "higan"
-                        anchors { verticalCenter: parent.verticalCenter; right: parent.right; rightMargin: parent.width * 0.08 }
-                        height: parent.height * 0.9
-                        width: height
-                        sourceSize: Qt.size(210, 210)
-                        source: visible ? "../assets/higan.png" : ""
-                        asynchronous: true
-                        mipmap: true
-                    }
-                    Image {
-                        visible: wall.modelData.id === "grid"
-                        anchors.centerIn: parent
-                        width: 32; height: 32
-                        sourceSize: Qt.size(64, 64)
-                        source: "../assets/mark.svg"
-                    }
-                }
-                Label {
-                    anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 10 }
-                    font.pixelSize: 13
-                    text: wall.modelData.title
-                }
-                Icon {
-                    visible: wall.selected
-                    anchors { right: parent.right; rightMargin: 12; bottom: parent.bottom; bottomMargin: 10 }
-                    name: "check"; ink: Theme.rose
-                }
+    property bool importing: false
+    readonly property real tileHeight: Math.floor((height - 114) / 2)
+    readonly property var gallery: [
+        {id:"mist", title:Prefs.tr("Туман", "Mist")},
+        {id:"city", title:Prefs.tr("Ночной город", "Nightfall")},
+        {id:"ridge", title:Prefs.tr("Хребет", "Ridgeline")}
+    ]
+    readonly property var other: [{id:"grid", title:Prefs.tr("Сетка", "Grid")}]
+        .concat(Prefs.vintage ? [{id:"higan", title:Prefs.tr("Хиган", "Higan")}] : [])
+        .concat(Prefs.customImage ? [{id:"custom", title:Prefs.tr("Свои", "Local")}] : [])
+        .concat([{id:"add", title:Prefs.tr("Импорт", "Import")}])
+    onVisibleChanged: if (!visible) importing = false
+    Connections {
+        target: Personal
+        function onApplied(name) {
+            if (name === "import") {
+                page.importing = false;
+                page.forceActiveFocus();
             }
         }
     }
-    Hit {
-        id: animation
-        anchors { top: choices.bottom; topMargin: 16; left: parent.left; right: parent.right }
-        height: 56; idle: Theme.layer; border.color: activeFocus ? Theme.rose : Theme.edge
-        description: Prefs.tr("Анимации", "Animations")
+    component Tile: Hit {
+        id: tile
+        required property var modelData
+        readonly property bool add: modelData.id === "add"
+        height: page.tileHeight
+        idle: Theme.layer
+        selected: !add && Prefs.wallpaper === modelData.id
+        description: modelData.title
+        border.color: selected || activeFocus ? Theme.rose : Theme.edge
         onClicked: {
-            Prefs.change("animations", !Prefs.motion);
-            if (!Prefs.error)
-                Niri.loadMotion(Prefs.motion);
+            if (add) page.importing = true;
+            else if (!selected) Personal.request("wallpaper", modelData.id);
+        }
+        Loader {
+            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 4 }
+            height: parent.height - 36
+            active: tile.visible && !tile.add
+            sourceComponent: Wallpaper { choice: tile.modelData.id; small: true }
+        }
+        Icon {
+            visible: tile.add
+            anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -12 }
+            name: "folder"; ink: Theme.rose; size: 24
         }
         Label {
-            x: 14; anchors.verticalCenter: parent.verticalCenter
-            text: animation.description
+            anchors { left: parent.left; right: parent.right; rightMargin: tile.selected ? 30 : 8; leftMargin: 10; bottom: parent.bottom; bottomMargin: 8 }
+            font.pixelSize: 12
+            text: tile.description
+            color: tile.selected ? Theme.rose : Theme.text
         }
-        Meta {
-            anchors { right: switcher.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-            text: Prefs.motion ? Prefs.tr("Вкл", "On") : Prefs.tr("Выкл", "Off")
-            color: Prefs.motion ? Theme.rose : Theme.muted
+        Icon {
+            visible: tile.selected
+            name: "check"; size: 15; ink: Theme.rose
+            anchors { right: parent.right; rightMargin: 9; bottom: parent.bottom; bottomMargin: 8 }
         }
-        Rectangle {
-            id: switcher
-            anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-            width: 42; height: 22; radius: 3; topRightRadius: 7
-            color: Prefs.motion ? Theme.shadow : Theme.raised
-            border.color: Prefs.motion ? Theme.tint : Theme.dim
-            Rectangle {
-                width: 14; height: 14; radius: 2
-                x: Prefs.motion ? 24 : 4; y: 4
-                color: Prefs.motion ? Theme.rose : Theme.muted
-                Behavior on x { NumberAnimation { duration: Prefs.fast } }
+    }
+
+    Item {
+        anchors.fill: parent
+        visible: !page.importing
+        Heading {
+            width: parent.width
+            text: Prefs.tr("Обои", "Wallpaper")
+            hint: "BLACK ARCHIVE"
+        }
+        Row {
+            y: 44; spacing: 8
+            Repeater {
+                model: page.gallery
+                Tile { width: Math.floor((page.width - 16) / 3) }
+            }
+        }
+        Row {
+            y: 52 + page.tileHeight; spacing: 8
+            Repeater {
+                model: page.other
+                Tile { width: Math.floor((page.width + 8) / page.other.length) - 8 }
+            }
+        }
+        Toggle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            title: Prefs.tr("Анимации", "Animations")
+            checked: Prefs.motion
+            onClicked: Personal.request("animations", !Prefs.motion)
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: page.importing
+        focus: active
+        sourceComponent: WallpaperBrowser {
+            focus: true
+            onBack: {
+                page.importing = false;
+                page.forceActiveFocus();
             }
         }
     }

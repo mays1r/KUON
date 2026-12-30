@@ -66,7 +66,7 @@ class PrivateHome(unittest.TestCase):
 class InstallTests(PrivateHome):
     def test_bundle_matches_checkout(self):
         self.assertEqual(len(self.allowed), len(inventory.build()["files"]))
-        self.assertEqual(self.bundle["release"], "0.1.1")
+        self.assertEqual(self.bundle["release"], "0.1.2")
 
     def test_cli_readonly_repeated_install_remove(self):
         self.put(self.home / ".config-angelos/test", "do not edit")
@@ -153,7 +153,7 @@ class InstallTests(PrivateHome):
     def upgrade(self):
         old = self.home / "previous"
         shutil.copytree(self.source, old)
-        self.put(old / "VERSION", "0.1.0\n")
+        self.put(old / "VERSION", "0.1.1\n")
         self.put(old / "shell/assets/mark.svg", "<svg/>")
         transaction.apply(self.plan(inventory.build(old)), old)
         # The corruption tests mutate the candidate. Keep both trees private.
@@ -168,8 +168,8 @@ class InstallTests(PrivateHome):
         saved = transaction.apply(task, new)
         self.assertEqual({p.relative_to(saved).as_posix() for p in saved.rglob("*") if p.is_file()},
                          {"VERSION", "shell/assets/mark.svg", inventory.MARKER})
-        self.assertEqual((saved / "VERSION").read_text().strip(), "0.1.0")
-        self.assertEqual((self.base / "VERSION").read_text().strip(), "0.1.1")
+        self.assertEqual((saved / "VERSION").read_text().strip(), "0.1.1")
+        self.assertEqual((self.base / "VERSION").read_text().strip(), "0.1.2")
         self.assertEqual((self.base / "bin/kuonctl").stat().st_ino, before)
 
     def test_rollback_after_partial_upgrade(self):

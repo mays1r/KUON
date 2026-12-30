@@ -94,6 +94,7 @@ PanelWindow { // qmllint disable uncreatable-type
             Rectangle {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                 height: 2; width: ws.selected ? 18 : 5
+                Behavior on width { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
                 color: ws.selected ? Theme.rose : Theme.dim
                 visible: ws.selected || Niri.onWorkspace(ws.modelData.id).length > 0
             }
@@ -144,8 +145,9 @@ PanelWindow { // qmllint disable uncreatable-type
             }
             Rectangle {
                 anchors.bottom: parent.bottom
-                height: 2; x: 4; width: parent.width - 8
-                visible: task.selected
+                height: 2; width: task.selected ? parent.width - 8 : 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                Behavior on width { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
                 color: Theme.tint
             }
         }

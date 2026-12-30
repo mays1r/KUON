@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import struct
 import time
 
@@ -55,14 +56,14 @@ def check_windows(d):
     d.click(213, 305)
     d.expect("")
     until(lambda: (d.ipc("FocusedWindow") or {}).get("id") == first["id"], what="outside window click")
-    d.key("Alt_L+Shift_L+f")
+    d.key("Alt_L+f")
     until(lambda: d.ipc("FocusedWindow")["layout"]["window_size"] == [1366, 768], what="fullscreen")
     time.sleep(.4)
     d.move(683, 10)
     time.sleep(.32)
     assert not d.status()["view"] and d.ipc("FocusedWindow")
     d.move(605, 400)
-    d.key("Alt_L+Shift_L+f")
+    d.key("Alt_L+f")
     d.key("Alt_L+v")
     until(lambda: d.ipc("FocusedWindow")["is_floating"], what="floating")
     d.key("Alt_L+v")
@@ -74,6 +75,7 @@ def check_windows(d):
 
 
 def check_nimb(d):
+    assert d.status()["motion"], "fresh profiles should animate"
     island, = [s for s in d.ipc("Layers") if s["namespace"] == "kuon-nimb"]
     assert island["layer"] == "Top" and island["keyboard_interactivity"] == "None"
     d.key("Alt_L+n")
@@ -115,6 +117,22 @@ def check_nimb(d):
     time.sleep(.22)
     probe = Probe(d)
     try:
+        time.sleep(.18)
+        # A pure opacity animation would affect all three points together.
+        # The seam appears while the shoulder and lower edge are still wallpaper.
+        def extent():
+            return probe.strip(610, 26, 170), probe.strip(489, 26)
+        off, edge = extent()
+        probe.hover(True)
+        def partial():
+            now, side = extent()
+            return now[0] - off[0] >= 12 and now[-12:] == off[-12:] and side == edge
+        until(partial, interval=.003, timeout=1, what="intermediate Nimb mask on open")
+        until(lambda: extent()[1][0] >= 160, what="full Nimb width")
+        assert extent()[0][-12:] != off[-12:], "full Nimb height"
+        probe.hover(False)
+        until(partial, interval=.003, timeout=1, what="intermediate Nimb mask on close")
+        until(lambda: extent() == (off, edge), what="restored desktop")
         # Repeatedly reverse a close before its final frame, without waiting
         # for the compositor to destroy or reconfigure a surface.
         for _ in range(8):
@@ -126,7 +144,7 @@ def check_nimb(d):
             time.sleep(.035)
         probe.hover(True)
         d.expect("nimb")
-        time.sleep(.27)
+        until(lambda: extent()[1][0] >= 160, what="reopened Nimb")
         assert max(probe.strip(610, 26)[:2]) >= 160
         d.key("Escape")
         d.expect("")
@@ -135,15 +153,50 @@ def check_nimb(d):
         probe.hover(False)
     finally:
         probe.close(probe.display)
-    print(f"PASS  Nimb seam, leave ({delay*1000:.0f} ms observed), re-entry, Escape and click")
+    print(f"PASS  Nimb geometry, seam, leave ({delay*1000:.0f} ms observed), re-entry, Escape and click")
 
 
 def check_prefs(d):
+    def personal():
+        return json.loads(d.profile.with_name("personal.json").read_text())
+
+    original = REPO / "kuon/shell/assets/city.jpg"
+    local = d.home / "My image #1.jpg"
+    shutil.copyfile(original, local)
+    assert d.status()["wallpaper"] == "mist" and d.status()["motion"]
     key_view(d, "Alt_L+i", "settings")
     d.click(758, 355)
+    until(lambda: d.status()["lang"] == "en", what="English")
     d.click(405, 277)
     d.click(903, 310)
-    d.click(985, 464)
+    until(lambda: d.status()["wallpaper"] == "ridge", what="mountain photograph")
+    d.click(945, 451)
+    time.sleep(.4)
+    d.key("Return")  # select the local JPEG, no disk change yet
+    time.sleep(.5)
+    assert not personal()["imported"]
+    d.click(926, 547)
+    until(lambda: d.status()["wallpaper"] == "custom", what="local wallpaper", timeout=8)
+    cached = d.profile.parent / "wallpapers" / personal()["imported"]
+    local.unlink()
+    assert cached.read_bytes() == original.read_bytes()
+    d.click(632, 428)
+    until(lambda: d.status()["wallpaper"] == "grid", what="original grid")
+    d.click(420, 316)
+    d.click(861, 321)
+    d.click(982, 378)
+    d.click(950, 541)
+    saved = until(lambda: personal()["mouse"], what="mouse configuration")
+    assert saved["speed"] > 0 and saved["adaptive"] is False
+    d.click(420, 361)
+    time.sleep(.48)  # real installed theme and its Xcursor image
+    d.click(820, 433)
+    time.sleep(.35)
+    d.click(953, 540)
+    cursor = until(lambda: personal()["cursor"], what="cursor configuration")
+    assert cursor["theme"] and cursor["size"] == 36 and personal()["mouse"] == saved
+    d.click(420, 273)
+    d.click(985, 538)
     until(lambda: not d.status()["motion"], what="reduced motion")
     d.key("Escape")
     d.expect("")
@@ -151,6 +204,7 @@ def check_prefs(d):
     assert profile["language"] == "en" and profile["wallpaper"] == "grid" and not profile["animations"]
     d.checked_log()
     d.restart()
+    until(lambda: d.status()["wallpaper"] == "grid", what="personal settings restored")
     state = d.status()
     assert state["lang"] == "en" and state["wallpaper"] == "grid" and not state["motion"]
     assert not state["profileError"] and not state["light"]
@@ -176,14 +230,26 @@ def check_prefs(d):
         probe.close(probe.display)
     key_view(d, "Alt_L+i", "settings")
     d.click(758, 288)
+    until(lambda: d.status()["lang"] == "ru", what="Russian")
+    d.click(420, 316)
+    d.click(623, 543)
+    until(lambda: personal()["mouse"] is None, what="restore mouse only")
+    assert personal()["cursor"] == cursor
+    d.click(420, 361)
+    d.click(623, 543)
+    until(lambda: personal()["cursor"] is None, what="restore cursor only")
     d.click(405, 277)
     d.click(652, 310)
-    d.click(985, 464)
-    d.key("Escape")
-    d.expect("")
+    until(lambda: d.status()["wallpaper"] == "mist", what="new wallpaper")
+    d.click(985, 538)
     until(lambda: d.status()["motion"], what="motion restored")
+    assert cached.read_bytes() == original.read_bytes()
+    d.click(420, 545)
+    d.expect("keys")
+    d.x("key", "--delay", 28, "Right", "Right", "Right", "Down", "Left", "Escape")
+    d.expect("")
     assert not (d.home / ".config/kuon").exists()
-    print("PASS  Profile, RU/EN, wallpaper and reduced motion across shell restart")
+    print("PASS  RU/EN, keys, local image, pointer and Xcursor, restore, reduced motion across restart")
 
 
 def check_super(d):
@@ -222,12 +288,27 @@ def check_super(d):
             time.sleep(.25)
             assert not d.status()["view"]
         assert calls.read_text().splitlines() == expected, calls.read_text()
-    for key, view in [("space", "search"), ("i", "settings"), ("a", "start"), ("n", "nimb")]:
+    for key, view in [("space", "search"), ("i", "settings"), ("a", "start"), ("n", "nimb"),
+                      ("F1", "keys")]:
         key_view(d, "Super_L+" + key, view)
         expected.append(view)
         assert d.status()["view"] == view and calls.read_text().splitlines() == expected
         d.key("Escape")
         d.expect("")
+    # Register a real GIO default in the temporary XDG roots. No browser
+    # traffic or changes to the testing user's preferred applications.
+    marker = d.work / "opened"
+    apps = d.sock.parent / "data/applications"
+    apps.mkdir(exist_ok=True)
+    (apps / "local-browser.desktop").write_text(
+        "[Desktop Entry]\nName=Browser\nType=Application\nMimeType=x-scheme-handler/https;\n"
+        f'Exec=/usr/bin/touch "{marker}" %u\n')
+    (d.sock.parent / "config/mimeapps.list").write_text(
+        "[Default Applications]\nx-scheme-handler/https=local-browser.desktop;\n")
+    d.key("Super_L+b")
+    expected.append("browser")
+    until(marker.is_file, what="Win+B invoked the default HTTPS application")
+    assert not d.status()["view"] and calls.read_text().splitlines() == expected
     d.key("Super_L+Tab")
     until(lambda: d.ipc("OverviewState")["is_open"], what="Win+Tab overview")
     d.key("Escape")
@@ -278,13 +359,13 @@ def check_switcher(d):
         until(lambda: focus() == target, what=f"{key} selected {target}")
         time.sleep(.85)
         assert layout() == 0 and not d.status()["view"]
-    d.key("Alt_L+Shift_L+space")
+    d.key("Alt_L+Control_L+space")
     until(lambda: layout() == 1, what="layout fallback")
     d.key("Alt_L+Shift_L+Tab")
     until(lambda: focus() != second and focus(), what="reverse in Russian")
     time.sleep(.25)
     assert layout() == 1
-    d.key("Alt_L+Shift_L+space")
+    d.key("Alt_L+Control_L+space")
     until(lambda: layout() == 0, what="restore English")
     d.key("Alt_L+q")
     until(lambda: len(d.ipc("Windows")) == 2, what="close focused window")
@@ -326,7 +407,7 @@ def check_region(d, width, scale):
     assert not d.status()["view"], "transparent shoulder captured input"
     d.move(cx, round(10 * scale))
     d.expect("nimb")
-    time.sleep(.27)
+    time.sleep(.34)
     probe = Probe(d)
     try:
         for sign in (-1, 1):
@@ -389,7 +470,7 @@ def check_text_input(d):
     until(lambda: (d.ipc("FocusedWindow") or {}).get("app_id") == "foot", what="terminal input")
     time.sleep(.42)
     forward, reverse = ("Alt_L+Shift_L", "Shift_L+Alt_L") if d.status()["controls"] != "base" else (
-        "Alt_L+Shift_L+space", "Alt_L+Shift_L+space")
+        "Alt_L+Control_L+space", "Alt_L+Control_L+space")
     for key in ("a", "Shift_L+a", forward, "a", "Shift_L+a", reverse, "a", "Return"):
         d.key(key)
     until(lambda: output.exists() and output.stat().st_size, what="terminal received test line")

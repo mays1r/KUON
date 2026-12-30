@@ -13,7 +13,9 @@ Frame {
     readonly property var sections: [
         {title: Prefs.tr("Общие", "General"), icon: "globe"},
         {title: Prefs.tr("Внешний вид", "Appearance"), icon: "image"},
-        {title: Prefs.tr("Управление", "Controls"), icon: "keyboard"},
+        {title: Prefs.tr("Мышь", "Mouse"), icon: "mouse"},
+        {title: Prefs.tr("Курсор", "Cursor"), icon: "pointer"},
+        {title: Prefs.tr("Обновления", "Updates"), icon: "update"},
         {title: Prefs.tr("О системе", "About"), icon: "info"}
     ]
 
@@ -21,16 +23,20 @@ Frame {
         SystemInfo.refresh();
         forceActiveFocus();
     }
+    onSectionChanged: {
+        Personal.message = "";
+        forceActiveFocus();
+    }
 
     Keys.onEscapePressed: Ui.close()
     Keys.onPressed: event => {
         const k = event.key;
         if (k === Qt.Key_Left || k === Qt.Key_Right) {
-            section = (section + (k === Qt.Key_Left ? 3 : 1)) % 4;
+            section = (section + sections.length + (k === Qt.Key_Left ? -1 : 1)) % sections.length;
             forceActiveFocus();
             event.accepted = true;
-        } else if (section === 2 && (k === Qt.Key_Up || k === Qt.Key_Down)) {
-            shortcuts.scroll(k === Qt.Key_Up ? -1 : 1);
+        } else if (k === Qt.Key_F1) {
+            Ui.toggle("keys", Ui.output);
             event.accepted = true;
         }
     }
@@ -77,7 +83,7 @@ Frame {
                     required property int index
                     selected: settings.section === index
                     width: parent.width
-                    height: settings.compact ? 36 : 42
+                    height: settings.compact ? 34 : 40
                     icon: modelData.icon
                     label: modelData.title
                     onClicked: settings.section = index
@@ -91,20 +97,29 @@ Frame {
             }
         }
 
+        Action {
+            id: shortcut
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+            height: 36
+            icon: "keyboard"
+            label: Prefs.tr("Сочетания клавиш", "Keyboard shortcuts")
+            idle: Theme.layer; border.color: Theme.line
+            ink: Theme.rose
+            onClicked: Ui.toggle("keys", Ui.output)
+        }
         Item {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
-            height: note.implicitHeight + 28
-            visible: sidebar.height > 278 || Prefs.error
-            Rectangle { width: parent.width; height: 1; color: Theme.line }
+            anchors { left: parent.left; right: parent.right; bottom: shortcut.top; margins: 12 }
+            height: note.implicitHeight + 8
+            visible: sidebar.height > 320 || Prefs.error || (Personal.failed && !!Personal.message)
             Meta {
                 id: note
-                y: 14; width: parent.width
+                y: 4; width: parent.width
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
-                text: Prefs.error ? Prefs.tr("Ошибка записи профиля", "Cannot write profile") :
-                    Prefs.preview ? Prefs.tr("Временный профиль\nдля предпросмотра", "Temporary profile\nfor this preview")
-                                  : Prefs.tr("Изменения сохраняются автоматически", "Changes are saved automatically")
-                color: Prefs.error ? Theme.rose : Theme.muted
+                text: Prefs.error ? Prefs.tr("Ошибка записи профиля", "Cannot write profile")
+                    : Personal.message || (Prefs.preview ? Prefs.tr("Временный профиль", "Preview profile")
+                                             : Prefs.tr("Профиль KUON", "KUON profile"))
+                color: Prefs.error || Personal.failed ? Theme.rose : Theme.muted
             }
         }
     }
@@ -115,8 +130,10 @@ Frame {
             anchors.margins: 16
             Language { anchors.fill: parent; visible: settings.section === 0 }
             Appearance { anchors.fill: parent; visible: settings.section === 1 }
-            Shortcuts { id: shortcuts; anchors.fill: parent; visible: settings.section === 2 }
-            About { anchors.fill: parent; visible: settings.section === 3 }
+            Pointer { anchors.fill: parent; visible: settings.section === 2 }
+            Cursors { anchors.fill: parent; visible: settings.section === 3 }
+            Updates { anchors.fill: parent; visible: settings.section === 4 }
+            About { anchors.fill: parent; visible: settings.section === 5 }
         }
     }
 }

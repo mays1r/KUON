@@ -1,0 +1,210 @@
+"""An optional companion to the v1 profile, which stays usable by 0.1.1."""
+
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import devices
+import runtime
+from transaction import safe_directory
+
+EMPTY = dict(version=1, mouse=None, touchpad=None, cursor=None, wallpaper=None, imported="")
+WALLS = ("mist", "city", "ridge", "grid", "higan")
+CUSTOM = re.compile(r"[0-9a-f]{64}\.(png|jpg)")
+MAX_BYTES = 32 * 1024 * 1024
+
+
+def validate(data):
+    if (not isinstance(data, dict) or data.keys() != EMPTY.keys() or type(data["version"]) is not int
+            or data["version"] != 1 or not isinstance(data["imported"], str)
+            or data["imported"] and not CUSTOM.fullmatch(data["imported"])
+            or data["wallpaper"] not in (*WALLS, None) and not
+                (data["imported"] and data["wallpaper"] == "custom")):
+        raise ValueError("Invalid KUON personalization")
+    for key in ("mouse", "touchpad", "cursor"):
+        devices.check(key, data[key])
+    return data
+
+
+def read(path):
+    safe_directory(path.parent)
+    if path.is_symlink():
+        raise ValueError("Refusing linked preferences")
+    if not path.exists():
+        return EMPTY.copy()
+    if not path.is_file() or path.stat().st_size > 8192:
+        raise ValueError("Invalid KUON preferences")
+    return validate(json.loads(path.read_bytes()))
+
+
+def atomic(path, data):
+    if path.is_symlink() or path.exists() and not path.is_file():
+        raise ValueError("Invalid preferences path")
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as file:
+        try:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+            file.write("\n")
+            file.flush()
+            os.fsync(file.fileno())
+            os.replace(file.name, path)
+        finally:
+            Path(file.name).unlink(missing_ok=True)
+
+
+def import_wall(directory, source):
+    """Keep a verified, content-addressed local copy independent of the installer."""
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf, GLib
+
+    path = Path(source)
+    if not path.is_absolute() or not path.is_file() or path.stat().st_size > MAX_BYTES:
+        raise ValueError("Choose a local image up to 32 MiB")
+    with path.open("rb") as src:
+        raw = src.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError("Image too large")
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        suffix = ".png"
+    elif raw.startswith(b"\xff\xd8\xff"):
+        suffix = ".jpg"
+    else:
+        raise ValueError("Only JPEG and PNG are supported")
+    safe_directory(directory)
+    directory.mkdir(mode=0o700, exist_ok=True)
+    name = hashlib.sha256(raw).hexdigest() + suffix
+    target = directory / name
+    with tempfile.NamedTemporaryFile(dir=directory, suffix=suffix, delete=False) as tmp:
+        try:
+            tmp.write(raw)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            info, w, h = GdkPixbuf.Pixbuf.get_file_info(tmp.name)
+            if (not info or info.get_name() not in ("png", "jpeg") or w <= 0 or h <= 0
+                    or max(w, h) > 12000 or w * h > 40000000):
+                raise ValueError("Unsupported or oversized image")
+            GdkPixbuf.Pixbuf.new_from_file_at_scale(tmp.name, 512, 512, True)
+            if target.is_symlink():
+                raise ValueError("Refusing linked wallpaper")
+            if not target.exists():
+                os.link(tmp.name, target)
+            elif not target.is_file() or target.stat().st_size != len(raw) or target.read_bytes() != raw:
+                raise ValueError("Existing image was modified")
+        except GLib.Error as exc:
+            raise ValueError("Image decoding failed") from exc
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+    return name
+
+
+def view(data, folder):
+    result = dict(data)
+    if data["imported"]:
+        item = folder / "wallpapers" / data["imported"]
+        if item.parent.is_symlink() or item.is_symlink() or not item.is_file():
+            result["imported"] = ""
+            if data["wallpaper"] == "custom":
+                result["wallpaper"] = None
+    return result
+
+
+def configure(state, motion):
+    return devices.configuration(runtime.ROOT, Path(os.environ["KUON_WORK"]),
+                                 os.environ["KUON_CONTROLS"], os.environ["KUON_PREVIEW"] == "1",
+                                 motion, state)
+
+
+def save(profile, key, value):
+    companion = profile.with_name("personal.json")
+    previous = read(companion)
+    original = runtime.read_profile(profile)
+    state = previous.copy()
+    motion = original["animations"]
+    if key == "import":
+        state["imported"] = import_wall(profile.parent / "wallpapers", value)
+        state["wallpaper"] = "custom"
+    elif key == "wallpaper":
+        state[key] = value
+        validate(state)
+        if view(state, profile.parent)["wallpaper"] != value:
+            raise ValueError("Missing wallpaper")
+    elif key == "animations":
+        if type(value) is not bool:
+            raise ValueError("Invalid motion preference")
+        motion = value
+    else:
+        devices.check(key, value)
+        if key == "cursor" and value:
+            icon = devices.themes().get(value["theme"])
+            if not icon:
+                raise ValueError("Cursor theme is unavailable")
+            devices.preview(icon, value["size"])
+        if key == "touchpad" and value and not devices.touchpad():
+            raise ValueError("No touchpad detected")
+        state[key] = value
+    validate(state)
+    if key in ("wallpaper", "import"):
+        atomic(companion, state)
+    else:
+        current = configure(previous, original["animations"])
+        candidate = configure(state, motion)
+        runtime.checked([os.environ["KUON_NIRI"], "validate", "--config", candidate])
+        try:
+            devices.reload_config(candidate)
+            if key == "animations":
+                if runtime.read_profile(profile) != original:
+                    raise ValueError("Profile changed")
+                atomic(profile, dict(original, animations=motion))
+            else:
+                atomic(companion, state)
+        except Exception:
+            try:
+                devices.reload_config(current)
+            except Exception as exc:
+                raise RuntimeError("Could not restore Niri. Sign in again.") from exc
+            raise
+    return dict(state=view(state, profile.parent), motion=motion)
+
+
+def run(args):
+    profile = Path(os.environ["KUON_PROFILE"])
+    if os.environ.get("KUON_PREVIEW") == "1":
+        if profile != Path(os.environ["XDG_RUNTIME_DIR"]) / "config/kuon/settings.json":
+            raise ValueError("Invalid preview profile")
+    elif profile != runtime.profile_path():
+        raise ValueError("Invalid login profile")
+    if args == ["load"]:
+        return dict(state=view(read(profile.with_name("personal.json")), profile.parent),
+                    touchpad=devices.touchpad())
+    if args == ["themes"]:
+        return dict(themes=sorted(devices.themes()), sizes=list(devices.SIZES))
+    if len(args) == 2:
+        key, raw = args
+        data = json.loads(raw)
+        if key == "preview":
+            devices.check("cursor", data)
+            return dict(icon=devices.preview(devices.themes()[data["theme"]], data["size"]))
+        safe_directory(profile.parent)
+        fd = os.open(profile.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return save(profile, key, data)
+        finally:
+            os.close(fd)
+    raise ValueError("Unknown request")
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(dict(run(sys.argv[1:]), ok=True)))
+    except RuntimeError as exc:
+        print(json.dumps(dict(ok=False, error="restore", detail=str(exc)[:180])))
+    except (ImportError, ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as exc:
+        print(json.dumps(dict(ok=False, error="apply", detail=str(exc)[:180])))

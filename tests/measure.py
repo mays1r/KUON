@@ -63,35 +63,39 @@ class Probe:
             assert self.send(self.display, self.keys[name], False, 0)
         self.flush(self.display)
 
-    def strip(self, x, y):
+    def strip(self, x, y, height=20):
         # 24-bit Xvfb in nested.py. Read the red channel on the path of the accent line.
-        image = self.read(self.display, self.window, x, y, 1, 20, 0xffffff, 2)
+        image = self.read(self.display, self.window, x, y, 1, height, 0xffffff, 2)
         assert image
         try:
-            return [self.pixel(image, 0, offset) >> 16 & 255 for offset in range(20)]
+            return [self.pixel(image, 0, offset) >> 16 & 255 for offset in range(height)]
         finally:
             self.free(image)
 
     def sample(self, key):
         x, y = {"a": (63, 124), "space": (465, 144), "i": (350, 133)}[key]
-        base = self.strip(x, y)
+        # Search descends from above. Start rises from the bottom edge.
+        # Include the whole travel path, but keep the final pixel test exact.
+        offset = 26 if key == "space" else 0
+        height = 52 if key == "a" else 20 + offset
+        base = self.strip(x, y - offset, height)
         assert max(base) < 100, base
         first = None
         start = time.perf_counter()
         self.chord("Alt_L", key)
         while True:
-            red = self.strip(x, y)
+            red = self.strip(x, y - offset, height)
             elapsed = (time.perf_counter() - start) * 1000
             if first is None and any(v - b >= 12 for v, b in zip(red, base)):
                 first = elapsed
             # Final accent red = 168. Near-opaque, within one pixel of the resting position.
-            if max(red[:2]) >= 160:
+            if max(red[offset:offset + 2]) >= 160:
                 break
             assert elapsed < 3000, (key, base, red)
             time.sleep(.003)
         time.sleep(.125)
         self.chord("Escape")
-        until(lambda: self.strip(x, y) == base, interval=.01, what="restored background")
+        until(lambda: self.strip(x, y - offset, height) == base, interval=.01, what="restored background")
         time.sleep(.16)
         return first, elapsed
 

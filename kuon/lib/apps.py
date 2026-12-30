@@ -75,6 +75,13 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["list"]:
             print(json.dumps(list(catalog()), ensure_ascii=False))
+        elif sys.argv[1:] == ["browser"]:
+            browser = (Gio.AppInfo.get_default_for_uri_scheme("https")
+                       or Gio.AppInfo.get_default_for_uri_scheme("http")
+                       or Gio.AppInfo.get_default_for_type("text/html", False))
+            if not browser or not browser.get_id():
+                raise ValueError("No default browser")
+            run(browser.get_id())
         elif len(sys.argv) == 3 and sys.argv[1] == "run":
             run(sys.argv[2])
         else:

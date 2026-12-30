@@ -3,6 +3,8 @@ const names = {
     start: ["Пуск", "Start"],
     search: ["Поиск приложений", "App search"],
     settings: ["Настройки", "Settings"],
+    browser: ["Браузер по умолчанию", "Default browser"],
+    keys: ["Сочетания клавиш", "Keyboard shortcuts"],
     nimb: ["Нимб", "Nimb"],
     terminal: ["Терминал", "Terminal"],
     language: ["Смена раскладки", "Switch keyboard layout"],
@@ -61,7 +63,7 @@ function display(combos, mod) {
     if (combos.length === 9 && combos.every((c, i) => c.endsWith("+" + (i + 1))))
         values = [combos[0] + "…9"];
     const keys = {Mod: mod, Super: "Win", Return: "Enter", Minus: "−", Equal: "=", Backslash: "\\",
-        Slash: "/", Comma:",", Period:".", grave:"\u0060", Page_Up:"PgUp", Page_Down:"PgDn",
+        Slash: "/", bracketleft:"[", bracketright:"]", Comma:",", Period:".", grave:"\u0060", Page_Up:"PgUp", Page_Down:"PgDn",
         Left:"←", Up:"↑", Right:"→", Down:"↓"};
     return values.map(s => s.split("+").map(k => keys[k] || k).join("+")).join("  /  ");
 }

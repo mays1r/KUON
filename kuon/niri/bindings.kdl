@@ -1,4 +1,4 @@
-// The names after each action group the actual keys in Settings.
+// The names after each action group the actual keys in the shortcuts window.
 // Give Tab with Alt exclusively to Niri, even when nested Mod is Alt.
 recent-windows {
     binds {
@@ -13,22 +13,28 @@ binds {
     Mod+A repeat=false { spawn "kuonctl" "start"; } // start
     Mod+Space repeat=false { spawn "kuonctl" "search"; } // search
     Mod+I repeat=false { spawn "kuonctl" "settings"; } // settings
+    Mod+B repeat=false { spawn "kuonctl" "browser"; } // browser
+    Mod+F1 repeat=false { spawn "kuonctl" "keys"; } // keys
     Mod+N repeat=false { spawn "kuonctl" "nimb"; } // nimb
     Mod+Return repeat=false { spawn "kuon-terminal"; } // terminal
     Mod+T repeat=false { spawn "kuon-terminal"; } // terminal
-    Mod+Shift+Space repeat=false { switch-layout "next"; } // language
+    Mod+Ctrl+Space repeat=false { switch-layout "next"; } // language
     Mod+Q repeat=false { close-window; } // close
     Super+Tab repeat=false { toggle-overview; } // overview
-    Mod+O repeat=false { toggle-overview; } // overview
+    Mod+W repeat=false { toggle-overview; } // overview
+    Mod+O repeat=false { focus-workspace-previous; } // previous
+    Mod+Shift+Space repeat=false { toggle-window-floating; } // floating
     Mod+V repeat=false { toggle-window-floating; } // floating
     Mod+Shift+V repeat=false { switch-focus-between-floating-and-tiling; } // floatfocus
-    Mod+F repeat=false { maximize-column; } // maximize
-    Mod+Shift+F repeat=false { fullscreen-window; } // fullscreen
+    Mod+F repeat=false { fullscreen-window; } // fullscreen
+    Mod+Shift+F repeat=false { maximize-column; } // maximize
     Mod+R { switch-preset-column-width; } // preset
     Mod+Backslash { set-column-width "50%"; } // half
     Mod+Minus { set-column-width "-10%"; } // narrower
     Mod+Equal { set-column-width "+10%"; } // wider
     Mod+C { center-column; } // center
+    Mod+bracketleft { consume-or-expel-window-left; } // joinleft
+    Mod+bracketright { consume-or-expel-window-right; } // joinright
     Mod+Comma { consume-or-expel-window-left; } // joinleft
     Mod+Period { consume-or-expel-window-right; } // joinright
 

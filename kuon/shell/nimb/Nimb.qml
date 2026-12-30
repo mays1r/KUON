@@ -15,9 +15,14 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int handleHeight: Theme.nimbHeight
     readonly property int cardHeight: SystemInfo.light ? 216 : 174
     property real phase: 0
-    // Ease the same timeline in both directions. Keeping a linear component
-    // gives immediate feedback, including near the ends of a reversal.
-    readonly property real progress: phase * (0.75 + 0.25 * phase * (3 - 2 * phase))
+    // A single reversible timeline drives both the visible frame and input mask.
+    // The small linear term starts moving on the first tick, even at the ends.
+    readonly property real progress: phase * (0.24 + 0.76 * phase * (3 - 2 * phase))
+    readonly property int compactWidth: Math.min(width, outputWidth < 1100 ? 158 : 190)
+    readonly property int span: compactWidth + Math.round((width - compactWidth) * progress)
+    function revealRow(start, end) {
+        return Math.min(1, Math.max(0, (progress - start) / (end - start)));
+    }
 
     anchors.top: true
     // Niri already leaves 12 pixels around tiled windows. Reserve just enough
@@ -35,9 +40,7 @@ PanelWindow { // qmllint disable uncreatable-type
         bottomLeftRadius: handle.bottomLeftRadius
         bottomRightRadius: handle.bottomRightRadius
         Region {
-            y: island.handleHeight
-            width: island.width
-            height: island.phase > 0 ? island.cardHeight : 0
+            item: reveal
             bottomRightRadius: 12
             bottomLeftRadius: 3
         }
@@ -56,7 +59,7 @@ PanelWindow { // qmllint disable uncreatable-type
             return;
         }
         motion.to = end;
-        motion.duration = Math.max(1, Math.round(Prefs.duration * Math.abs(end - phase)));
+        motion.duration = Math.max(1, Math.round(Theme.islandMotion * Math.abs(end - phase)));
         motion.start();
     }
     onOpenChanged: {
@@ -82,13 +85,13 @@ PanelWindow { // qmllint disable uncreatable-type
 
         Rectangle {
             id: handle
-            width: Math.min(parent.width, island.outputWidth < 1100 ? 158 : 190)
+            width: island.span
             height: island.handleHeight
             anchors.horizontalCenter: parent.horizontalCenter
             color: Theme.layer
             border.color: "#85445a"
-            bottomLeftRadius: 3
-            bottomRightRadius: 12
+            bottomLeftRadius: Math.round(3 * (1 - island.progress))
+            bottomRightRadius: Math.round(12 * (1 - island.progress))
             Icon {
                 x: 12; size: 16; anchors.verticalCenter: parent.verticalCenter
                 name: Media.player ? "wave" : Media.audio ? (Media.muted ? "mute" : "sound") : "music"
@@ -121,37 +124,51 @@ PanelWindow { // qmllint disable uncreatable-type
         }
 
         Frame {
+            id: reveal
+            x: Math.round((parent.width - island.span) / 2)
             y: island.handleHeight
-            width: parent.width
-            height: island.cardHeight
-            visible: island.phase > 0
-            opacity: island.progress
+            width: island.span
+            height: Math.round(island.cardHeight * island.progress)
+            clip: true
+            visible: height > 0
+            opacity: 0.24 + 0.76 * island.progress
             border.color: "#603547"
             HoverHandler {
                 onHoveredChanged: Ui.hover(island.outputName, false, hovered)
             }
             Item {
-                width: parent.width
-                height: parent.height
+                // The layout stays at full size. Reveal it without stretching text.
+                width: island.width
+                height: island.cardHeight
                 enabled: island.open
-                y: -6 * (1 - island.progress)
+                // The Qt software Shape renderer can bypass a moving ancestor
+                // clip. Composite just this small item while the mask moves.
+                layer.enabled: GraphicsInfo.api === GraphicsInfo.Software && island.phase > 0 && island.phase < 1
+                x: -reveal.x
+                y: Math.round(-18 * (1 - island.progress))
                 Meta {
-                    x: 16; y: 10
+                    x: reveal.x + 16; y: 10
+                    opacity: island.revealRow(0.10, 0.28)
                     text: Prefs.tr("НИМБ", "NIMB")
                     font.letterSpacing: 2.8; font.weight: Font.Bold; color: Theme.rose
                 }
                 Meta {
-                    anchors { right: parent.right; rightMargin: 16; top: parent.top; topMargin: 10 }
+                    anchors { right: parent.right; rightMargin: reveal.x + 16; top: parent.top; topMargin: 10 }
                     text: Media.player ? Media.player.identity : "KUON"
-                    width: parent.width - 120
+                    opacity: island.revealRow(0.10, 0.28)
+                    width: Math.max(0, reveal.width - 120)
                     horizontalAlignment: Text.AlignRight
                     font.letterSpacing: 0.8
                 }
 
-                Player { id: card; x: 12; y: 36; width: parent.width - 24 }
+                Player {
+                    id: card; x: 12; y: 36; width: parent.width - 24
+                    opacity: island.revealRow(0.34, 0.68)
+                }
 
                 Row {
                     id: sound
+                    opacity: island.revealRow(0.69, 0.94)
                     anchors { top: card.bottom; topMargin: 12; left: card.left; right: card.right }
                     spacing: 10
                     Action {
@@ -178,6 +195,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 }
                 Row {
                     visible: !!SystemInfo.light
+                    opacity: island.revealRow(0.83, 1)
                     anchors { top: sound.bottom; topMargin: 8; left: card.left; right: card.right }
                     spacing: 10
                     Item {

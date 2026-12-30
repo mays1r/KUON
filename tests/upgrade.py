@@ -1,15 +1,22 @@
 #!/usr/bin/python3 -B
 """Run both released installer paths against a throwaway home, offline."""
 
+import errno
 import json
 import os
 from pathlib import Path
 import subprocess as sp
 import sys
 import tempfile
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from test_install import REPO, inventory, runtime, snapshot, transaction
+from test_release import ROOT, SHA, TAG, archive
+import personal
+import release
+import session
+import updates
 
 
 def run(checkout, home, command, *args):
@@ -33,7 +40,7 @@ def verify(home, old):
     installed_old = snapshot(base)
     desired = inventory.verified_source()
     plan = transaction.plan(home, desired, desired["files"])
-    assert plan.old["release"] == "0.1.0" and plan.new["release"] == "0.1.1"
+    assert plan.old["release"] == "0.1.1" and plan.new["release"] == "0.1.2"
     changed = {name for name, h in desired["files"].items() if plan.old["files"].get(name) != h}
     assert set(plan.writes) == changed and not plan.deletes
     assert "shell/assets/higan.png" not in changed
@@ -57,9 +64,9 @@ def verify(home, old):
             raise AssertionError("Failed to exercise rollback")
     assert snapshot(home, True) == before
     run(REPO, home, "install")
-    assert (base / "VERSION").read_text().strip() == "0.1.1"
+    assert (base / "VERSION").read_text().strip() == "0.1.2"
     assert not transaction.plan(home, desired, desired["files"]).changed
-    saved, = (base.parent / ".kuon-backups").glob("0.1.0-*")
+    saved, = (base.parent / ".kuon-backups").glob("0.1.1-*")
     backups = {f.relative_to(saved).as_posix() for f in saved.rglob("*") if f.is_file()}
     assert backups == (changed & plan.old["files"].keys()) | {inventory.MARKER}
     for name in backups:
@@ -74,14 +81,107 @@ def verify(home, old):
     assert snapshot(base) == installed_old
     assert snapshot(profile.parent, True) == config
     assert snapshot(external.parent, True) == initial
-    print(f"PASS  v0.1.0 → 0.1.1, {len(changed)} writes, rollback on failure, backups, repeat, "
-          "remove and restore v0.1.0, profile and local Niri untouched")
+    print(f"PASS  v0.1.1 → 0.1.2, {len(changed)} writes, rollback on failure, backups, repeat, "
+          "remove and restore v0.1.1, profile and local Niri untouched")
+
+
+def verify_updater(home, old, work):
+    """Run 0.1.2's actual update engine on a real 0.1.1 installation.
+
+    Only the network is substituted. The candidate has no public tag yet.
+    """
+    home.mkdir()
+    work.mkdir()
+    profile = home / ".config/kuon/settings.json"
+    profile.parent.mkdir(parents=True)
+    profile.write_text(json.dumps(dict(runtime.DEFAULTS, language="en", wallpaper="higan",
+                                      favorites=["foot.desktop"], animations=False)))
+    run(old, home, "install")
+    base = home / ".local/share/kuon"
+    frozen = session.session_copy(base, work)
+    # An imported image lives outside the managed payload, even after downgrade.
+    personal.save(profile, "import", str(inventory.SOURCE / "shell/assets/city.jpg"))
+    (base / "shell/local.qml").write_text("unmanaged\n")
+    (home / ".config-angelos").mkdir()
+    (home / ".config-angelos/keep").write_text("untouched\n")
+    original = snapshot(home, True)
+    before = snapshot(base)
+    active = snapshot(frozen, True)
+    config = snapshot(profile.parent, True)
+    desired = inventory.verified_source()
+    data = inventory.INVENTORY.read_bytes()
+    items = [(ROOT + "/kuon/" + name, (inventory.SOURCE / name).read_bytes())
+             for name in desired["files"]]
+    items += [(ROOT + "/installer/payload.json", data),
+              (ROOT + "/installer/main.py", b"raise RuntimeError('remote code executed')")]
+    packed = archive(items)
+
+    def request(url, output=None):
+        if output is None:
+            assert url == f"https://raw.githubusercontent.com/mays1r/KUON/{SHA}/installer/payload.json"
+            return data
+        assert url == f"https://codeload.github.com/mays1r/KUON/tar.gz/{SHA}"
+        output.write(packed)
+
+    replace = os.replace
+    def fail_last(src, dst):
+        if Path(dst) == base / inventory.MARKER and "new" in Path(src).parts:
+            raise OSError(errno.ENOSPC, "fixture: disk full during commit")
+        replace(src, dst)
+
+    args = ["install", TAG, SHA]
+    with (patch.dict(os.environ, HOME=str(home), KUON_PREVIEW="0", KUON_WORK=str(work)),
+          patch.object(runtime, "ROOT", frozen),
+          patch.object(release, "latest", return_value=dict(sha=SHA, tag=TAG, notes="test")),
+          patch.object(release, "request", side_effect=request) as network):
+        assert updates.result(["check"])["newer"]
+        assert updates.result(["install", TAG, "f" * 40])["error"] == "changed"
+        with patch.object(updates.shutil, "disk_usage", return_value=SimpleNamespace(free=1)):
+            assert updates.result(args)["error"] == "space"
+        network.assert_not_called()
+        with patch.object(release, "request", side_effect=[data, ConnectionError()]):
+            assert updates.result(args)["error"] == "network"
+        with patch.object(runtime, "dependencies", side_effect=ValueError("missing dependency")):
+            status = updates.result(args)
+            assert status["error"] == "dependency" and status["detail"] == "missing dependency"
+        assert snapshot(home, True) == original
+        with patch.object(transaction.os, "replace", side_effect=fail_last):
+            assert updates.result(args)["error"] == "space"
+        assert snapshot(home, True) == original, "late failure lost data"
+        result = updates.result(args)
+        assert result["ok"] and result["installed"] == "0.1.2", result
+        assert result["previous"] == "0.1.1" and result["backup"]
+        assert inventory.build(frozen)["release"] == "0.1.1"
+        assert snapshot(frozen, True) == active and snapshot(profile.parent, True) == config
+        assert not transaction.plan(home, desired, desired["files"]).changed
+        assert updates.result(["status"]) == result
+        network.reset_mock()
+        assert updates.result(["rollback", "../../escape"])["error"] == "changed"
+        backup = base.parent / ".kuon-backups" / result["backup"] / "VERSION"
+        previous = backup.read_bytes()
+        backup.write_text("modified")
+        undo = ["rollback", result["backup"]]
+        assert updates.result(undo)["error"] == "integrity"
+        assert not transaction.plan(home, desired, desired["files"]).changed
+        backup.write_bytes(previous)
+        restored = updates.result(undo)
+        assert restored["ok"] and restored["installed"] == "0.1.1", restored
+        network.assert_not_called()
+    assert snapshot(base) == before and snapshot(frozen, True) == active
+    assert snapshot(profile.parent, True) == config
+    assert (home / ".config-angelos/keep").read_text() == "untouched\n"
+    assert not list(base.parent.glob(".kuon-stage-*"))
+    assert not list(base.parent.glob(".kuon-update-*"))
+    print("PASS  Updater 0.1.1 → candidate → 0.1.1, pinned archive, network, dependency, late disk "
+          "failure, tampered backup refused, running snapshot and custom image unchanged")
 
 
 if __name__ == "__main__":
     assert os.geteuid() != 0
     previous = Path(sys.argv[1]).resolve(strict=True)
     assert inventory.digest(previous / "installer/payload.json") == (
-        "c0fd3c0ae4ef995edf81f894c735982591d16e0b99aa383e3b65546ec6220150")
+        "70fef2dd306786f2e67c57f22414524355d4e942a7c3425406f3a0723fa4d3af")
     with tempfile.TemporaryDirectory() as tmp:
         verify(Path(tmp), previous)
+    with tempfile.TemporaryDirectory() as tmp:
+        verify_updater(Path(tmp) / "home", previous, Path(tmp) / "run")

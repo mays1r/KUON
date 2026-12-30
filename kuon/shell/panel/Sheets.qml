@@ -12,7 +12,7 @@ import "../settings"
 PanelWindow { // qmllint disable uncreatable-type
     id: overlay
     required property string outputName
-    readonly property bool open: Ui.output === outputName && ["start", "search", "settings"].includes(Ui.view)
+    readonly property bool open: Ui.output === outputName && ["start", "search", "settings", "keys"].includes(Ui.view)
     property string page: ""
     property real progress: open ? 1 : 0
 
@@ -25,7 +25,11 @@ PanelWindow { // qmllint disable uncreatable-type
     color: "transparent"
     visible: open || progress > 0
     Behavior on progress {
-        NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            duration: Prefs.duration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.24, 0.19, 0.32, 1, 1, 1]
+        }
     }
 
     Connections {
@@ -38,6 +42,7 @@ PanelWindow { // qmllint disable uncreatable-type
             if (name === "start") start.reset();
             if (name === "search") search.reset();
             if (name === "settings") settings.reset();
+            if (name === "keys") keys.reset();
         }
     }
 
@@ -64,7 +69,7 @@ PanelWindow { // qmllint disable uncreatable-type
             width: Math.min(parent.width - 24, Math.max(660, Math.min(748, Math.round(0.48 * parent.width))))
             height: Math.min(590, sheetArea.availableHeight)
             x: 12
-            y: parent.height - height - 12 + (1 - overlay.progress) * 12
+            y: parent.height - height - 12 + Math.round((1 - overlay.progress) * 32)
         }
         Settings {
             id: settings
@@ -74,13 +79,21 @@ PanelWindow { // qmllint disable uncreatable-type
             x: Math.round((parent.width - width) / 2)
             y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + (1 - overlay.progress) * 10
         }
+        Shortcuts {
+            id: keys
+            visible: overlay.page === "keys"
+            width: Math.min(656, parent.width - 24)
+            height: Math.min(442, sheetArea.availableHeight)
+            x: Math.round((parent.width - width) / 2)
+            y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + Math.round((1 - overlay.progress) * 16)
+        }
         Search {
             id: search
             visible: overlay.page === "search"
             width: Math.min(536, parent.width - 24)
             height: Math.min(114 + 42 * Math.min(6, Math.max(1, search.results.length)), sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
-            y: Math.max(sheetArea.safeTop, Math.round((parent.height - 366) * 0.4)) + (1 - overlay.progress) * 10
+            y: Math.max(sheetArea.safeTop, Math.round((parent.height - 366) * 0.4)) - Math.round((1 - overlay.progress) * 26)
         }
     }
 }

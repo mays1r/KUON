@@ -15,8 +15,13 @@ Singleton {
     readonly property string mod: preview ? "Alt" : "Win"
     readonly property string version: versionFile.text().trim()
     readonly property var versions: JSON.parse(Quickshell.env("KUON_VERSIONS") || "{}")
-    readonly property var defaults: ({version: 1, language: "ru", wallpaper: "higan", animations: true, favorites: null})
+    readonly property var defaults: ({version: 1, language: "ru", wallpaper: "grid", animations: true, favorites: null})
     property var data: defaults
+    property var personal: JSON.parse(Quickshell.env("KUON_PERSONAL") || "{}")
+    readonly property string wallpaper: personal.wallpaper || data.wallpaper
+    readonly property string customImage: personal.imported ? Quickshell.env("KUON_WALLS") + "/" + personal.imported : ""
+    readonly property string homeUri: Quickshell.env("KUON_HOME")
+    readonly property bool vintage: data.wallpaper === "higan"
     readonly property bool ru: data.language === "ru"
     readonly property bool motion: data.animations
     readonly property int fast: motion ? Theme.reaction : 0
@@ -29,7 +34,7 @@ Singleton {
     }
 
     function change(key, value) {
-        if (!writable) {
+        if (!writable || (Personal.busy && Personal.action === "animations")) {
             error = true;
             return;
         }

@@ -30,6 +30,7 @@ QtObject {
     readonly property int panelHeight: 42
     readonly property int nimbHeight: 26
     readonly property int reaction: 120
-    readonly property int transition: 185
+    readonly property int transition: 212
+    readonly property int islandMotion: 264
     readonly property int closeDelay: 190
 }

@@ -32,13 +32,6 @@ Singleton {
         requests.flush();
     }
 
-    function loadMotion(enabled) {
-        const config = Prefs.preview ? (enabled ? "preview" : "preview-reduced")
-                                     : (enabled ? "config" : "reduced");
-        const prefix = Prefs.controls === "base" ? "" : Prefs.controls + "-";
-        action("LoadConfigFile", {path: Prefs.base + "/niri/" + prefix + config + ".kdl"});
-    }
-
     function event(e) {
         if (e.WorkspacesChanged) {
             spaces = e.WorkspacesChanged.workspaces;

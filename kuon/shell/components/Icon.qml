@@ -13,6 +13,9 @@ Item {
     // An original 24-unit set. No dependency on a patched system font.
     function pathFor(key) {
         switch (key) {
+        case "mouse": return "M5 10Q5 3 12 3T19 10V14Q19 21 12 21T5 14Z M5 10H19 M12 3V10";
+        case "pointer": return "M5 3L20 13 13 14 10 21Z";
+        case "update": return "M20 10A8 8 0 0 0 6 6L4 8 M4 3V8H9 M4 14A8 8 0 0 0 18 18L20 16 M15 16H20V21";
         case "search": return "M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0 M15.5 15.5 21 21";
         case "close": return "M5 5 19 19 M19 5 5 19";
         case "arrow": return "M4 12H20M14 6 20 12 14 18";

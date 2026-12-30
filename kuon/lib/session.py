@@ -4,13 +4,17 @@ import ctypes
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import time
 
-from runtime import ROOT, config_path, dependencies, profile_path, read_profile
+import devices
+import manifest
+import personal
+from runtime import ROOT, checked, dependencies, profile_path, read_profile
 
 
 def prepare_profile(path):
@@ -27,6 +31,29 @@ def prepare_profile(path):
             finally:
                 os.unlink(f.name)
     return data
+
+
+def session_copy(root, work):
+    """Keep the running QML, KDL and helpers intact across an in-place upgrade."""
+    marker = root / manifest.MARKER
+    if marker.is_symlink() or not marker.is_file() or marker.stat().st_size > 1024 * 1024:
+        raise ValueError("Invalid installed manifest")
+    record = manifest.validate(json.loads(marker.read_bytes()), installed=True)
+    for name in manifest.directories(record["files"]):
+        if (root / name).is_symlink():
+            raise ValueError("Unsafe installed directory")
+    frozen = work / "current"
+    frozen.mkdir(mode=0o700)
+    for name, checksum in record["files"].items():
+        src, dest = root / name, frozen / name
+        dest.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        if src.is_symlink() or not src.is_file():
+            raise ValueError(f"Invalid installed file: {name}")
+        shutil.copyfile(src, dest)
+        if manifest.digest(dest) != checksum:
+            raise ValueError(f"Installation changed during login: {name}")
+        dest.chmod(0o700 if name.startswith("bin/") else 0o600)
+    return frozen
 
 
 def run_nested(command, env):
@@ -76,10 +103,15 @@ def launch(preview, temp=None):
     env.pop("QS_CONFIG_PATH", None)
     env.pop("QS_MANIFEST", None)
     env.update({"KUON_" + k: v for k, v in tools.items()})
-    env.update(KUON_ROOT=str(ROOT), KUON_PREVIEW="1" if preview else "0",
+    root = ROOT
+    work = temp if preview else Path(env.get("XDG_RUNTIME_DIR", str(Path.home())))
+    if not preview and ROOT == Path.home() / ".local/share/kuon":
+        work = Path(tempfile.mkdtemp(prefix="kuon-", dir=env["XDG_RUNTIME_DIR"]))
+        root = session_copy(ROOT, work)
+    env.update(KUON_ROOT=str(root), KUON_WORK=str(work), KUON_PREVIEW="1" if preview else "0",
                KUON_VERSIONS=json.dumps(versions), XDG_CURRENT_DESKTOP="niri:KUON",
                XDG_SESSION_DESKTOP="kuon", XDG_SESSION_TYPE="wayland",
-               PATH=str(ROOT / "bin") + os.pathsep + env.get("PATH", os.defpath))
+               PATH=str(root / "bin") + os.pathsep + env.get("PATH", os.defpath))
     if preview:
         # winit must still be able to reach the parent compositor. Children get
         # a different runtime directory, Wayland socket and D-Bus session.
@@ -99,13 +131,21 @@ def launch(preview, temp=None):
         path = temp / "config/kuon/settings.json"
     else:
         path = profile_path()
+    fresh = not path.exists()
     profile = prepare_profile(path)
-    cfg = ("preview" if profile["animations"] else "preview-reduced") if preview else (
-        "config" if profile["animations"] else "reduced")
-    config = config_path(ROOT, cfg, tools["CONTROLS"])
+    companion = path.with_name("personal.json")
+    if fresh and not companion.exists():
+        personal.atomic(companion, dict(personal.EMPTY, wallpaper="mist"))
+    state = personal.read(companion)
+    config = devices.configuration(root, work, tools["CONTROLS"], preview, profile["animations"], state)
+    if config.parent != root / "niri":
+        checked([tools["NIRI"], "validate", "--config", config])
+    env.update(KUON_PERSONAL=json.dumps(personal.view(state, path.parent)),
+               KUON_WALLS=(path.parent / "wallpapers").as_uri(),
+               KUON_HOME=Path.home().as_uri())
     if tools["CONTROLS"] == "xkb":
         # Scoped to this compositor. xkb.kdl drops the path for its children.
-        env["XKB_CONFIG_EXTRA_PATH"] = str(ROOT / "niri/xkb")
+        env["XKB_CONFIG_EXTRA_PATH"] = str(root / "niri/xkb")
     env.update(KUON_PROFILE=str(path), NIRI_CONFIG=str(config))
     args = [tools["NIRI"], "--config", str(config)]
     if preview:

@@ -39,7 +39,7 @@ Frame {
     Keys.onPressed: event => {
         event.accepted = true;
         const k = event.key;
-        if (power.visible) {
+        if (power.shown) {
             power.handle(k);
         } else if (k === Qt.Key_Escape) {
             Ui.close();

@@ -8,7 +8,11 @@ import "../services"
 Rectangle {
     id: root
     color: "#b30b0a0c"
-    visible: false
+    property bool shown: false
+    visible: shown || opacity > 0
+    enabled: shown
+    opacity: shown ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: Prefs.duration; easing.type: Easing.InOutCubic } }
 
     readonly property var options: [
         {id:"logout", name:Prefs.preview ? Prefs.tr("Выйти из просмотра", "Exit preview") : Prefs.tr("Завершить сеанс", "Log out")},
@@ -19,14 +23,14 @@ Rectangle {
     property int confirming: -1
 
     function reset() {
-        visible = false;
+        shown = false;
         selected = 0;
         confirming = -1;
         SystemInfo.powerError = "";
     }
     function open() {
         reset();
-        visible = true;
+        shown = true;
     }
     function choose(index) {
         if (confirming < 0) {
@@ -53,6 +57,7 @@ Rectangle {
     MouseArea { anchors.fill: parent; onClicked: root.reset() }
     Card {
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: Math.round((1 - root.opacity) * 18)
         width: Math.min(parent.width - 24, 348)
         height: column.height + 32
         accent: Theme.crimson

@@ -12,11 +12,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = ("config", "reduced", "preview", "preview-reduced")
 BASE_PACKAGES = ("niri", "quickshell", "qt6-svg", "qt6-wayland", "foot",
-                 "python", "python-gobject", "dbus", "xdg-desktop-portal-gtk")
+                 "python", "python-gobject", "gdk-pixbuf2", "libxcursor", "dbus", "xdg-desktop-portal-gtk")
 OPTIONAL = ("pipewire", "wireplumber", "networkmanager", "upower", "brightnessctl",
             "noto-fonts", "noto-fonts-cjk", "ttf-jetbrains-mono", "xwayland-satellite")
 DEFAULTS = {
-    "version": 1, "language": "ru", "wallpaper": "higan", "animations": True,
+    "version": 1, "language": "ru", "wallpaper": "grid", "animations": True,
     "favorites": None,
 }
 
@@ -108,7 +108,9 @@ def graphics_report(drm=Path("/sys/class/drm"), devices=Path("/dev/dri")):
 def dependencies(root=ROOT):
     tools = {"NIRI": executable("niri"), "QS": executable("qs", "quickshell"),
              "FOOT": executable("foot"), "DBUS": executable("dbus-run-session")}
-    checked(["/usr/bin/python3", "-IB", "-c", "from gi.repository import Gio, GLib"])
+    checked(["/usr/bin/python3", "-IB", "-c", "import ctypes, gi; "
+             "gi.require_version('GdkPixbuf', '2.0'); from gi.repository import Gio, GLib, GdkPixbuf; "
+             "ctypes.CDLL('libXcursor.so.1')"])
     versions = {}
     for name, product, minimum in (("NIRI", "niri", (26, 4)), ("QS", "quickshell", (0, 3, 2)),
                                    ("FOOT", "foot", (1, 23))):

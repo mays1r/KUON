@@ -1,12 +1,24 @@
 # Artwork and licenses
 
+## Photographs in 0.1.2
+
+These three photographs were released under [Creative Commons Zero 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The linked Wikimedia Commons file records document the CC0 dedication for each photograph and the original photographer. All three predate the June 2017 change to the Unsplash licence.
+
+| Wallpaper | Photograph and credit | Source used in KUON |
+| --- | --- | --- |
+| [Mist](../kuon/shell/assets/mist.jpg) | [Heavy fog above a forest](https://commons.wikimedia.org/?curid=61362767), [Thomas Griesbeck](https://unsplash.com/photos/BS-Uxe8wU5Y), 2016 | Original Commons JPEG, 3936 × 2624 · CC0 |
+| [Nightfall](../kuon/shell/assets/city.jpg) | [Toronto night cityscape](https://commons.wikimedia.org/?curid=61726199), [Gleb Kozenko](https://unsplash.com/photos/iAgVs9eoGZg), 2017 | Commons 3840 × 2560 JPEG · CC0 |
+| [Ridgeline](../kuon/shell/assets/ridge.jpg) | [Ominous clouds over mountains](https://commons.wikimedia.org/?curid=62218542), [Nathan Anderson](https://unsplash.com/photos/FiP5S6EDr50), 2017 | Commons 3840 × 2563 JPEG · CC0 |
+
+[Wallpaper.qml](../kuon/shell/components/Wallpaper.qml) fits each photo to the display without stretching it and shades the edges at runtime. User imports keep their own colours. Local files are kept in the profile and never uploaded.
+
 ## Project files
 
 | Asset | Origin |
 | --- | --- |
 | [KUON mark](../kuon/shell/assets/mark.svg) | Original vector drawing for KUON. |
 | [Background gradients](../kuon/shell/assets/paper.svg) and [grid](../kuon/shell/components/GridLines.qml) | Static SVG and QML geometry written for this project. |
-| [Higan portrait](../kuon/shell/assets/higan.png) | Original illustration generated for this project with OpenAI image generation. KUON positions the transparent image over its own background. |
+| [Higan portrait](../kuon/shell/assets/higan.png) | Legacy illustration from 0.1.0, originally generated with OpenAI image generation. Kept for compatibility with profiles that selected Higan. Fresh profiles use Mist. |
 | [Interface icons](../kuon/shell/components/Icon.qml) | Original paths on a 24-unit grid. |
 | [Screenshots](screenshots/) | Captures of the running software. Program names, icons and trademarks belong to their respective owners. |
 

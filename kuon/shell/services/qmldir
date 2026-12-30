@@ -1,3 +1,4 @@
+singleton Personal 1.0 Personal.qml
 singleton Prefs 1.0 Prefs.qml
 singleton Niri 1.0 Niri.qml
 singleton Ui 1.0 Ui.qml
