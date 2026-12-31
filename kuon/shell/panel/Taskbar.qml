@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "../components"
 import "../theme"
@@ -12,7 +13,6 @@ import "../services"
 PanelWindow { // qmllint disable uncreatable-type
     id: root
     required property string outputName
-    readonly property bool symbols: Prefs.desktop.workspaceStyle === "icons"
     readonly property var spaces: Niri.panelSpaces(outputName, Prefs.desktop.occupiedOnly)
     readonly property var current: spaces.find(s => s.is_active)
     readonly property var tasks: Niri.onWorkspace(current?.id)
@@ -63,12 +63,23 @@ PanelWindow { // qmllint disable uncreatable-type
         x: start.x + start.width + 6; width: 1; height: 20
         color: Theme.line; anchors.verticalCenter: parent.verticalCenter
     }
+    // Two cached tints of one SVG, shared by every button on this output.
+    FileView {
+        id: eclipse
+        path: Prefs.base + "/shell/assets/eclipse.svg"
+        blockLoading: true
+        function tinted(ink: color): string {
+            return "data:image/svg+xml," + encodeURIComponent(text().replace("currentColor", ink.toString()));
+        }
+        readonly property string activeIcon: tinted(Theme.rose)
+        readonly property string idleIcon: tinted(Theme.muted)
+    }
     ListView {
         id: workspaces
         property Item mark: null
         x: start.x + start.width + 17
         anchors.verticalCenter: parent.verticalCenter
-        readonly property int pitch: root.symbols ? (root.compact ? 30 : 34) : (root.compact ? 34 : 40)
+        readonly property int pitch: root.compact ? 30 : 34
         width: Math.max(0, Math.min(root.spaces.length, Math.floor(root.width * 0.34 / pitch)) * pitch - spacing)
         height: 30; spacing: 4
         orientation: ListView.Horizontal
@@ -92,25 +103,19 @@ PanelWindow { // qmllint disable uncreatable-type
                 Ui.close();
                 Niri.action("FocusWorkspace", {reference: {Id: modelData.id}});
             }
-            Icon {
-                visible: root.symbols
+            Image {
                 anchors { centerIn: parent; verticalCenterOffset: -1 }
-                name: "archive" + Math.min(10, ws.modelData.idx)
-                size: root.compact ? 17 : 19
-                ink: ws.selected ? Theme.ivory : ws.modelData.is_urgent || ws.hovered ? Theme.rose : Theme.muted
-            }
-            Meta {
-                visible: !root.symbols
-                anchors.centerIn: parent
-                color: ws.selected || ws.modelData.is_urgent ? Theme.rose : Theme.muted
-                text: String(ws.modelData.idx).padStart(2, "0")
-                font.weight: ws.selected ? Font.Bold : Font.Normal
+                width: root.compact ? 18 : 20
+                height: width
+                // Extra samples keep the corona sharp at fractional output scales.
+                sourceSize: Qt.size(2 * width, 2 * height)
+                source: ws.selected ? eclipse.activeIcon : eclipse.idleIcon
             }
             Rectangle {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                 height: 2; width: ws.selected ? 18 : 5
                 Behavior on width { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
-                color: ws.selected ? Theme.rose : Theme.dim
+                color: ws.selected || ws.modelData.is_urgent ? Theme.rose : Theme.dim
                 visible: ws.selected || Niri.onWorkspace(ws.modelData.id).length > 0
             }
         }
@@ -119,7 +124,7 @@ PanelWindow { // qmllint disable uncreatable-type
     PopupWindow {
         id: hint
         readonly property var placement: anchor
-        readonly property var mark: root.symbols && !Ui.view ? workspaces.mark : null
+        readonly property var mark: Ui.view ? null : workspaces.mark
         property bool shown: false
         visible: shown && !!mark
         grabFocus: false

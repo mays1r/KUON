@@ -106,7 +106,8 @@ def validate(data, files):
     if "interface.json" in data:
         desktop.check_interface(data["interface.json"])
     if "workspaces.json" in data:
-        require(data["workspaces.json"] in [{"style": v} for v in desktop.WORKSPACE_STYLES])
+        # Preserve the retired 0.2.2 choice for rollback, without applying it.
+        require(data["workspaces.json"] in ({"style": "icons"}, {"style": "numbers"}))
     if "win.json" in data:
         require(data["win.json"] in [{"mode": v} for v in desktop.WIN_MODES])
     if "outputs.json" in data:

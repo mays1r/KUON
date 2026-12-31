@@ -13,17 +13,7 @@ Item {
     // An original 24-unit set. No dependency on a patched system font.
     function pathFor(key) {
         switch (key) {
-        // Original marks for the nine indexed Niri workspaces.
-        case "archive1": return "M4 5H15L20 10V20H4Z M15 5V10H20 M8 10H11 M8 15H16";
-        case "archive2": return "M3 9L12 4 21 9 12 14Z M3 13L12 18 21 13 M3 17L12 22 21 17";
-        case "archive3": return "M6 3H18V21L12 17 6 21Z M9 7H15 M9 11H12";
-        case "archive4": return "M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9Z";
-        case "archive5": return "M3 6H10L12 8H21V20H3Z M4 11H20 M14 16H17";
-        case "archive6": return "M3 4H15V16H3Z M9 8H21V20H9Z";
-        case "archive7": return "M2 12L8 6H16L22 12 16 18H8Z M12 8L15 12 12 16 9 12Z";
-        case "archive8": return "M5 3H19V7L14 12 19 17V21H5V17L10 12 5 7Z M8 7H16 M8 18H16";
-        case "archive9": return "M12 2L21 12 12 22 3 12Z M12 7V17 M8 12H16";
-        case "archive10": return "M4 3H16L20 7V21H4Z M8 13H16 M12 9V17";
+        case "archive": return "M3 9L12 4 21 9 12 14Z M3 13L12 18 21 13 M3 17L12 22 21 17";
         case "home": return "M3 10L12 3 21 10V21H15V14H9V21H3Z";
         case "panel": return "M3 4H21V20H3Z M3 14H21 M6 17H9 M17 17H18";
         case "motion": return "M3 6H11 M3 12H7 M3 18H11 M11 9L16 12 11 15Z M15 5L22 12 15 19";

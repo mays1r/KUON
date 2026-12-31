@@ -51,14 +51,16 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(options["start"], "compact")
                 self.assertFalse(options["listStart"])
                 self.assertTrue(options["occupiedOnly"])
-                self.assertEqual(options["workspaceStyle"], "icons")
+                self.assertNotIn("workspaceStyle", options)
+                self.assertFalse(profile.with_name("workspaces.json").exists())
                 self.assertEqual(self.login(mode)["KUON_OFFER_WIN"], "0")
                 personal.save(profile, "winMode", "off")
-                personal.save(profile, "workspaceStyle", "numbers")
+                personal.atomic(profile.with_name("workspaces.json"), {"style": "numbers"})
                 personal.save(profile, "occupiedOnly", False)
                 again = json.loads(self.login(mode)["KUON_DESKTOP"])
                 self.assertEqual(again["winMode"], "off")
-                self.assertEqual(again["workspaceStyle"], "numbers")
+                self.assertNotIn("workspaceStyle", again)
+                self.assertEqual(json.loads(profile.with_name("workspaces.json").read_text()), {"style": "numbers"})
                 self.assertFalse(again["occupiedOnly"])
 
     def test_existing_profile_keeps_exact_fields_and_consent(self):
@@ -69,7 +71,8 @@ class Profiles(unittest.TestCase):
         env = self.login("base")
         self.assertEqual(env["KUON_OFFER_WIN"], "0")
         prefs = json.loads(env["KUON_DESKTOP"])
-        self.assertEqual((prefs["workspaceStyle"], prefs["occupiedOnly"]), ("numbers", False))
+        self.assertNotIn("workspaceStyle", prefs)
+        self.assertFalse(prefs["occupiedOnly"])
         self.assertEqual((prefs["start"], prefs["browserKey"], prefs["winMode"]), ("expanded", "S", "gestures"))
         self.assertEqual(before, self.files())
         self.profile.unlink()  # a partial profile still isn't a new one
@@ -84,6 +87,7 @@ class Profiles(unittest.TestCase):
         personal.atomic(self.folder / "outputs.json", dict(version=1, outputs={
             "9" * 64: dict(mode=[1366, 768, 60000], rotation="Normal", scale=1.0)}))
         personal.save(self.profile, "winMode", "gestures")
+        personal.atomic(self.folder / "workspaces.json", {"style": "icons"})
         original = runtime.ROOT / "shell/assets/city.jpg"
         name = personal.save(self.profile, "import", str(original))["state"]["imported"]
         expected = self.files()
@@ -105,7 +109,7 @@ class Profiles(unittest.TestCase):
         os.environ["KUON_PROFILE"] = str(self.profile)
         session.initialize(self.profile)
         personal.save(self.profile, "winMode", "off")
-        personal.save(self.profile, "workspaceStyle", "numbers")
+        personal.atomic(self.folder / "workspaces.json", {"style": "numbers"})
         (self.folder / "private.key").write_text("keep")
         old = self.files()
         info = backups.run(["inspect", portable])["review"]
@@ -118,6 +122,7 @@ class Profiles(unittest.TestCase):
         review = backups.run(["inspect", imported])["review"]
         result = backups.run(["restore", imported, "--confirm", review["token"]])
         self.assertIn("-before-", result["saved"])
+        self.assertNotIn("workspaceStyle", result["desktop"])
         self.assertEqual(result["desktop"]["browserKey"], "S")
         self.assertEqual(result["desktop"]["winMode"], "off")
         self.assertEqual(result["settings"]["language"], "en")
@@ -193,14 +198,14 @@ class Profiles(unittest.TestCase):
         personal.atomic(self.folder / "desktop.json", dict(desktop.DEFAULTS, gaps=19))
         path = backups.run(["create"])["saved"]
         personal.atomic(self.profile, runtime.DEFAULTS)
-        personal.save(self.profile, "workspaceStyle", "numbers")
+        personal.save(self.profile, "showDate", True)
         (self.folder / "desktop.json").unlink()
         before = self.files()
         args = ["restore", path, "--confirm", backups.run(["inspect", path])["review"]["token"]]
         replace = os.replace
 
         def fail(source, dest):
-            if dest.name == "workspaces.json":
+            if dest.name == "interface.json":
                 raise OSError(errno.ENOSPC, "full")
             replace(source, dest)
 

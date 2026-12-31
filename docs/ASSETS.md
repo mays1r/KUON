@@ -19,6 +19,7 @@ These three photographs were released under [Creative Commons Zero 1.0](https://
 | [KUON mark](../kuon/shell/assets/mark.svg) | Original vector drawing for KUON. |
 | [Background gradients](../kuon/shell/assets/paper.svg) and [grid](../kuon/shell/components/GridLines.qml) | Static SVG and QML geometry written for this project. |
 | [Higan portrait](../kuon/shell/assets/higan.png) | Legacy illustration from 0.1.0, originally generated with OpenAI image generation. Kept for compatibility with profiles that selected Higan. Fresh profiles use Mist. |
+| [Workspace eclipse](../kuon/shell/assets/eclipse.svg) | Original 24-unit SVG with an offset disc and a single flare. The taskbar shares its active and muted colours across all workspaces. |
 | [Interface icons](../kuon/shell/components/Icon.qml) | Original paths on a 24-unit grid. |
 | [Screenshots](screenshots/) | Captures of the running software. Program names, icons and trademarks belong to their respective owners. |
 

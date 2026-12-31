@@ -92,7 +92,7 @@ Item {
             required property string fileName
             required property bool fileIsDir
             width: list.width; height: 36
-            icon: fileIsDir ? "folder" : "archive2"
+            icon: fileIsDir ? "folder" : "archive"
             label: fileName
             hint: fileIsDir ? "›" : "ZIP"
             selected: list.currentIndex === index

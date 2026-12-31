@@ -77,31 +77,13 @@ def win_mode(profile):
     return "off"
 
 
-# 0.2.1 requires an exact set of keys in interface.json. Profiles without a
-# display preference retain the original numbers, including after rollback.
-WORKSPACE_STYLES = ("icons", "numbers")
-
-
-def workspace_style(profile):
-    path = profile.with_name("workspaces.json")
-    try:
-        safe_directory(profile.parent)
-        if not path.is_symlink() and path.is_file() and path.stat().st_size <= 128:
-            data = json.loads(path.read_bytes())
-            if isinstance(data, dict) and data.keys() == {"style"} and data["style"] in WORKSPACE_STYLES:
-                return data["style"]
-    except (OSError, ValueError):
-        pass
-    return "numbers"
-
-
 def presentation(profile, options):
     # A damaged optional file must not block login or other preferences.
     try:
         extra = interface(profile)
     except (OSError, ValueError, RecursionError):
         extra = INTERFACE
-    return options | extra | {"winMode": win_mode(profile), "workspaceStyle": workspace_style(profile)}
+    return options | extra | {"winMode": win_mode(profile)}
 
 
 class Conflict(ValueError):

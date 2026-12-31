@@ -35,7 +35,6 @@ IpcHandler {
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,
             light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls,
             visibleSpaces: Niri.panelSpaces(Niri.focusedOutput, Prefs.desktop.occupiedOnly).map(s => s.idx),
-            workspaceStyle: Prefs.desktop.workspaceStyle,
             winMode: Prefs.desktop.winMode, winStatus: WinKey.status, winHelp: Ui.winHelp
         });
     }

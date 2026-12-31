@@ -45,7 +45,7 @@ def check_windows(d):
     assert d.status()["windows"] == 2
     d.key("Alt_L+Left")
     until(lambda: d.ipc("FocusedWindow")["id"] == first["id"], what="keyboard focus")
-    assert d.status()["visibleSpaces"] == [1] and d.status()["workspaceStyle"] == "icons"
+    assert d.status()["visibleSpaces"] == [1] and "workspaceStyle" not in d.status()
     d.click(422, 746)
     until(lambda: d.ipc("FocusedWindow")["id"] != first["id"], what="panel focus")
     # Both points are inside the transparent part of the persistent surface.

@@ -32,7 +32,7 @@ Item {
         id: backups
         anchors { top: heading.bottom; topMargin: 10 }
         width: parent.width; height: 44; idle: Theme.raised
-        icon: "archive2"; label: Prefs.tr("Резервные копии", "Backups")
+        icon: "archive"; label: Prefs.tr("Резервные копии", "Backups")
         hint: "ZIP  →"
         onClicked: Ui.settings("backups", Ui.output)
     }

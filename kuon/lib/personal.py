@@ -135,12 +135,8 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
-    if key in ("winMode", "workspaceStyle") or key in desktop.INTERFACE:
-        if key == "workspaceStyle":
-            if value not in desktop.WORKSPACE_STYLES:
-                raise ValueError("Invalid workspace style")
-            atomic(profile.with_name("workspaces.json"), {"style": value})
-        elif key == "winMode":
+    if key == "winMode" or key in desktop.INTERFACE:
+        if key == "winMode":
             if value not in desktop.WIN_MODES or (value == "gestures" and os.getenv("KUON_PREVIEW") != "0"):
                 raise ValueError("Invalid Win gesture preference")
             atomic(profile.with_name("win.json"), {"mode": value})

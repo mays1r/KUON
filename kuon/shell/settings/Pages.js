@@ -48,9 +48,9 @@ function catalog(ru) {
     tab("style","StylePage","Внешний вид","Appearance","палитра цвет акцент размер интерфейс theme accent color size scale",
         "Акцент меняет цвет элементов KUON и рамки фокуса Niri. Размер меню не влияет на масштаб приложений.",
         "The accent sets the colour of KUON controls and the Niri focus ring. Menu size leaves application scaling unchanged.");
-    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия значки числа рабочие столы пустые panel clock time date labels icons numbers desktops workspaces empty",
-        "Если полный список выключен, видны только текущий стол и столы с окнами. Переходы 1–9 работают в обоих режимах.",
-        "With the full list off, the panel shows only your active workspace and those with windows. Shortcuts 1–9 work in both modes.");
+    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия значки затмение рабочие столы пустые panel clock time date labels icons eclipse desktops workspaces empty",
+        "Наведите указатель на символ затмения, чтобы увидеть номер стола. Если «Все столы» выключены, видны только текущий стол и столы с окнами.",
+        "Hover over an eclipse to see the workspace number. With Show all workspaces off, only the active workspace and those with windows appear.");
     tab("start","StartMode","Пуск","Start","меню компактный расширенный compact expanded launcher menu",
         "Начните печатать в Пуске, чтобы открыть поиск. Избранное доступно в списке приложений и в расширенном меню.",
         "Type in Quick Start to search. Your pins are available in the app list and the expanded menu.");

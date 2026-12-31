@@ -105,7 +105,6 @@ def initialize(path):
     if fresh:
         personal.atomic(path.with_name("personal.json"), dict(personal.EMPTY, wallpaper="mist"))
         personal.atomic(path.with_name("interface.json"), dict(desktop.INTERFACE, occupiedOnly=True))
-        personal.atomic(path.with_name("workspaces.json"), {"style": "icons"})
     return profile, fresh
 
 

@@ -1,16 +1,16 @@
-# Setting up KUON 0.2.2
+# Setting up KUON 0.2.3
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Upgrading from 0.2.1
+## Upgrading from 0.2.2
 
 Open **Win+I → Updates → Check → Update** in KUON. Sign out and back in to load the new shell. Your current shortcuts, applications, wallpaper, input preferences and shared SDDM entry stay in place.
 
 To update manually, sign out of KUON and run these commands as your regular user in another desktop.
 
 ```sh
-git clone --depth 1 --branch v0.2.2 https://github.com/mays1r/KUON.git KUON-0.2.2
-cd KUON-0.2.2
+git clone --depth 1 --branch v0.2.3 https://github.com/mays1r/KUON.git KUON-0.2.3
+cd KUON-0.2.3
 ./install --check && ./install
 ```
 
@@ -70,9 +70,9 @@ Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes pri
 - **Accessibility** shares size and motion settings with the other pages.
 - **Updates** includes version information, hardware details, the updater and local profile backups.
 
-A new profile defaults to compact Start, the standard shortcuts and [active and occupied workspace icons](screenshots/workspaces.png). For this layout on an existing profile, select **Personalization → Taskbar → Icons** and turn off **Show all**. The [two controls](screenshots/workspace-options.png) work independently. Hover for numbers, click to switch or press Win+1…9.
+New profiles use compact Start and show [an eclipse](screenshots/workspaces.png) for the active workspace and each workspace with windows. The active symbol uses your accent colour. Hover for the workspace number, click to switch or press Win+1…9. The [Show all workspaces](screenshots/workspace-options.png) preference under **Personalization → Taskbar** keeps its saved value.
 
-KUON keeps preferences in `~/.config/kuon/` through upgrades, rollback and reinstallation. The formats of `settings.json`, `personal.json`, `desktop.json`, `interface.json`, `outputs.json` and `win.json` stay compatible with 0.2.1. The optional `workspaces.json` holds the new icon choice. Older profiles without it keep their numbered workspaces and original visibility settings.
+KUON keeps preferences in `~/.config/kuon/` through upgrades, rollback and reinstallation. The formats of `settings.json`, `personal.json`, `desktop.json`, `interface.json`, `outputs.json` and `win.json` stay compatible with 0.2.2. The panel ignores the former icon or number choice. KUON keeps an existing `workspaces.json` in the profile and local backups for rollback.
 
 ## Profile backups
 
@@ -95,7 +95,7 @@ The updater resolves a stable `vX.Y.Z` tag to a full commit ID and requires a su
 
 Installation stops on a changed release, unsafe paths, modified managed files, insufficient space or missing dependencies. Check the reported cause before retrying. A failed file replacement restores the previous files. On success the current session keeps its own copy in the runtime directory. Sign out and back in when ready.
 
-**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.1 checkout](https://github.com/mays1r/KUON/tree/v0.2.1). Keep the shared session registration.
+**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.2 checkout](https://github.com/mays1r/KUON/tree/v0.2.2). Keep the shared session registration.
 
 ## Removal
 

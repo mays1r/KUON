@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 · 2026-12-31 · Unified Symbol
+
+- All workspaces now use one eclipse SVG. The active symbol follows the chosen accent. Hover for the number or switch with a click or Win+1…9.
+- Removed the icons/numbers selector. The panel keeps your visibility preference and follows Niri workspace and window events. Existing profiles and backups retain the old choice for rollback to 0.2.2.
+
 ## 0.2.2 · 2026-12-31 · Personal Profile
 
 - New profiles open compact Start and show BLACK ARCHIVE icons for the active workspace and workspaces with windows. The taskbar follows Niri events on each output. Hover to see the number. Icons, numbers and showing all workspaces are configurable.

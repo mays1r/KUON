@@ -70,7 +70,7 @@ Column {
             width: parent.width; spacing: 8
             Action {
                 width: Math.floor((parent.width - 8) / 2); height: 42
-                icon: "archive2"; label: Prefs.tr("Создать копию", "Create backup")
+                icon: "archive"; label: Prefs.tr("Создать копию", "Create backup")
                 idle: Theme.shadow; ink: Theme.ivory
                 enabled: !Profiles.busy
                 onClicked: Profiles.request("create")
@@ -127,7 +127,7 @@ Column {
                 spacing: 10
                 anchors.centerIn: parent
                 visible: !list.count
-                Icon { name: "archive2"; size: 29; ink: Theme.rose; anchors.horizontalCenter: parent.horizontalCenter }
+                Icon { name: "archive"; size: 29; ink: Theme.rose; anchors.horizontalCenter: parent.horizontalCenter }
                 Label { text: Prefs.tr("Локальных копий пока нет", "No local backups yet"); color: Theme.muted; font.pixelSize: 13 }
             }
         }
@@ -191,7 +191,7 @@ Column {
             width: parent.width; height: 40; idle: Theme.raised
             visible: page.review && !page.review.local
             label: Prefs.tr("Только добавить копию", "Import without restoring")
-            icon: "archive2"
+            icon: "archive"
             onClicked: Profiles.confirm("import")
         }
         Row {
