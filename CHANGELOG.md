@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 · 2026-12-31 · Extensions
+
+- Added **Settings → Plugins** with two optional panel buttons. Both are off by default. Choose a side, order, update interval and units without restarting KUON.
+- System Monitor shows CPU load and memory usage. Network Monitor shows download and upload rates with a shortcut to Network settings. Click either button for details.
+- [Plugin API 1](docs/PLUGINS.md) loads trusted built-ins on demand. Monitors share a session sampler. Disabling the last consumer releases its data source.
+- Local backups and portable ZIPs now include plugin preferences. Existing 0.2.3 profiles need no migration.
+
 ## 0.2.3 · 2026-12-31 · Unified Symbol
 
 - All workspaces now use one eclipse SVG. The active symbol follows the chosen accent. Hover for the number or switch with a click or Win+1…9.

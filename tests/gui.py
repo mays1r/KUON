@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -B
 """Integration suite. Requires Xvfb, xdotool, grim and the real runtime."""
 
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -171,18 +172,72 @@ def settings_page(d, term, slug):
     time.sleep(.10)
 
 
+def pointer_click(d, x, y):
+    # Follow a short pointer path. Smithay releases a dismissed xdg_popup
+    # grab on the next motion event (a single XTest warp can be swallowed).
+    d.move(x - 5, y)
+    time.sleep(.04)
+    d.move(x, y)
+    time.sleep(.08)
+    d.click(x, y)
+
+
+def check_plugins(d):
+    def status():
+        return d.status()["plugins"]
+
+    def items():
+        return json.loads(d.profile.with_name("plugins.json").read_bytes())["items"]
+
+    click = partial(pointer_click, d)
+    pid = d.pid()
+    assert not status()["loaded"] and not status()["sampling"]
+    key_view(d, "Alt_L+i", "settings")
+    settings_page(d, "plugins", "plugins")
+    click(927, 266)
+    until(lambda: status()["memoryReady"], what="real MemAvailable")
+    assert not status()["networkReads"]
+    click(610, 384)
+    until(lambda: items()[0]["options"]["interval"] == 1, what="system cadence")
+    click(919, 459)
+    until(lambda: status()["networkReads"] and status()["cpuReady"], what="both feeds")
+    click(865, 578)
+    until(lambda: items()[1]["options"]["units"] == "bits", what="bit rate option")
+    click(795, 461)
+    until(lambda: status()["right"] == ["network", "system"], what="panel order")
+    click(418, 383)
+    until(lambda: status()["left"] == ["network"], what="move left")
+    assert status()["cpuReady"] and status()["right"] == ["system"]
+    assert not status()["errors"] and d.pid() == pid
+    key_view(d, "Escape", "")
+    click(960, 746)
+    until(lambda: d.status()["view"] == "plugin:system", what="CPU popup")
+    click(1145, 746)
+    until(lambda: d.status()["view"] == "network", what="switch to standard network menu")
+    click(254, 746)
+    until(lambda: d.status()["view"] == "plugin:network", what="network popup")
+    click(155, 690)
+    d.expect("settings")
+    assert d.status()["page"] == "network"
+    settings_page(d, "plugins", "plugins")
+    click(921, 266)
+    until(lambda: status()["loaded"] == ["system"], what="network unload")
+    assert not status()["networkReads"] and status()["sampling"]
+    click(921, 459)
+    until(lambda: not status()["sampling"], what="last client unload")
+    assert not status()["loaded"] and not status()["systemReads"]
+    assert not any(item["enabled"] for item in items())
+    key_view(d, "Escape", "")
+    assert d.pid() == pid and not d.status()["preferenceError"]
+    d.checked_log()
+    print("PASS  Optional plugins, feeds, settings, order, position, both popups, deep link and unload")
+
+
 def check_controls(d):
     def sizes():
         return sorted((w["id"], w["layout"]["window_size"]) for w in d.ipc("Windows"))
 
-    def click(x, y):
-        # Follow a short pointer path. Smithay releases a dismissed xdg_popup
-        # grab on the next motion event (a single XTest warp can be swallowed).
-        d.move(x - 5, y)
-        time.sleep(.04)
-        d.move(x, y)
-        time.sleep(.08)
-        d.click(x, y)
+    click = partial(pointer_click, d)
 
     def view(name):
         until(lambda: d.status()["view"] == name, what="panel " + name)
@@ -593,6 +648,7 @@ def main():
     with Nested() as desktop:
         check_display(desktop)
         check_text_input(desktop)
+        check_plugins(desktop)
         check_windows(desktop)
         check_controls(desktop)
         check_nimb(desktop)

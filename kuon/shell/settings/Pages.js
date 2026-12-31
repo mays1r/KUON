@@ -81,6 +81,10 @@ function catalog(ru) {
     tab("access","Accessibility","Интерфейс","Interface","размер текста шрифт элементы масштаб анимации движение фокус reduced motion font text size controls focus scale",
         "Розовая рамка указывает клавиатурный фокус. Выбранное значение выделяется фоном и отметкой.",
         "The rose outline follows keyboard focus. Selection uses a filled background and a mark.");
+    group("plugins","Плагины","Plugins");
+    tab("plugins","Plugins","Встроенные","Built-in","плагины расширения системный сетевой монитор сеть скорость трафик память озу процессор extensions plugins system monitor network monitor cpu ram traffic upload download",
+        "Слева — после рабочих столов, справа — перед индикаторами. Стрелки задают порядок внутри каждой части панели. Выключенный плагин выгружается.",
+        "Left places a monitor after workspaces, right before the status icons. Arrows set the order within each side. Switching a plugin off unloads it.");
     group("update","Обновления","Updates");
     tab("updates","Updates","Обновления","Updates","github версия обновить проверить откат журнал релиз changelog upgrade rollback release",
         "KUON проверяет тег, коммит, результат сборки и состав файлов. Для перехода на установленную версию войдите заново.",

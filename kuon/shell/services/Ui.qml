@@ -10,7 +10,9 @@ Singleton {
     property bool winHelp: false
     property string output: ""
     property string route: "home"
-    readonly property bool popup: ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
+    property real pluginCenter: 0
+    readonly property string plugin: view.startsWith("plugin:") ? view.slice(7) : ""
+    readonly property bool popup: !!plugin || ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
 
     function settings(page, screenName) {
         route = page;

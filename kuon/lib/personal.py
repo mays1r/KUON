@@ -13,6 +13,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop
 import devices
+import plugins
 import runtime
 from transaction import safe_directory
 
@@ -135,8 +136,10 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
-    if key == "winMode" or key in desktop.INTERFACE:
-        if key == "winMode":
+    if key in ("plugin", "winMode") or key in desktop.INTERFACE:
+        if key == "plugin":
+            atomic(profile.with_name("plugins.json"), plugins.change(profile, value))
+        elif key == "winMode":
             if value not in desktop.WIN_MODES or (value == "gestures" and os.getenv("KUON_PREVIEW") != "0"):
                 raise ValueError("Invalid Win gesture preference")
             atomic(profile.with_name("win.json"), {"mode": value})

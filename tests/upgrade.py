@@ -42,12 +42,13 @@ def verify(home, old):
     installed_old = snapshot(base)
     desired = inventory.verified_source()
     plan = transaction.plan(home, desired, desired["files"])
-    assert plan.old["release"] == "0.2.2" and plan.new["release"] == "0.2.3"
+    assert plan.old["release"] == "0.2.3" and plan.new["release"] == "0.3.0"
     changed = {name for name, h in desired["files"].items() if plan.old["files"].get(name) != h}
     assert set(plan.writes) == changed and not plan.deletes
-    assert "shell/assets/eclipse.svg" in changed
+    assert {"lib/plugins.py", "shell/services/Extensions.qml", "shell/plugins/Plugin.qml"} <= changed
+    assert "shell/assets/eclipse.svg" not in changed
     assert not changed.intersection({"shell/assets/higan.png", "shell/assets/mark.svg"})
-    assert not any(name.startswith(("niri/", "shell/nimb/")) for name in changed)
+    assert not any(name.startswith(("niri/", "shell/nimb/", "shell/start/")) for name in changed)
     run(REPO, home, "install", "--check")
     assert snapshot(home, True) == before
 
@@ -68,9 +69,9 @@ def verify(home, old):
             raise AssertionError("Failed to exercise rollback")
     assert snapshot(home, True) == before
     run(REPO, home, "install")
-    assert (base / "VERSION").read_text().strip() == "0.2.3"
+    assert (base / "VERSION").read_text().strip() == "0.3.0"
     assert not transaction.plan(home, desired, desired["files"]).changed
-    saved, = (base.parent / ".kuon-backups").glob("0.2.2-*")
+    saved, = (base.parent / ".kuon-backups").glob("0.2.3-*")
     backups = {f.relative_to(saved).as_posix() for f in saved.rglob("*") if f.is_file()}
     assert backups == (changed & plan.old["files"].keys()) | {inventory.MARKER}
     for name in backups:
@@ -88,12 +89,12 @@ def verify(home, old):
     assert json.loads(profile.with_name("win.json").read_text()) == {"mode": "gestures"}
     assert snapshot(profile.parent, True) == config
     assert snapshot(external.parent, True) == initial
-    print(f"PASS  v0.2.2 → 0.2.3, {len(changed)} writes, rollback on failure, backups, repeat, "
-          "remove and restore v0.2.2, profile and local Niri untouched")
+    print(f"PASS  v0.2.3 → 0.3.0, {len(changed)} writes, rollback on failure, backups, repeat, "
+          "remove and restore v0.2.3, profile and local Niri untouched")
 
 
 def verify_updater(home, old, work):
-    """Run 0.2.3's actual update engine on a real 0.2.2 installation.
+    """Run 0.3.0's actual update engine on a real 0.2.3 installation.
 
     Only the network is substituted. The candidate has no public tag yet.
     """
@@ -156,9 +157,9 @@ def verify_updater(home, old, work):
             assert updates.result(args)["error"] == "space"
         assert snapshot(home, True) == original, "late failure lost data"
         result = updates.result(args)
-        assert result["ok"] and result["installed"] == "0.2.3", result
-        assert result["previous"] == "0.2.2" and result["backup"]
-        assert inventory.build(frozen)["release"] == "0.2.2"
+        assert result["ok"] and result["installed"] == "0.3.0", result
+        assert result["previous"] == "0.2.3" and result["backup"]
+        assert inventory.build(frozen)["release"] == "0.2.3"
         assert snapshot(frozen, True) == active and snapshot(profile.parent, True) == config
         assert not transaction.plan(home, desired, desired["files"]).changed
         assert updates.result(["status"]) == result
@@ -172,14 +173,14 @@ def verify_updater(home, old, work):
         assert not transaction.plan(home, desired, desired["files"]).changed
         backup.write_bytes(previous)
         restored = updates.result(undo)
-        assert restored["ok"] and restored["installed"] == "0.2.2", restored
+        assert restored["ok"] and restored["installed"] == "0.2.3", restored
         network.assert_not_called()
     assert snapshot(base) == before and snapshot(frozen, True) == active
     assert snapshot(profile.parent, True) == config
     assert (home / ".config-angelos/keep").read_text() == "untouched\n"
     assert not list(base.parent.glob(".kuon-stage-*"))
     assert not list(base.parent.glob(".kuon-update-*"))
-    print("PASS  Updater 0.2.2 → candidate → 0.2.2, pinned archive, network, dependency, late disk "
+    print("PASS  Updater 0.2.3 → candidate → 0.2.3, pinned archive, network, dependency, late disk "
           "failure, tampered backup refused, running snapshot and custom image unchanged")
 
 
@@ -187,7 +188,7 @@ if __name__ == "__main__":
     assert os.geteuid() != 0
     previous = Path(sys.argv[1]).resolve(strict=True)
     assert inventory.digest(previous / "installer/payload.json") == (
-        "7d710495c14acdd6400238ea99c75c521d071abfb15372ef5ee2a2dc25f14ced")
+        "746c97ef6675cbb3346f46c196d036676f0884eed9918462fac11536616cafc9")
     with tempfile.TemporaryDirectory() as tmp:
         verify(Path(tmp), previous)
     with tempfile.TemporaryDirectory() as tmp:

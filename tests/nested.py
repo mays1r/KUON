@@ -151,7 +151,7 @@ class Nested:
         logs = self.run_cmd("qs", "-p", SHELL, "log")
         problems = [s for s in logs.splitlines() if re.search(
             r"Binding loop|ReferenceError|TypeError|SyntaxError|Cannot assign|Cannot read|"
-            r"Failed to load configuration|Model size of -|QML .*Error", s)]
+            r"Failed to load configuration|Model size of -|QML .*Error|/undefined\.qml", s)]
         assert not problems, "\n".join(problems[-10:])
 
     def __exit__(self, kind, value, tb):

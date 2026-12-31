@@ -28,14 +28,39 @@ vm.runInNewContext(fs.readFileSync("kuon/shell/settings/Pages.js", "utf8"), page
 for (const ru of [true, false]) {
     const groups = pages.catalog(ru);
     const items = groups.flatMap(group => group.tabs);
-    assert.equal(groups.length, 9);
+    assert.equal(groups.length, 10);
     assert.equal(items[0].id, "home");
     assert.equal(items.length, new Set(items.map(page => page.id)).size);
     for (const page of items)
         assert(fs.existsSync("kuon/shell/settings/" + page.file + ".qml"), page.file);
-    for (const [query, route] of [["backup","backups"], ["копии","backups"], ["workspaces","panel"], ["затмение","panel"], ["eclipse","panel"], ["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
+    for (const [query, route] of [["плагины","plugins"], ["network monitor","plugins"], ["сетевой монитор","plugins"], ["plugins","plugins"], ["backup","backups"], ["копии","backups"], ["workspaces","panel"], ["затмение","panel"], ["eclipse","panel"], ["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
             ["taskbar","panel"], ["акцент","style"], ["затемнение","wallpaper"], ["мышь","pointer"],
             ["cursor","cursors"], ["gaps","layout"], ["motion","motion"], ["звук","audio"], ["пуск","start"]])
         assert.equal(pages.match(groups, query)[0].id, route, query);
 }
 console.log("Settings destinations and bilingual search passed");
+
+const samples = Object.create(null);
+vm.runInNewContext(fs.readFileSync("kuon/shell/plugins/Samples.js", "utf8"), samples);
+const idle = samples.cpu("cpu 10 0 5 30 0 0 0 0 5 0");
+assert.equal(idle.percent, null);
+assert.equal(samples.cpu("cpu 12 0 8 44 1 0 0 0 6 0\ncpu0 ...", idle).percent, 25);
+assert.equal(samples.cpu("cpu 1 0 1 4 0 0 0 0", idle).percent, null);
+assert.equal(samples.cpu("cpu 1 2 3"), null);
+assert.equal(samples.memory("MemTotal: 400 kB\nMemFree: 50 kB\nMemAvailable: 100 kB").percent, 75);
+assert.equal(samples.memory("MemTotal: 1 kB"), null);
+assert.equal(samples.route("wifi 00000000 0 0003 0 0 300 00000000\neth0 00000000 0 0003 0 0 100 00000000"), "eth0");
+const dev = (name, rx, tx) => "  " + name + ": " + rx + " 0 0 0 0 0 0 0 " + tx + " 0 0 0 0 0 0 0\n";
+const lines = dev("lo", 5000, 10000) + dev("eth0", 700, 160) + dev("wifi", 60, 80);
+const first = samples.network(dev("eth0", 100, 100), "", null, 500, 2000);
+assert.equal(first.down, null);
+assert.equal(samples.network(lines, "", first, 2000, 2000), null);
+const rates = samples.network(lines, "eth0", first, 2000, 2000);
+assert.equal(rates.down, 400);
+assert.equal(rates.up, 40);
+assert.equal(samples.network(lines, "wifi", first, 2000, 2000).down, null);
+assert.equal(samples.network(lines, "eth0", first, 18000, 2000).up, null);
+assert.equal(samples.network(dev("eth0", 5, 5), "", first, 2000, 2000).down, null);
+assert.equal(samples.network(dev("lo", 5, 5), "", first, 2000, 2000), null);
+assert.equal(samples.amount(1250000, ["", "k", "M"]), "1.3M");
+console.log("Monitor deltas, route selection, reset and unavailable states passed");

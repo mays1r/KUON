@@ -3,6 +3,7 @@
 import json
 import re
 
+import plugins
 import runtime
 from transaction import safe_directory
 
@@ -83,7 +84,7 @@ def presentation(profile, options):
         extra = interface(profile)
     except (OSError, ValueError, RecursionError):
         extra = INTERFACE
-    return options | extra | {"winMode": win_mode(profile)}
+    return options | extra | {"winMode": win_mode(profile), "plugins": plugins.presentation(profile)}
 
 
 class Conflict(ValueError):

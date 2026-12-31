@@ -156,16 +156,31 @@ PanelWindow { // qmllint disable uncreatable-type
             }
         }
     }
+    // Keep a task target and both margins even on a compact output.
+    readonly property int pluginLimit: Math.max(0, Math.floor(
+        (statusRow.x - workspaces.x - workspaces.width - 66) / Math.max(1, Extensions.activeIds.length)))
+    PluginStrip {
+        id: leftStrip
+        anchors { left: workspaces.right; leftMargin: 5; verticalCenter: parent.verticalCenter }
+        outputName: root.outputName; ids: Extensions.left
+        compact: root.compact; limit: root.pluginLimit
+    }
+    PluginStrip {
+        id: rightStrip
+        anchors { right: statusRow.left; rightMargin: 5; verticalCenter: parent.verticalCenter }
+        outputName: root.outputName; ids: Extensions.right
+        compact: root.compact; limit: root.pluginLimit
+    }
     Meta {
         id: notice
-        anchors { left: workspaces.right; leftMargin: 12; right: statusRow.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: leftStrip.right; leftMargin: 7; right: rightStrip.left; rightMargin: 7; verticalCenter: parent.verticalCenter }
         text: !Niri.ready ? Prefs.tr("Нет IPC", "No IPC") : Niri.error || Apps.error
         color: Theme.rose
     }
     ListView {
         id: taskList
         visible: !notice.text
-        anchors { left: workspaces.right; leftMargin: 12; right: statusRow.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        anchors { left: leftStrip.right; leftMargin: 7; right: rightStrip.left; rightMargin: 11; verticalCenter: parent.verticalCenter }
         height: 32; spacing: 4
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds

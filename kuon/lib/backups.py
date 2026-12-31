@@ -23,12 +23,14 @@ import desktop
 import devices
 import display
 import personal
+import plugins
 import runtime
 from transaction import safe_directory
 
 # Do not collect arbitrary files from ~/.config/kuon or follow its links.
 LIMITS = {"settings.json": 65536, "desktop.json": 65536, "personal.json": 8192,
-          "interface.json": 4096, "outputs.json": 65536, "win.json": 128, "workspaces.json": 128}
+          "interface.json": 4096, "outputs.json": 65536, "win.json": 128, "workspaces.json": 128,
+          "plugins.json": plugins.LIMIT}
 INDEX = "profile.json"
 HEADER = {"project": "KUON", "format": 1}
 MAX_TOTAL = 1024 ** 3
@@ -105,6 +107,8 @@ def validate(data, files):
         require("wallpapers/" + state["imported"] in files)
     if "interface.json" in data:
         desktop.check_interface(data["interface.json"])
+    if "plugins.json" in data:
+        plugins.entries(data["plugins.json"], archive=True)
     if "workspaces.json" in data:
         # Preserve the retired 0.2.2 choice for rollback, without applying it.
         require(data["workspaces.json"] in ({"style": "icons"}, {"style": "numbers"}))

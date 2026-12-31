@@ -1,16 +1,16 @@
-# Setting up KUON 0.2.3
+# Setting up KUON 0.3.0
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Upgrading from 0.2.2
+## Upgrading from 0.2.3
 
 Open **Win+I → Updates → Check → Update** in KUON. Sign out and back in to load the new shell. Your current shortcuts, applications, wallpaper, input preferences and shared SDDM entry stay in place.
 
 To update manually, sign out of KUON and run these commands as your regular user in another desktop.
 
 ```sh
-git clone --depth 1 --branch v0.2.3 https://github.com/mays1r/KUON.git KUON-0.2.3
-cd KUON-0.2.3
+git clone --depth 1 --branch v0.3.0 https://github.com/mays1r/KUON.git KUON-0.3.0
+cd KUON-0.3.0
 ./install --check && ./install
 ```
 
@@ -59,7 +59,7 @@ See [Сочетания клавиш](CONTROLS.md) for the full mapping.
 
 ## Preferences
 
-Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes priority. Home has wallpaper, accent and size controls plus shortcuts into the eight-category settings centre. Type a setting name in English or Russian. Use ↑ and ↓ to select a search result, Enter to open it and Ctrl+F to search again. Ctrl+Q and Ctrl+E switch tabs. Tab and Shift+Tab move focus. A focused slider uses the arrow keys. Escape dismisses the current dialog or view.
+Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes priority. Home has wallpaper, accent and size controls and shortcuts to common settings. Type a setting name in English or Russian. Use ↑ and ↓ to select a search result, Enter to open it and Ctrl+F to search again. Ctrl+Q and Ctrl+E switch tabs. Tab and Shift+Tab move focus. A focused slider uses the arrow keys. Escape dismisses the current dialog or view.
 
 - **System** lists connected displays and available modes. Confirm the result within 15 seconds or KUON will restore the previous settings. Only confirmed choices enter `outputs.json`. Select audio devices and power profiles where available.
 - **Devices** keeps separate mouse and touchpad settings, keyboard layouts and repeat controls. Preview installed Xcursor themes before applying. Some applications cache cursors until the next login.
@@ -68,11 +68,12 @@ Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes pri
 - **Windows & workspaces** configures layout, focus, motion and selected shortcuts. Niri validates generated files in KUON’s session directory. Interface and window motion can be changed independently. Nimb keeps its original timing.
 - **Applications** manages pins, KUON launch defaults and KUON-only startup. It leaves XDG associations alone.
 - **Accessibility** shares size and motion settings with the other pages.
+- **Plugins** lists the [bundled monitors](screenshots/plugins.png). Both start disabled. Change a setting to apply it immediately. The arrows order the buttons within each side. Choose **Left** for the space after workspaces or **Right** for the space before the status icons.
 - **Updates** includes version information, hardware details, the updater and local profile backups.
 
 New profiles use compact Start and show [an eclipse](screenshots/workspaces.png) for the active workspace and each workspace with windows. The active symbol uses your accent colour. Hover for the workspace number, click to switch or press Win+1…9. The [Show all workspaces](screenshots/workspace-options.png) preference under **Personalization → Taskbar** keeps its saved value.
 
-KUON keeps preferences in `~/.config/kuon/` through upgrades, rollback and reinstallation. The formats of `settings.json`, `personal.json`, `desktop.json`, `interface.json`, `outputs.json` and `win.json` stay compatible with 0.2.2. The panel ignores the former icon or number choice. KUON keeps an existing `workspaces.json` in the profile and local backups for rollback.
+KUON keeps preferences in `~/.config/kuon/` through upgrades, rollback and reinstallation. The formats of `settings.json`, `personal.json`, `desktop.json`, `interface.json`, `outputs.json` and `win.json` stay compatible with 0.2.3. The optional `plugins.json` stores [module preferences](PLUGINS.md) after the first edit. Rolling back to 0.2.3 leaves this file on disk and ignores it. The panel ignores the former icon or number choice. KUON keeps an existing `workspaces.json` in the profile and local backups for rollback.
 
 ## Profile backups
 
@@ -83,7 +84,7 @@ Open **Win+I → Updates → About → [Backups](screenshots/backups.png)** or s
 3. Choose a local copy and **Restore…** or continue directly from the import review. Only **Replace profile** changes the current settings. KUON rechecks both profiles and saves **Before restore** first. Use that entry to undo. Existing wallpaper files stay on disk. Sign in again for display choices and startup applications.
 4. Win keyboard access needs local consent. Restoring a backup from another system cannot enable the evdev helper. To opt in, use **Windows & workspaces → Shortcuts**.
 
-Only the KUON settings listed above and imported JPEG/PNG files in `wallpapers/` are included. This covers pins, shortcuts, device preferences, startup application IDs, per-display preferences and all KUON wallpaper imports. Other files such as credentials, keys and history are left out. Images retain their original metadata. The ZIP is **unencrypted**. Keep it private and only restore a trusted copy. SHA-256 detects content changes against the included manifest and cannot prove who created the archive.
+Only the KUON settings listed above and imported JPEG/PNG files in `wallpapers/` are included. This covers pins, shortcuts, device preferences, startup application IDs, built-in plugin settings, per-display preferences and all KUON wallpaper imports. Other files such as credentials, keys and history are left out. Images retain their original metadata. The ZIP is **unencrypted**. Keep it private and only restore a trusted copy. SHA-256 detects content changes against the included manifest and cannot prove who created the archive.
 
 Backups work offline. KUON never uploads this profile. The portable format accepts up to 512 data files and 1 GiB in total, with 32 MiB per wallpaper. Preview uses a temporary store and restricts exports to its disposable folder.
 
@@ -95,7 +96,7 @@ The updater resolves a stable `vX.Y.Z` tag to a full commit ID and requires a su
 
 Installation stops on a changed release, unsafe paths, modified managed files, insufficient space or missing dependencies. Check the reported cause before retrying. A failed file replacement restores the previous files. On success the current session keeps its own copy in the runtime directory. Sign out and back in when ready.
 
-**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.2 checkout](https://github.com/mays1r/KUON/tree/v0.2.2). Keep the shared session registration.
+**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.3 checkout](https://github.com/mays1r/KUON/tree/v0.2.3). Keep the shared session registration.
 
 ## Removal
 
