@@ -33,7 +33,10 @@ def read_profile(path):
         return DEFAULTS.copy()
     if not path.is_file() or path.stat().st_size > 65536:
         raise ValueError(f"Invalid profile file: {path}")
-    data = json.loads(path.read_text(encoding="utf-8"))
+    return validate_profile(json.loads(path.read_text(encoding="utf-8")), path)
+
+
+def validate_profile(data, path="settings.json"):
     if not isinstance(data, dict) or data.keys() != DEFAULTS.keys():
         raise ValueError(f"Unrecognized KUON profile: {path}")
     pins = [] if data["favorites"] is None else data["favorites"]

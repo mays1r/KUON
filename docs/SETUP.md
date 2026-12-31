@@ -1,22 +1,20 @@
-# Setting up KUON 0.2.1
+# Setting up KUON 0.2.2
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Upgrading from 0.2.0
+## Upgrading from 0.2.1
 
 Open **Win+I → Updates → Check → Update** in KUON. Sign out and back in to load the new shell. Your current shortcuts, applications, wallpaper, input preferences and shared SDDM entry stay in place.
 
-## Upgrading from RC1
-
-RC1 and the final release both report `0.2.1`. The graphical updater only offers higher versions. If you installed RC1, sign out of KUON and run the following as your regular user from another session. Use a fresh directory.
+To update manually, sign out of KUON and run these commands as your regular user in another desktop.
 
 ```sh
-git clone --depth 1 --branch v0.2.1 https://github.com/mays1r/KUON.git KUON-0.2.1
-cd KUON-0.2.1
+git clone --depth 1 --branch v0.2.2 https://github.com/mays1r/KUON.git KUON-0.2.2
+cd KUON-0.2.2
 ./install --check && ./install
 ```
 
-The installer compares file hashes and keeps your profile. Leave the existing session registration in place. Sign back into KUON. If you only ran RC1 in preview, follow the instructions for your installed version.
+The installer compares file hashes and keeps your profile. Leave the existing session registration in place. Sign back into KUON.
 
 ## Checking laptop audio
 
@@ -55,7 +53,7 @@ If a required Arch package is missing, `./install --deps` displays a separate `p
 
 Open **Windows & workspaces → Shortcuts** in a KUON login. A native Niri release binding takes priority for a single Win tap. The optional helper adds tap on Niri 26.04 and hold on either build. A short tap toggles Start. Holding Win for 400 ms shows shortcuts until release. Other keys cancel the gesture. Use **Win+F1** for an interactive list.
 
-The evdev helper is off by default and unavailable in preview. It requires existing read access to keyboard devices on the active seat and a local, unlocked KUON session verified by logind. It opens devices read-only, never grabs input, records or forwards keystrokes, and sends only fixed UI actions and status to the shell. Locking, switching sessions, focusing a fullscreen window, turning the setting off or exiting the shell closes the input handles. KUON never changes groups or device permissions. If access is unavailable, use **Win+A** or the KUON button.
+On a build without native release bindings, a new profile offers [Enable or Keep Win+A](screenshots/win-offer.png) on first login. Either choice can be changed later. An existing profile keeps its choice, including when reinstalling the session. The evdev helper is off by default and unavailable in preview. It requires existing read access to keyboard devices on the active seat and a local, unlocked KUON session verified by logind. It opens devices read-only, never grabs input, records or forwards keystrokes, and sends only fixed UI actions and status to the shell. Locking, switching sessions, focusing a fullscreen window, turning the setting off or exiting the shell closes the input handles. KUON never changes groups or device permissions. If access is unavailable, use **Win+A** or the KUON button.
 
 See [Сочетания клавиш](CONTROLS.md) for the full mapping.
 
@@ -70,9 +68,24 @@ Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes pri
 - **Windows & workspaces** configures layout, focus, motion and selected shortcuts. Niri validates generated files in KUON’s session directory. Interface and window motion can be changed independently. Nimb keeps its original timing.
 - **Applications** manages pins, KUON launch defaults and KUON-only startup. It leaves XDG associations alone.
 - **Accessibility** shares size and motion settings with the other pages.
-- **Updates** includes version information, hardware details and the updater.
+- **Updates** includes version information, hardware details, the updater and local profile backups.
 
-Your profile stays in `~/.config/kuon/`. The formats of `settings.json`, `personal.json`, `desktop.json` and imported files in `wallpapers/` are unchanged from 0.2.0. Changes to panel and menu options use `interface.json`. The Win preference is stored separately in `win.json`. Both are optional, survive rollback and are ignored by 0.2.0.
+A new profile defaults to compact Start, the standard shortcuts and [active and occupied workspace icons](screenshots/workspaces.png). For this layout on an existing profile, select **Personalization → Taskbar → Icons** and turn off **Show all**. The [two controls](screenshots/workspace-options.png) work independently. Hover for numbers, click to switch or press Win+1…9.
+
+KUON keeps preferences in `~/.config/kuon/` through upgrades, rollback and reinstallation. The formats of `settings.json`, `personal.json`, `desktop.json`, `interface.json`, `outputs.json` and `win.json` stay compatible with 0.2.1. The optional `workspaces.json` holds the new icon choice. Older profiles without it keep their numbered workspaces and original visibility settings.
+
+## Profile backups
+
+Open **Win+I → Updates → About → [Backups](screenshots/backups.png)** or search Settings for “backup”.
+
+1. **Create backup** saves a private ZIP in `~/.local/state/kuon/backups/`. Choose an entry and **Export ZIP** to copy it to a folder you select. Store an exported copy on another device to survive a disk failure.
+2. **Import ZIP** opens the file picker. Select a KUON ZIP, choose **Check archive** and [review](screenshots/backup-review.png) the language, file counts and startup applications. **Import without restoring** adds a local copy and leaves the active profile unchanged.
+3. Choose a local copy and **Restore…** or continue directly from the import review. Only **Replace profile** changes the current settings. KUON rechecks both profiles and saves **Before restore** first. Use that entry to undo. Existing wallpaper files stay on disk. Sign in again for display choices and startup applications.
+4. Win keyboard access needs local consent. Restoring a backup from another system cannot enable the evdev helper. To opt in, use **Windows & workspaces → Shortcuts**.
+
+Only the KUON settings listed above and imported JPEG/PNG files in `wallpapers/` are included. This covers pins, shortcuts, device preferences, startup application IDs, per-display preferences and all KUON wallpaper imports. Other files such as credentials, keys and history are left out. Images retain their original metadata. The ZIP is **unencrypted**. Keep it private and only restore a trusted copy. SHA-256 detects content changes against the included manifest and cannot prove who created the archive.
+
+Backups work offline. KUON never uploads this profile. The portable format accepts up to 512 data files and 1 GiB in total, with 32 MiB per wallpaper. Preview uses a temporary store and restricts exports to its disposable folder.
 
 ## Updating and restoring
 
@@ -82,7 +95,7 @@ The updater resolves a stable `vX.Y.Z` tag to a full commit ID and requires a su
 
 Installation stops on a changed release, unsafe paths, modified managed files, insufficient space or missing dependencies. Check the reported cause before retrying. A failed file replacement restores the previous files. On success the current session keeps its own copy in the runtime directory. Sign out and back in when ready.
 
-**Restore** asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.0 checkout](https://github.com/mays1r/KUON/tree/v0.2.0). Keep the shared session registration.
+**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.2.1 checkout](https://github.com/mays1r/KUON/tree/v0.2.1). Keep the shared session registration.
 
 ## Removal
 

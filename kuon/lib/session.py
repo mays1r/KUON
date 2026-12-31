@@ -96,6 +96,19 @@ def run_nested(command, env):
                 break
 
 
+def initialize(path):
+    # Never migrate a directory containing existing settings or local consent.
+    if path.parent.is_symlink():
+        raise ValueError("Refusing a symlinked profile directory")
+    fresh = not path.parent.exists() or not any(path.parent.iterdir())
+    profile = prepare_profile(path)
+    if fresh:
+        personal.atomic(path.with_name("personal.json"), dict(personal.EMPTY, wallpaper="mist"))
+        personal.atomic(path.with_name("interface.json"), dict(desktop.INTERFACE, occupiedOnly=True))
+        personal.atomic(path.with_name("workspaces.json"), {"style": "icons"})
+    return profile, fresh
+
+
 def launch(preview, temp=None):
     tools, versions = dependencies()
     env = os.environ.copy()
@@ -132,12 +145,9 @@ def launch(preview, temp=None):
         path = temp / "config/kuon/settings.json"
     else:
         path = profile_path()
-    fresh = not path.exists()
-    profile = prepare_profile(path)
-    companion = path.with_name("personal.json")
-    if fresh and not companion.exists():
-        personal.atomic(companion, dict(personal.EMPTY, wallpaper="mist"))
-    state = personal.read(companion)
+    profile, fresh = initialize(path)
+    env["KUON_OFFER_WIN"] = "1" if fresh and not preview and tools["CONTROLS"] != "release" else "0"
+    state = personal.read(path.with_name("personal.json"))
     options = desktop.read(path, profile["animations"])
     config = devices.configuration(root, work, tools["CONTROLS"], preview, profile["animations"],
                                    state, options)

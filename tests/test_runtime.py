@@ -154,6 +154,7 @@ class Config(unittest.TestCase):
             mode = runtime.controls(nested["KUON_NIRI"])
             self.assertEqual(Path(nested["NIRI_CONFIG"]), runtime.config_path(BASE, "preview", mode))
             self.assertEqual(nested["KUON_CONTROLS"], mode)
+            self.assertEqual(nested["KUON_OFFER_WIN"], "0")
             if mode == "xkb":
                 self.assertEqual(nested["XKB_CONFIG_EXTRA_PATH"], str(BASE / "niri/xkb"))
             self.assertTrue(Path(nested["KUON_PROFILE"]).is_relative_to(work))

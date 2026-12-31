@@ -20,6 +20,13 @@ Singleton {
         return spaces.filter(s => s.output === name).sort((a, b) => a.idx - b.idx);
     }
 
+    function panelSpaces(name, occupiedOnly) {
+        const all = onOutput(name);
+        if (!occupiedOnly) return all;
+        const used = new Set(windows.map(w => w.workspace_id));
+        return all.filter(s => s.is_active || used.has(s.id));
+    }
+
     function onWorkspace(id) {
         return windows.filter(w => w.workspace_id === id);
     }

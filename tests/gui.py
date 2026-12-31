@@ -45,7 +45,8 @@ def check_windows(d):
     assert d.status()["windows"] == 2
     d.key("Alt_L+Left")
     until(lambda: d.ipc("FocusedWindow")["id"] == first["id"], what="keyboard focus")
-    d.click(782, 746)
+    assert d.status()["visibleSpaces"] == [1] and d.status()["workspaceStyle"] == "icons"
+    d.click(422, 746)
     until(lambda: d.ipc("FocusedWindow")["id"] != first["id"], what="panel focus")
     # Both points are inside the transparent part of the persistent surface.
     d.click(599, 94)
@@ -69,7 +70,11 @@ def check_windows(d):
     until(lambda: d.ipc("FocusedWindow")["is_floating"], what="floating")
     d.key("Alt_L+v")
     check_switcher(d)
-    d.click(190, 747)
+    d.key("Alt_L+2")
+    until(lambda: d.status()["visibleSpaces"] == [1, 2], what="active + occupied")
+    d.click(148, 747)
+    until(lambda: d.status()["visibleSpaces"] == [1], what="remove inactive empty workspace")
+    d.key("Alt_L+2")
     until(lambda: any(s["idx"] == 2 and s["is_active"] for s in d.ipc("Workspaces")), what="workspace")
     time.sleep(.25)
     print("PASS  Start, separate search, two real windows, 50/50, focus, fullscreen, floating, workspaces")
@@ -238,7 +243,7 @@ def check_prefs(d):
     assert d.status()["page"] == "home"
     d.click(540, 390)
     until(lambda: d.status()["page"] == "panel", what="Home to taskbar")
-    d.click(950, 528)
+    d.click(950, 555)
     extra = d.profile.with_name("interface.json")
     until(lambda: extra.exists() and json.loads(extra.read_text())["showDate"], what="date on taskbar")
     settings_page(d, "resolution", "display")

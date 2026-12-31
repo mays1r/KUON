@@ -7,7 +7,7 @@ import "../services"
 
 Item {
     id: page
-    implicitHeight: 428
+    implicitHeight: 482
     Component.onCompleted: SystemInfo.refresh()
     readonly property var info: SystemInfo.machine
     readonly property var rows: [
@@ -28,9 +28,17 @@ Item {
         hint: "Wayland"
     }
 
+    Action {
+        id: backups
+        anchors { top: heading.bottom; topMargin: 10 }
+        width: parent.width; height: 44; idle: Theme.raised
+        icon: "archive2"; label: Prefs.tr("Резервные копии", "Backups")
+        hint: "ZIP  →"
+        onClicked: Ui.settings("backups", Ui.output)
+    }
     ListView {
         id: list
-        anchors { top: heading.bottom; topMargin: 12; left: parent.left; right: parent.right; rightMargin: 10; bottom: parent.bottom }
+        anchors { top: backups.bottom; topMargin: 12; left: parent.left; right: parent.right; rightMargin: 10; bottom: parent.bottom }
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         model: page.rows

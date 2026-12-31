@@ -20,6 +20,7 @@ Singleton {
     signal applied(string key)
 
     function request(key, value) {
+        if (Prefs.restoring) return;
         if (writer.running) {
             queue = queue.filter(p => p.key !== key).concat([{key: key, value: value}]);
             return;

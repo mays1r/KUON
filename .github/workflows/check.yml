@@ -34,7 +34,7 @@ jobs:
       - name: Verify as an ordinary user
         run: |
           mkdir /home/kuontest/KUON /home/kuontest/previous
-          git -c safe.directory="$PWD" archive 06937cc973d3cbe27995ab845e0239123ddeb145 -- \
+          git -c safe.directory="$PWD" archive 5c626dbde8abf399b0de3fe4a0add3ad22cc4706 -- \
             install uninstall preview kuon installer | tar -C /home/kuontest/previous -xf -
           git -c safe.directory="$PWD" archive --format=tar.gz --prefix="KUON-${GITHUB_SHA}/" \
             "$GITHUB_SHA" > /home/kuontest/candidate.tar.gz

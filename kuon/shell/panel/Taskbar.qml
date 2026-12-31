@@ -12,12 +12,8 @@ import "../services"
 PanelWindow { // qmllint disable uncreatable-type
     id: root
     required property string outputName
-    readonly property var spaces: {
-        const all = Niri.onOutput(outputName);
-        return Prefs.desktop.occupiedOnly
-            ? all.filter(s => s.is_active || s.is_urgent || Niri.onWorkspace(s.id).length > 0)
-            : all;
-    }
+    readonly property bool symbols: Prefs.desktop.workspaceStyle === "icons"
+    readonly property var spaces: Niri.panelSpaces(outputName, Prefs.desktop.occupiedOnly)
     readonly property var current: spaces.find(s => s.is_active)
     readonly property var tasks: Niri.onWorkspace(current?.id)
     readonly property bool compact: width < 1100 || Prefs.compactPanel
@@ -69,9 +65,10 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     ListView {
         id: workspaces
+        property Item mark: null
         x: start.x + start.width + 17
         anchors.verticalCenter: parent.verticalCenter
-        readonly property int pitch: root.compact ? 34 : 40
+        readonly property int pitch: root.symbols ? (root.compact ? 30 : 34) : (root.compact ? 34 : 40)
         width: Math.max(0, Math.min(root.spaces.length, Math.floor(root.width * 0.34 / pitch)) * pitch - spacing)
         height: 30; spacing: 4
         orientation: ListView.Horizontal
@@ -83,15 +80,27 @@ PanelWindow { // qmllint disable uncreatable-type
         delegate: Hit {
             id: ws
             required property var modelData
-            width: root.compact ? 30 : 36
+            width: workspaces.pitch - workspaces.spacing
             height: 30
             selected: modelData.is_active
             description: Prefs.tr("Рабочий стол ", "Workspace ") + modelData.idx
+            onHoveredChanged: {
+                if (hovered) workspaces.mark = ws;
+                else if (workspaces.mark === ws) workspaces.mark = null;
+            }
             onClicked: {
                 Ui.close();
                 Niri.action("FocusWorkspace", {reference: {Id: modelData.id}});
             }
+            Icon {
+                visible: root.symbols
+                anchors { centerIn: parent; verticalCenterOffset: -1 }
+                name: "archive" + Math.min(10, ws.modelData.idx)
+                size: root.compact ? 17 : 19
+                ink: ws.selected ? Theme.ivory : ws.modelData.is_urgent || ws.hovered ? Theme.rose : Theme.muted
+            }
             Meta {
+                visible: !root.symbols
                 anchors.centerIn: parent
                 color: ws.selected || ws.modelData.is_urgent ? Theme.rose : Theme.muted
                 text: String(ws.modelData.idx).padStart(2, "0")
@@ -103,6 +112,42 @@ PanelWindow { // qmllint disable uncreatable-type
                 Behavior on width { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
                 color: ws.selected ? Theme.rose : Theme.dim
                 visible: ws.selected || Niri.onWorkspace(ws.modelData.id).length > 0
+            }
+        }
+    }
+    // One passive label for the strip, independent of the number of workspaces.
+    PopupWindow {
+        id: hint
+        readonly property var placement: anchor
+        readonly property var mark: root.symbols && !Ui.view ? workspaces.mark : null
+        property bool shown: false
+        visible: shown && !!mark
+        grabFocus: false
+        color: "transparent"
+        implicitWidth: title.implicitWidth + 24
+        implicitHeight: 32
+        onMarkChanged: {
+            shown = false;
+            if (mark) delay.restart();
+            else delay.stop();
+        }
+        Component.onCompleted: {
+            placement.window = root;
+            placement.rect.x = Qt.binding(() => Math.round(workspaces.x - workspaces.contentX
+                + (mark ? mark.x + mark.width / 2 : 0)));
+            placement.rect.y = -6;
+            placement.edges = Edges.Top;
+            placement.gravity = Edges.Top;
+        }
+        Timer { id: delay; interval: 380; onTriggered: hint.shown = true }
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.card; border.color: Theme.line; radius: 3; topRightRadius: 8
+            Meta {
+                id: title
+                anchors.centerIn: parent
+                text: hint.mark?.description || ""
+                color: Theme.ivory
             }
         }
     }

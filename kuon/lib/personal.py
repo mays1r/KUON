@@ -59,12 +59,23 @@ def atomic(path, data):
             Path(file.name).unlink(missing_ok=True)
 
 
-def import_wall(directory, source):
-    """Keep a verified, content-addressed local copy independent of the installer."""
+def validate_image(path):
     import gi
     gi.require_version("GdkPixbuf", "2.0")
     from gi.repository import GdkPixbuf, GLib
 
+    try:
+        info, w, h = GdkPixbuf.Pixbuf.get_file_info(str(path))
+        if (not info or info.get_name() not in ("png", "jpeg") or w <= 0 or h <= 0
+                or max(w, h) > 12000 or w * h > 40000000):
+            raise ValueError("Unsupported or oversized image")
+        GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 512, 512, True)
+    except GLib.Error as exc:
+        raise ValueError("Image decoding failed") from exc
+
+
+def import_wall(directory, source):
+    """Keep a verified, content-addressed local copy independent of the installer."""
     path = Path(source)
     if not path.is_absolute() or not path.is_file() or path.stat().st_size > MAX_BYTES:
         raise ValueError("Choose a local image up to 32 MiB")
@@ -87,19 +98,13 @@ def import_wall(directory, source):
             tmp.write(raw)
             tmp.flush()
             os.fsync(tmp.fileno())
-            info, w, h = GdkPixbuf.Pixbuf.get_file_info(tmp.name)
-            if (not info or info.get_name() not in ("png", "jpeg") or w <= 0 or h <= 0
-                    or max(w, h) > 12000 or w * h > 40000000):
-                raise ValueError("Unsupported or oversized image")
-            GdkPixbuf.Pixbuf.new_from_file_at_scale(tmp.name, 512, 512, True)
+            validate_image(tmp.name)
             if target.is_symlink():
                 raise ValueError("Refusing linked wallpaper")
             if not target.exists():
                 os.link(tmp.name, target)
             elif not target.is_file() or target.stat().st_size != len(raw) or target.read_bytes() != raw:
                 raise ValueError("Existing image was modified")
-        except GLib.Error as exc:
-            raise ValueError("Image decoding failed") from exc
         finally:
             Path(tmp.name).unlink(missing_ok=True)
     return name
@@ -130,8 +135,12 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
-    if key == "winMode" or key in desktop.INTERFACE:
-        if key == "winMode":
+    if key in ("winMode", "workspaceStyle") or key in desktop.INTERFACE:
+        if key == "workspaceStyle":
+            if value not in desktop.WORKSPACE_STYLES:
+                raise ValueError("Invalid workspace style")
+            atomic(profile.with_name("workspaces.json"), {"style": value})
+        elif key == "winMode":
             if value not in desktop.WIN_MODES or (value == "gestures" and os.getenv("KUON_PREVIEW") != "0"):
                 raise ValueError("Invalid Win gesture preference")
             atomic(profile.with_name("win.json"), {"mode": value})

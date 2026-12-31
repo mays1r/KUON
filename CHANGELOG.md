@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 · 2026-12-31 · Personal Profile
+
+- New profiles open compact Start and show BLACK ARCHIVE icons for the active workspace and workspaces with windows. The taskbar follows Niri events on each output. Hover to see the number. Icons, numbers and showing all workspaces are configurable.
+- New logins use native Win tap when supported. Older Niri builds offer an optional helper on first login. Upgrading or reinstalling keeps existing settings, shortcuts and consent.
+- Updates → About → Backups creates local profile copies, exports portable ZIPs and checks imports before a decision. Restoring requires confirmation and first saves the previous profile. Keyboard access cannot be enabled by an import.
+- Backups stay local and work offline. A portable ZIP includes imported photos and is unencrypted.
+
 ## 0.2.1 · 2026-12-31
 
 - Tap Win to toggle Start with a native Niri release binding where available. Under Windows & workspaces → Shortcuts, an optional read-only helper adds tap on Niri 26.04 and shows shortcuts while Win is held for 400 ms. Chords cancel the gesture. Win+A and Win+F1 remain available.

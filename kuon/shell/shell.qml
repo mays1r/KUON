@@ -7,6 +7,12 @@ import "nimb"
 
 ShellRoot {
     Commands {}
+    LazyLoader {
+        // Only the first login on a compositor without release bindings.
+        active: !Prefs.preview && Prefs.controls !== "release" && Quickshell.env("KUON_OFFER_WIN") === "1"
+            && Personal.loaded && Prefs.desktop.winMode === "native"
+        component: WinOffer {}
+    }
     // Restore night light only if enabled by this profile.
     readonly property bool nightLight: Night.level > 0
     Variants {

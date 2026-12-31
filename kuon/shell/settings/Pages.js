@@ -48,9 +48,9 @@ function catalog(ru) {
     tab("style","StylePage","Внешний вид","Appearance","палитра цвет акцент размер интерфейс theme accent color size scale",
         "Акцент меняет цвет элементов KUON и рамки фокуса Niri. Размер меню не влияет на масштаб приложений.",
         "The accent sets the colour of KUON controls and the Niri focus ring. Menu size leaves application scaling unchanged.");
-    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия рабочие столы panel clock time date labels icons desktops workspaces",
-        "На узких экранах панель сама сокращает подписи. Активный стол остаётся на панели, даже если на нём нет окон.",
-        "On narrow screens the panel shortens labels automatically. The active workspace stays visible even when empty.");
+    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия значки числа рабочие столы пустые panel clock time date labels icons numbers desktops workspaces empty",
+        "Если полный список выключен, видны только текущий стол и столы с окнами. Переходы 1–9 работают в обоих режимах.",
+        "With the full list off, the panel shows only your active workspace and those with windows. Shortcuts 1–9 work in both modes.");
     tab("start","StartMode","Пуск","Start","меню компактный расширенный compact expanded launcher menu",
         "Начните печатать в Пуске, чтобы открыть поиск. Избранное доступно в списке приложений и в расширенном меню.",
         "Type in Quick Start to search. Your pins are available in the app list and the expanded menu.");
@@ -88,6 +88,9 @@ function catalog(ru) {
     tab("about","About","О системе","About","версия процессор видеокарта графика память оборудование ядро ос about cpu gpu ram os system niri kernel hardware",
         "Сведения берутся из текущей системы. В виртуальной машине видны только устройства гостевой системы.",
         "Values come from the current system. A virtual machine reports only guest-visible hardware.");
+    tab("backups","Backups","Резервные копии","Backups","профиль бэкап бекап сохранение сохранить импорт экспорт восстановление восстановить архив перенос local profile backup export import restore portable archive zip",
+        "Копия содержит настройки KUON, сочетания и импортированные обои. Переносимый ZIP храните в безопасном месте. Он не зашифрован.",
+        "Backups contain KUON settings, shortcuts and imported wallpapers. Keep exported ZIP files safe. They are unencrypted.");
     return list;
 }
 

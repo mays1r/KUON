@@ -33,7 +33,7 @@ for (const ru of [true, false]) {
     assert.equal(items.length, new Set(items.map(page => page.id)).size);
     for (const page of items)
         assert(fs.existsSync("kuon/shell/settings/" + page.file + ".qml"), page.file);
-    for (const [query, route] of [["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
+    for (const [query, route] of [["backup","backups"], ["копии","backups"], ["workspaces","panel"], ["значки","panel"], ["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
             ["taskbar","panel"], ["акцент","style"], ["затемнение","wallpaper"], ["мышь","pointer"],
             ["cursor","cursors"], ["gaps","layout"], ["motion","motion"], ["звук","audio"], ["пуск","start"]])
         assert.equal(pages.match(groups, query)[0].id, route, query);

@@ -34,6 +34,7 @@ Singleton {
     readonly property bool motion: data.animations
     readonly property int fast: motion ? Math.round(Theme.reaction * 100 / (desktop.uiSpeed || 100)) : 0
     readonly property int duration: motion ? Math.round(Theme.transition * 100 / (desktop.uiSpeed || 100)) : 0
+    property bool restoring: false
     property bool writable: false
     property bool error: false
 
@@ -42,6 +43,7 @@ Singleton {
     }
 
     function change(key, value) {
+        if (restoring) return;
         if (!writable || (Personal.busy && Personal.action === "animations")) {
             error = true;
             return;

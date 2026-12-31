@@ -19,7 +19,8 @@ Singleton {
         return !!(size && screen && size[0] >= screen.width - 1 && size[1] >= screen.height - 1);
     }
     readonly property bool allowed: Niri.ready && !fullscreen
-    readonly property bool optedIn: !Prefs.preview && Prefs.desktop.winMode === "gestures"
+    // Reload the on-disk consent first. The login environment may predate a restore.
+    readonly property bool optedIn: !Prefs.preview && Personal.loaded && Prefs.desktop.winMode === "gestures"
     readonly property bool watch: optedIn && allowed
     property string status: "off"
     readonly property bool listening: watch && status === "ready"

@@ -17,7 +17,7 @@ import updates
 
 SHA = "1" * 40
 OBJECT = "2" * 40
-TAG = "v0.2.1"
+TAG = "v0.2.2"
 ROOT = "KUON-" + SHA
 
 
@@ -63,7 +63,7 @@ class StableRelease(unittest.TestCase):
             self.assertEqual(release.latest(), dict(tag=TAG, sha=SHA, notes="New controls\nNo scripts"))
 
     def test_only_stable_tags(self):
-        for tag in ("v1.0.0-rc1", "v1.2", "main", "v0.2.1\n", "v0.2.1/../", "v00.2.1", "0.2.1"):
+        for tag in ("v1.0.0-rc1", "v1.2", "main", "v0.2.2\n", "v0.2.2/../", "v00.2.2", "0.2.2"):
             with self.assertRaises(ValueError):
                 release.version(tag)
         self.assertGreater(release.version("v0.1.10"), release.version("v0.1.9"))
@@ -83,7 +83,7 @@ class StableRelease(unittest.TestCase):
     def test_preview_refuses_mutations_even_before_fetch(self):
         with patch.dict(os.environ, KUON_PREVIEW="1"), patch.object(release, "latest") as latest:
             self.assertEqual(updates.result(["status"]), {"ok": True})
-            for args in (["install", TAG, SHA], ["rollback", "0.2.0-12345678"]):
+            for args in (["install", TAG, SHA], ["rollback", "0.2.1-12345678"]):
                 self.assertEqual(updates.result(args), {"ok": False, "error": "preview", "detail": ""})
             latest.assert_not_called()
 
@@ -103,7 +103,7 @@ class Archive(unittest.TestCase):
         for name in sorted(manifest.REQUIRED):
             file = source / name
             file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(b"0.2.1\n" if name == "VERSION" else b"fixture")
+            file.write_bytes(b"0.2.2\n" if name == "VERSION" else b"fixture")
             self.items.append((ROOT + "/kuon/" + name, file.read_bytes()))
         self.inventory = inventory.contents(inventory.build(source))
         self.items.append((ROOT + "/installer/payload.json", self.inventory))
