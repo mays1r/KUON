@@ -103,10 +103,11 @@ PanelWindow { // qmllint disable uncreatable-type
         Settings {
             id: settings
             visible: overlay.page === "settings"
+            closing: visible && !overlay.open && overlay.progress > 0
             width: Math.min(1160, parent.width - 32)
-            height: Math.min(672, sheetArea.availableHeight)
+            height: Math.min(676, sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
-            y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + (1 - overlay.progress) * 10
+            y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + (1 - overlay.progress) * 16
         }
         Shortcuts {
             id: keys

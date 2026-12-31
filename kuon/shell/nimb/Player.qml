@@ -55,7 +55,7 @@ Card {
             width: parent.width
             text: player.source ? (Media.artist !== Media.track ? Media.artist
                 : player.source.isPlaying ? Prefs.tr("Воспроизведение", "Playing") : Prefs.tr("Пауза", "Paused"))
-                : Prefs.tr("Ожидание MPRIS", "Waiting for MPRIS")
+                : Prefs.tr("Включите музыку или видео", "Play music or video")
         }
     }
     Row {

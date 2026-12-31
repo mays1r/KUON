@@ -8,6 +8,7 @@ import "Pages.js" as Pages
 
 Frame {
     id: settings
+    property bool closing: false
     readonly property var groups: Pages.catalog(Prefs.ru)
     readonly property var current: {
         for (const g of groups) {
@@ -19,7 +20,7 @@ Frame {
     readonly property int tab: group.tabs.findIndex(p => p.id === current.id)
     readonly property bool home: current.id === "home"
     readonly property bool compact: height < 580
-    readonly property bool wide: !home && width >= 1010
+    readonly property bool wide: !home && width >= (current.id === "plugins" ? 1120 : 1010)
     readonly property bool live: visible && Ui.view === "settings"
     readonly property int gutter: compact ? 14 : 22
     readonly property bool searching: !!find.text.trim()
@@ -95,13 +96,19 @@ Frame {
         id: sidebar
         x: 1; y: 3; height: parent.height - 4
         width: settings.compact ? 212 : 230
-        color: "#161318"
-        Rectangle { anchors.right: parent.right; height: parent.height; width: 1; color: Theme.edge }
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.selected }
+            GradientStop { position: 0.23; color: Theme.card }
+            GradientStop { position: 1; color: Theme.layer }
+        }
+        GridLines { width: parent.width; height: find.y; pitch: 27 }
+        Rectangle { anchors.right: parent.right; height: parent.height; width: 1; color: Theme.line }
         Image {
             id: mark
             x: 17; y: settings.compact ? 11 : 21
             source: "../assets/mark.svg"
-            sourceSize: settings.compact ? Qt.size(26, 26) : Qt.size(32, 32)
+            width: settings.compact ? 26 : 34; height: width
+            sourceSize: Qt.size(width * 2, width * 2)
         }
         Label {
             anchors { left: mark.right; leftMargin: 11; verticalCenter: mark.verticalCenter }
@@ -133,6 +140,20 @@ Frame {
             id: nav
             anchors { left: parent.left; right: parent.right; top: find.bottom; topMargin: settings.compact ? 8 : 18; bottom: stamp.top; bottomMargin: 5 }
             contentHeight: menu.height
+            readonly property int rowSize: Math.max(settings.compact ? 23 : 28, Math.min(settings.compact ? 34 : 42,
+                Math.floor((height + menu.spacing) / settings.groups.length) - menu.spacing))
+            Rectangle {
+                visible: !settings.searching
+                x: 10; width: menu.width; height: nav.rowSize
+                y: settings.current.category * (nav.rowSize + menu.spacing)
+                color: Theme.selected; radius: 3; topRightRadius: 10
+                border.color: Theme.line
+                Behavior on y {
+                    enabled: settings.live && Prefs.motion
+                    NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic }
+                }
+                Rectangle { x: 0; y: 4; width: 3; height: parent.height - 8; color: Theme.rose }
+            }
             Column {
                 id: menu
                 x: 10; width: parent.width - 20
@@ -145,22 +166,18 @@ Frame {
                         visible: !settings.searching
                         selected: settings.current.category === index
                         width: parent.width
-                        height: Math.max(28, Math.min(settings.compact ? 34 : 42,
-                            Math.floor((nav.height + menu.spacing) / settings.groups.length) - menu.spacing))
+                        height: nav.rowSize
+                        color: pressed ? Theme.shadow : hovered && !selected ? Theme.hover : "transparent"
+                        ink: selected ? Theme.rose : hovered ? Theme.ivory : Theme.text
                         icon: settings.groups[index].icon
                         label: settings.groups[index].title
-                        inset: 10; iconSize: 17
+                        inset: selected ? 14 : 10; iconSize: 17
+                        Behavior on inset { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
                         onClicked: settings.category(index)
                         Keys.onUpPressed: settings.category(index - 1)
                         Keys.onDownPressed: settings.category(index + 1)
                         Keys.onRightPressed: settings.switchTab(1)
                         Keys.onLeftPressed: settings.switchTab(-1)
-                        Rectangle {
-                            visible: parent.selected
-                            width: 3; height: parent.height - 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.rose
-                        }
                     }
                 }
                 Repeater {
@@ -223,12 +240,13 @@ Frame {
             id: number
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.rose; font.pixelSize: 13; font.letterSpacing: 1
-            text: "0" + settings.current.category + "  /"
+            text: String(settings.current.category).padStart(2, "0") + "  /"
         }
         Label {
             anchors { left: number.right; leftMargin: 14; verticalCenter: parent.verticalCenter; right: sessionMark.left; rightMargin: 12 }
-            text: settings.group.title
-            color: Theme.ivory; font.pixelSize: settings.compact ? 21 : 26; font.weight: Font.Bold
+            text: settings.home ? Prefs.tr("Мой рабочий стол", "My desktop") : settings.group.title
+            color: Theme.ivory; font.pixelSize: settings.compact ? 22 : 27; font.weight: Font.Bold
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 15
         }
         Meta {
             id: sessionMark
@@ -264,10 +282,10 @@ Frame {
                 Keys.onLeftPressed: settings.switchTab(-1)
                 Keys.onRightPressed: settings.switchTab(1)
                 Rectangle {
-                    visible: chip.selected
-                    width: parent.width - 12; height: 2; x: 6
-                    anchors.bottom: parent.bottom
+                    width: chip.selected ? parent.width - 12 : 0; height: 2
+                    anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                     color: Theme.rose
+                    Behavior on width { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
                 }
             }
         }
@@ -292,7 +310,10 @@ Frame {
                 id: pane
                 x: editor.padding; y: x
                 width: parent.width - x * 2
-                active: settings.live && settings.current.id !== "updates"
+                active: (settings.live || settings.closing) && settings.current.id !== "updates"
+                property real entry: 1
+                opacity: 0.5 + 0.5 * entry
+                transform: Translate { y: (1 - pane.entry) * 12 }
                 source: active ? settings.current.file + ".qml" : ""
                 focus: active
                 onLoaded: {
@@ -302,10 +323,10 @@ Frame {
                 }
                 NumberAnimation {
                     id: reveal
-                    target: pane; property: "opacity"
-                    from: 0.52; to: 1
-                    duration: Prefs.fast
-                    easing.type: Easing.OutQuad
+                    target: pane; property: "entry"
+                    from: 0; to: 1
+                    duration: Prefs.duration
+                    easing.type: Easing.OutCubic
                 }
             }
             // An in-flight update must survive navigation and closing the sheet.
@@ -314,7 +335,7 @@ Frame {
                 x: editor.padding; y: x
                 width: parent.width - x * 2
                 active: settings.loadedUpdates
-                visible: settings.live && settings.current.id === "updates"
+                visible: (settings.live || settings.closing) && settings.current.id === "updates"
                 source: "Updates.qml"
             }
         }
@@ -326,6 +347,11 @@ Frame {
             width: settings.wide ? scroll.width - x - 10 : editor.width
             height: notes.height + 32
             accent: Theme.dim
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.raised }
+                GradientStop { position: 1; color: Theme.card }
+            }
+            GridLines { anchors.fill: parent; pitch: 29 }
             Column {
                 id: notes
                 x: 16; y: 16; width: parent.width - 32; spacing: 13

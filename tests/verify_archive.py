@@ -1,4 +1,4 @@
-"""Exercise an actual git archive using only the published 0.2.3 update engine."""
+"""Exercise an actual git archive using only the published 0.3.0 update engine."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 def verify(old, archive, sha, home):
     assert hashlib.sha256((old / "installer/payload.json").read_bytes()).hexdigest() == (
-        "746c97ef6675cbb3346f46c196d036676f0884eed9918462fac11536616cafc9")
+        "7f68f98b7ffd61f2e222d3cee9a6e87059d7c5ad8c2f0dd19e52d4486488f514")
     os.environ.update(HOME=str(home), KUON_PREVIEW="0")
     sp.run([old / "install"], check=True, cwd=home, stdout=sp.PIPE)
     base = home / ".local/share/kuon"
@@ -26,7 +26,7 @@ def verify(old, archive, sha, home):
     import session
     import updates
     assert Path(updates.__file__).resolve().parent == base / "lib"
-    assert (base / "VERSION").read_text().strip() == "0.2.3"
+    assert (base / "VERSION").read_text().strip() == "0.3.0"
     work = home / "session"
     work.mkdir()
     runtime.ROOT = session.session_copy(base, work)
@@ -49,6 +49,9 @@ def verify(old, archive, sha, home):
     personal.save(path, "panelAccent", True)
     personal.save(path, "occupiedOnly", True)
     personal.atomic(path.with_name("workspaces.json"), {"style": "numbers"})
+    personal.save(path, "plugin", ["system", "enabled", True])
+    personal.save(path, "plugin", ["system", "position", "left"])
+    personal.save(path, "plugin", ["network", "units", "bits"])
     before = {p: p.read_bytes() for p in path.parent.rglob("*") if p.is_file()}
     payload = (Path(__file__).resolve().parents[1] / "installer/payload.json").read_bytes()
 
@@ -60,11 +63,11 @@ def verify(old, archive, sha, home):
         with archive.open("rb") as source:
             shutil.copyfileobj(source, output)
 
-    tag = "v0.3.0"
+    tag = "v1.0.0"
     with (patch.object(release, "latest", return_value=dict(sha=sha, tag=tag, notes="test")),
           patch.object(release, "request", side_effect=request)):
         result = updates.result(["install", tag, sha])
-    assert result["ok"] and result["installed"] == "0.3.0" and result["previous"] == "0.2.3", result
+    assert result["ok"] and result["installed"] == "1.0.0" and result["previous"] == "0.3.0", result
     # The new interpreter must read the existing v1 preferences verbatim.
     new = sp.check_output([sys.executable, "-IB", "-c", """
 import json, sys
@@ -74,13 +77,18 @@ p = runtime.profile_path()
 original = desktop.read(p)
 options = desktop.presentation(p, original)
 assert options["occupiedOnly"] and "workspaceStyle" not in options
-assert not p.with_name("plugins.json").exists()
+assert options["panelHeight"] == 36 and not p.with_name("panel.json").exists()
+assert not p.with_name("extensions.json").exists()
 catalog = options["plugins"]["catalog"]
-assert [s["id"] for s in catalog] == ["system", "network"]
-assert all(s["available"] and not s["state"]["enabled"] for s in catalog)
+assert options["plugins"]["order"] == ["system", "network", "cat"]
+assert all(s["available"] for s in catalog)
+items = {s["id"]: s["state"] for s in catalog}
+assert items["system"]["enabled"] and items["system"]["position"] == "left"
+assert not items["network"]["enabled"] and items["network"]["options"]["units"] == "bits"
+assert items["cat"]["enabled"] and items["cat"]["position"] == "right"
 assert options["winMode"] == "gestures"
 assert options["showDate"] and options["panelAccent"] and not options["listStart"]
-assert (runtime.ROOT / "shell/assets/eclipse.svg").is_file()
+assert (runtime.ROOT / "shell/assets/sakura.svg").is_file()
 keys = desktop.bindings(original).splitlines()
 assert sum(line.strip().startswith("Mod+S ") for line in keys) == 1
 assert any("Mod+S " in line and line.endswith("// browser") for line in keys)
@@ -97,15 +105,22 @@ sys.path.insert(0, sys.argv[1])
 import runtime, personal
 p = runtime.profile_path()
 personal.save(p, "plugin", ["system", "interval", 5])
-personal.save(p, "plugin", ["system", "enabled", True])
+personal.save(p, "plugin", ["network", "enabled", True])
+personal.save(p, "plugin", ["network", "position", "nimb"])
+personal.save(p, "panelHeight", 51)
 personal.save(p, "plugin", ["network", "move", -1])
 """, str(base / "lib")], check=True)
-    plugin_file = path.with_name("plugins.json")
+    plugin_file = path.with_name("extensions.json")
+    panel_file = path.with_name("panel.json")
     before[plugin_file] = plugin_file.read_bytes()
-    item = json.loads(before[plugin_file])["items"][1]
-    assert item["id"] == "system" and item["enabled"] and item["options"]["interval"] == 5
+    before[panel_file] = panel_file.read_bytes()
+    assert json.loads(before[panel_file]) == {"height": 51}
+    net, system, cat = json.loads(before[plugin_file])["items"]
+    assert net["id"] == "network" and net["enabled"] and net["position"] == "nimb"
+    assert system["id"] == "system" and system["enabled"] and system["options"]["interval"] == 5
+    assert cat["id"] == "cat"
     restored = updates.result(["rollback", result["backup"]])
-    assert restored["ok"] and restored["installed"] == "0.2.3", restored
+    assert restored["ok"] and restored["installed"] == "0.3.0", restored
     assert runtime.read_profile(path) == profile and personal.read(companion) == state
     assert all(p.read_bytes() == contents for p, contents in before.items())
     assert desktop.read(path) == preferences
@@ -113,8 +128,11 @@ personal.save(p, "plugin", ["network", "move", -1])
     assert desktop.interface(path)["occupiedOnly"]
     assert {p for p in path.parent.rglob("*") if p.is_file()} == set(before)
     assert (base / "shell/assets/eclipse.svg").is_file()
-    assert not (base / "lib/plugins.py").exists()
-    print(f"PASS  Published 0.2.3 engine accepted full {sha} archive, preserved profile and rolled back")
+    assert (base / "lib/plugins.py").is_file() and not (base / "shell/plugins/Cat.qml").exists()
+    prior = desktop.presentation(path, preferences)["plugins"]
+    assert prior["order"] == ["system", "network"] and not prior["error"]
+    assert not prior["catalog"][1]["state"]["enabled"]
+    print(f"PASS  Published 0.3.0 engine accepted full {sha} archive, preserved profile and rolled back")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property var spaces: Niri.panelSpaces(outputName, Prefs.desktop.occupiedOnly)
     readonly property var current: spaces.find(s => s.is_active)
     readonly property var tasks: Niri.onWorkspace(current?.id)
-    readonly property bool compact: width < 1100 || Prefs.compactPanel
+    readonly property bool compact: width < 1100
 
     anchors { bottom: true; left: true; right: true }
     implicitHeight: Theme.panelHeight
@@ -39,23 +39,32 @@ PanelWindow { // qmllint disable uncreatable-type
 
     Hit {
         id: start
-        x: 6
-        width: root.compact ? 44 : 112
-        height: 34
+        x: 5
+        width: root.compact ? Theme.buttonHeight + 10 : 85 + Theme.panelIcon * 2
+        height: Theme.buttonHeight
+        idle: Theme.layer
+        border.color: hovered || selected ? Theme.tint : Theme.edge
+        topRightRadius: 11
         anchors.verticalCenter: parent.verticalCenter
         selected: Ui.view === "start" && Ui.output === root.outputName
         description: Prefs.tr("Пуск", "Start")
         onClicked: Ui.toggle("start", root.outputName)
         Image {
-            x: 9; anchors.verticalCenter: parent.verticalCenter
+            x: root.compact ? (parent.width - width) / 2 : 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.panelIcon + 7; height: width
             source: "../assets/mark.svg"
-            sourceSize: Qt.size(26, 26)
+            sourceSize: Qt.size(2 * width, 2 * height)
+            rotation: start.selected ? -11 : start.hovered ? 7 : 0
+            scale: start.selected ? 1.13 : 1
+            Behavior on rotation { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
         }
         Label {
             visible: !root.compact
-            x: 43; anchors.verticalCenter: parent.verticalCenter
-            text: "KUON"; font.pixelSize: 16; font.weight: Font.ExtraBold
-            font.letterSpacing: 1.3
+            x: 25 + Theme.panelIcon; anchors.verticalCenter: parent.verticalCenter
+            text: "KUON"; font.pixelSize: Math.min(19, Theme.panelIcon - 2); font.weight: Font.ExtraBold
+            font.letterSpacing: 1.8
             color: start.selected || start.hovered ? Theme.rose : Theme.ivory
         }
     }
@@ -65,8 +74,8 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     // Two cached tints of one SVG, shared by every button on this output.
     FileView {
-        id: eclipse
-        path: Prefs.base + "/shell/assets/eclipse.svg"
+        id: sakura
+        path: Prefs.base + "/shell/assets/sakura.svg"
         blockLoading: true
         function tinted(ink: color): string {
             return "data:image/svg+xml," + encodeURIComponent(text().replace("currentColor", ink.toString()));
@@ -79,9 +88,9 @@ PanelWindow { // qmllint disable uncreatable-type
         property Item mark: null
         x: start.x + start.width + 17
         anchors.verticalCenter: parent.verticalCenter
-        readonly property int pitch: root.compact ? 30 : 34
+        readonly property int pitch: root.compact ? 32 : Theme.panelIcon + 19
         width: Math.max(0, Math.min(root.spaces.length, Math.floor(root.width * 0.34 / pitch)) * pitch - spacing)
-        height: 30; spacing: 4
+        height: Theme.buttonHeight; spacing: 4
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -92,7 +101,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: ws
             required property var modelData
             width: workspaces.pitch - workspaces.spacing
-            height: 30
+            height: workspaces.height
             selected: modelData.is_active
             description: Prefs.tr("Рабочий стол ", "Workspace ") + modelData.idx
             onHoveredChanged: {
@@ -105,11 +114,15 @@ PanelWindow { // qmllint disable uncreatable-type
             }
             Image {
                 anchors { centerIn: parent; verticalCenterOffset: -1 }
-                width: root.compact ? 18 : 20
+                width: Theme.panelIcon + (root.compact ? 1 : 3)
                 height: width
-                // Extra samples keep the corona sharp at fractional output scales.
+                rotation: ws.selected ? 18 : ws.hovered ? -16 : 0
+                scale: ws.selected ? 1.05 : ws.hovered ? 1 : 0.82
+                Behavior on rotation { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }
+                // Supersample the petal cuts at fractional scales.
                 sourceSize: Qt.size(2 * width, 2 * height)
-                source: ws.selected ? eclipse.activeIcon : eclipse.idleIcon
+                source: ws.selected ? sakura.activeIcon : sakura.idleIcon
             }
             Rectangle {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
@@ -120,11 +133,11 @@ PanelWindow { // qmllint disable uncreatable-type
             }
         }
     }
-    // One passive label for the strip, independent of the number of workspaces.
+    // A single tooltip serves the tray and workspace buttons.
     PopupWindow {
         id: hint
         readonly property var placement: anchor
-        readonly property var mark: Ui.view ? null : workspaces.mark
+        readonly property var mark: Ui.view ? null : workspaces.mark || statusRow.mark
         property bool shown: false
         visible: shown && !!mark
         grabFocus: false
@@ -138,8 +151,9 @@ PanelWindow { // qmllint disable uncreatable-type
         }
         Component.onCompleted: {
             placement.window = root;
-            placement.rect.x = Qt.binding(() => Math.round(workspaces.x - workspaces.contentX
-                + (mark ? mark.x + mark.width / 2 : 0)));
+            placement.rect.x = Qt.binding(() => mark ?
+                Math.round(Math.min(root.width - implicitWidth / 2 - 4,
+                    Math.max(implicitWidth / 2 + 4, mark.mapToItem(null, mark.width / 2, 0).x))) : 0);
             placement.rect.y = -6;
             placement.edges = Edges.Top;
             placement.gravity = Edges.Top;
@@ -158,7 +172,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     // Keep a task target and both margins even on a compact output.
     readonly property int pluginLimit: Math.max(0, Math.floor(
-        (statusRow.x - workspaces.x - workspaces.width - 66) / Math.max(1, Extensions.activeIds.length)))
+        (statusRow.x - workspaces.x - workspaces.width - 66) / Math.max(1, Extensions.left.length + Extensions.right.length)))
     PluginStrip {
         id: leftStrip
         anchors { left: workspaces.right; leftMargin: 5; verticalCenter: parent.verticalCenter }
@@ -181,7 +195,7 @@ PanelWindow { // qmllint disable uncreatable-type
         id: taskList
         visible: !notice.text
         anchors { left: leftStrip.right; leftMargin: 7; right: rightStrip.left; rightMargin: 11; verticalCenter: parent.verticalCenter }
-        height: 32; spacing: 4
+        height: Theme.buttonHeight; spacing: 4
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -193,7 +207,7 @@ PanelWindow { // qmllint disable uncreatable-type
             required property var modelData
             readonly property var app: Apps.forWindow(modelData.app_id)
             width: !Prefs.desktop.labels ? 38 : Math.max(34, Math.min(166, Math.floor((taskList.width + 4) / Math.max(1, taskList.count)) - 4))
-            height: 32
+            height: taskList.height
             selected: modelData.is_focused
             description: modelData.title || app?.name || modelData.app_id || ""
             onClicked: {
@@ -203,15 +217,15 @@ PanelWindow { // qmllint disable uncreatable-type
             AppIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 x: task.width < 80 ? (parent.width - size) / 2 : 8
-                size: 18
+                size: Theme.panelIcon
                 icon: task.app?.icon || ""
             }
             Label {
-                x: 34; width: Math.max(0, parent.width - 40)
+                x: Theme.panelIcon + 16; width: Math.max(0, parent.width - x - 6)
                 visible: parent.width >= 80
                 anchors.verticalCenter: parent.verticalCenter
                 text: task.description
-                font.pixelSize: 12
+                font.pixelSize: Theme.panelHeight >= 50 ? 14 : 13
                 color: task.selected ? Theme.text : Theme.muted
             }
             Rectangle {

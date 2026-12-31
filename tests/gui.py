@@ -17,7 +17,7 @@ from nested import Nested, REPO, until
 def key_view(session, key, view):
     session.key(key)
     session.expect(view)
-    time.sleep(.23)
+    time.sleep(.32)
 
 
 def check_windows(d):
@@ -42,7 +42,7 @@ def check_windows(d):
     time.sleep(.25)
     windows = d.ipc("Windows")
     assert all(w["app_id"] == "foot" for w in windows)
-    assert all(w["layout"]["window_size"] == [665, 686] for w in windows), windows
+    assert all(w["layout"]["window_size"] == [665, 676] for w in windows), windows
     assert d.status()["windows"] == 2
     d.key("Alt_L+Left")
     until(lambda: d.ipc("FocusedWindow")["id"] == first["id"], what="keyboard focus")
@@ -73,7 +73,7 @@ def check_windows(d):
     check_switcher(d)
     d.key("Alt_L+2")
     until(lambda: d.status()["visibleSpaces"] == [1, 2], what="active + occupied")
-    d.click(148, 747)
+    d.click(158, 747)
     until(lambda: d.status()["visibleSpaces"] == [1], what="remove inactive empty workspace")
     d.key("Alt_L+2")
     until(lambda: any(s["idx"] == 2 and s["is_active"] for s in d.ipc("Workspaces")), what="workspace")
@@ -96,7 +96,7 @@ def check_nimb(d):
     d.move(680, 12)
     d.expect("nimb")
     time.sleep(.25)
-    d.move(682, 26)  # boundary between handle and controls
+    d.move(682, 34)  # boundary between handle and controls
     time.sleep(.4)
     assert d.status()["view"] == "nimb"
     d.move(680, 138)
@@ -128,7 +128,7 @@ def check_nimb(d):
         # A pure opacity animation would affect all three points together.
         # The seam appears while the shoulder and lower edge are still wallpaper.
         def extent():
-            return probe.strip(610, 26, 170), probe.strip(489, 26)
+            return probe.strip(610, 34, 254), probe.strip(458, 34)
         off, edge = extent()
         probe.hover(True)
         def partial():
@@ -152,7 +152,7 @@ def check_nimb(d):
         probe.hover(True)
         d.expect("nimb")
         until(lambda: extent()[1][0] >= 160, what="reopened Nimb")
-        assert max(probe.strip(610, 26)[:2]) >= 160
+        assert max(probe.strip(610, 34)[:2]) >= 160
         d.key("Escape")
         d.expect("")
         time.sleep(.25)
@@ -169,7 +169,7 @@ def settings_page(d, term, slug):
     d.x("type", "--delay", 20, term)
     d.key("Return")
     until(lambda: d.status()["page"] == slug, what=f"settings search {term} → {slug}")
-    time.sleep(.10)
+    time.sleep(.25)
 
 
 def pointer_click(d, x, y):
@@ -187,50 +187,78 @@ def check_plugins(d):
         return d.status()["plugins"]
 
     def items():
-        return json.loads(d.profile.with_name("plugins.json").read_bytes())["items"]
+        raw = json.loads(d.profile.with_name("extensions.json").read_bytes())
+        return {item["id"]: item for item in raw["items"]}
 
     click = partial(pointer_click, d)
     pid = d.pid()
-    assert not status()["loaded"] and not status()["sampling"]
-    key_view(d, "Alt_L+i", "settings")
-    settings_page(d, "plugins", "plugins")
-    click(927, 266)
-    until(lambda: status()["memoryReady"], what="real MemAvailable")
-    assert not status()["networkReads"]
-    click(610, 384)
-    until(lambda: items()[0]["options"]["interval"] == 1, what="system cadence")
-    click(919, 459)
-    until(lambda: status()["networkReads"] and status()["cpuReady"], what="both feeds")
-    click(865, 578)
-    until(lambda: items()[1]["options"]["units"] == "bits", what="bit rate option")
-    click(795, 461)
-    until(lambda: status()["right"] == ["network", "system"], what="panel order")
-    click(418, 383)
-    until(lambda: status()["left"] == ["network"], what="move left")
-    assert status()["cpuReady"] and status()["right"] == ["system"]
-    assert not status()["errors"] and d.pid() == pid
+    until(lambda: status()["cpuReady"] and status()["memoryReady"] and status()["networkReads"] >= 2,
+          what="shared sampler on fresh profile")
+    assert status()["cat"] in ("sleep", "walk", "run", "jump")
+    assert status()["right"] == ["cat"] and status()["nimb"] == ["system", "network"]
+    click(1060, 746)
+    until(lambda: d.status()["view"] == "plugin:cat", what="cat CPU popup")
     key_view(d, "Escape", "")
-    click(960, 746)
-    until(lambda: d.status()["view"] == "plugin:system", what="CPU popup")
-    click(1145, 746)
-    until(lambda: d.status()["view"] == "network", what="switch to standard network menu")
-    click(254, 746)
-    until(lambda: d.status()["view"] == "plugin:network", what="network popup")
-    click(155, 690)
+
+    key_view(d, "Alt_L+n", "nimb")
+    click(550, 260)
+    until(lambda: d.status()["nimbDetail"] == "system", what="system in Nimb")
+    key_view(d, "Escape", "nimb")
+    assert not d.status()["nimbDetail"]
+    click(802, 260)
+    until(lambda: d.status()["nimbDetail"] == "network", what="network in Nimb")
+    click(823, 58)
     d.expect("settings")
     assert d.status()["page"] == "network"
     settings_page(d, "plugins", "plugins")
-    click(921, 266)
-    until(lambda: status()["loaded"] == ["system"], what="network unload")
+    click(468, 474)
+    until(lambda: status()["left"] == ["system"], what="move system to panel")
+    click(625, 474)
+    until(lambda: items()["system"]["options"]["interval"] == 1, what="system cadence")
+    click(794, 398)
+    until(lambda: status()["loaded"] == ["system", "cat", "network"], what="move system up")
+    click(794, 536)
+    until(lambda: status()["loaded"] == ["system", "network", "cat"], what="move network up")
+    click(873, 474)
+    until(lambda: items()["network"]["options"]["units"] == "bits", what="bit rate option")
+    click(538, 474)
+    until(lambda: status()["right"] == ["network", "cat"], what="move network right")
+    assert not status()["nimb"] and status()["cpuReady"] and not status()["errors"] and d.pid() == pid
+    key_view(d, "Escape", "")
+
+    click(244, 746)
+    until(lambda: d.status()["view"] == "plugin:system", what="CPU popup")
+    click(1198, 746)
+    until(lambda: d.status()["view"] == "network", what="standard network menu")
+    click(917, 746)
+    until(lambda: d.status()["view"] == "plugin:network", what="network popup")
+    click(801, 687)
+    d.expect("settings")
+    assert d.status()["page"] == "network"
+    settings_page(d, "plugins", "plugins")
+    click(923, 260)
+    until(lambda: status()["loaded"] == ["network", "cat"], what="system unload")
+    assert status()["cpuReady"], "cat must keep the shared CPU source alive"
+    click(923, 398)
+    until(lambda: status()["loaded"] == ["cat"], what="network unload")
     assert not status()["networkReads"] and status()["sampling"]
-    click(921, 459)
+    click(923, 536)
     until(lambda: not status()["sampling"], what="last client unload")
     assert not status()["loaded"] and not status()["systemReads"]
-    assert not any(item["enabled"] for item in items())
+    assert not any(item["enabled"] for item in items().values())
+    # Leave the stock arrangement for the remaining panel and Nimb tests.
+    click(413, 336)
+    click(413, 474)
+    until(lambda: all(items()[key]["position"] == "nimb" for key in ("system", "network")),
+          what="return both monitors to Nimb")
+    for y in (260, 398, 536):
+        click(923, y)
+    until(lambda: status()["right"] == ["cat"] and status()["nimb"] == ["system", "network"],
+          what="re-enable modules")
     key_view(d, "Escape", "")
     assert d.pid() == pid and not d.status()["preferenceError"]
     d.checked_log()
-    print("PASS  Optional plugins, feeds, settings, order, position, both popups, deep link and unload")
+    print("PASS  Cat, shared feeds, Nimb details, deep links, position, order, popups, unload and return")
 
 
 def check_controls(d):
@@ -260,7 +288,7 @@ def check_controls(d):
     d.expect("")
     view("")
     # Right-aligned panel. The preview has no host audio, battery, or network.
-    for x, name in ((1055, "audio"), (1145, "network"), (1234, "bluetooth"),
+    for x, name in ((1162, "audio"), (1198, "network"), (1234, "bluetooth"),
                     (1271, "power"), (1322, "calendar")):
         click(x, 746)
         view(name)
@@ -273,7 +301,7 @@ def check_controls(d):
     assert d.status()["page"] == "bluetooth"
     d.key("Escape")
     d.expect("")
-    click(1145, 746)
+    click(1198, 746)
     view("network")
     d.key("Escape")
     view("")
@@ -296,9 +324,23 @@ def check_prefs(d):
     assert d.status()["wallpaper"] == "mist" and d.status()["motion"]
     key_view(d, "Alt_L+i", "settings")
     assert d.status()["page"] == "home"
-    d.click(540, 390)
+    d.click(492, 419)
     until(lambda: d.status()["page"] == "panel", what="Home to taskbar")
-    d.click(950, 555)
+    time.sleep(.28)
+    height = d.profile.with_name("panel.json")
+
+    def set_height(expected):
+        until(lambda: height.is_file() and json.loads(height.read_bytes())["height"] == expected
+              and d.status()["panelHeight"] == expected, what=f"panel height {expected}")
+        time.sleep(.22)  # Settings recenter when the panel reserves its new space.
+
+    d.click(973, 277)
+    set_height(60)
+    d.key("Home")
+    set_height(36)
+    d.x("key", "--delay", 25, *(["Right"] * 8))
+    set_height(44)
+    d.click(950, 559)
     extra = d.profile.with_name("interface.json")
     until(lambda: extra.exists() and json.loads(extra.read_text())["showDate"], what="date on taskbar")
     settings_page(d, "resolution", "display")
@@ -352,24 +394,24 @@ def check_prefs(d):
     state = d.status()
     assert state["lang"] == "en" and state["wallpaper"] == "grid" and not state["motion"]
     assert not state["profileError"] and not state["light"] and not state["windowMotion"]
-    assert json.loads(extra.read_text())["showDate"]
+    assert json.loads(extra.read_text())["showDate"] and state["panelHeight"] == 44
     probe = Probe(d)
     try:
         time.sleep(.3)
         for enter in (True, False):
-            old = probe.strip(610, 26)
+            old = probe.strip(610, 34)
             if enter:
                 probe.hover(True)
             else:
                 probe.chord("Escape")
             # Reduced motion must present the final state on the first change.
             def changed():
-                red = probe.strip(610, 26)
+                red = probe.strip(610, 34)
                 return red if red != old else None
             first = until(changed, interval=.003, what="instant transition")
             assert (max(first[:2]) >= 160 if enter else max(first) < 100), first
             time.sleep(.25)
-            assert first == probe.strip(610, 26), "intermediate animation frame in reduced motion"
+            assert first == probe.strip(610, 34), "intermediate animation frame in reduced motion"
         probe.hover(False)
     finally:
         probe.close(probe.display)
@@ -393,7 +435,7 @@ def check_prefs(d):
     d.click(940, 258)
     until(lambda: d.status()["motion"], what="motion restored")
     assert cached.read_bytes() == original.read_bytes()
-    d.click(306, 675)
+    d.click(306, 687)
     d.expect("keys")
     d.x("key", "--delay", 28, "Right", "Right", "Right", "Down", "Left", "Escape")
     d.expect("")
@@ -565,7 +607,7 @@ def check_region(d, width, scale):
     until(lambda: active() and active() != right, what="left window below collapsed Nimb")
     d.click(cx + round(75 * scale), round(94 * scale))
     until(lambda: active() == right, what="right window below collapsed Nimb")
-    d.move(cx - round(125 * scale), round(10 * scale))
+    d.move(cx - round(145 * scale), round(10 * scale))
     time.sleep(.12)
     assert not d.status()["view"], "transparent shoulder captured input"
     d.move(cx, round(10 * scale))
@@ -574,18 +616,18 @@ def check_region(d, width, scale):
     probe = Probe(d)
     try:
         for sign in (-1, 1):
-            # Check actual pixel bounds at both ends of the 420 logical-pixel rule.
-            x = cx + sign * round(203 * scale)
-            y = round(26 * scale)
+            # Check actual pixel bounds at both ends of the 480 logical-pixel rule.
+            x = cx + sign * round(232 * scale)
+            y = round(34 * scale)
             assert max(probe.strip(x, y - 2)[:6]) >= 140, (x, y, scale)
     finally:
         probe.close(probe.display)
-    d.move(cx, round(26 * scale))
+    d.move(cx, round(34 * scale))
     d.move(cx + round(180 * scale), round(125 * scale))
     time.sleep(.32)
     assert d.status()["view"] == "nimb"
     assert before == sizes(), "window resized while opening Nimb"
-    d.move(cx + round(225 * scale), round(123 * scale))
+    d.move(cx + round(252 * scale), round(123 * scale))
     d.expect("")
     time.sleep(.25)
     assert before == sizes(), "window resized while closing Nimb"

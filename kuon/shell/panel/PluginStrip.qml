@@ -12,7 +12,7 @@ Item {
     required property int limit
     required property bool compact
     readonly property int count: ids.length
-    height: 32
+    height: Theme.buttonHeight
     clip: true
     width: offset(count)
     Behavior on width { NumberAnimation { duration: Prefs.duration; easing.type: Easing.OutCubic } }

@@ -13,7 +13,8 @@ Row {
     required property string outputName
     required property bool compact
     anchors { right: parent.right; rightMargin: compact ? 7 : 12; verticalCenter: parent.verticalCenter }
-    spacing: compact ? 1 : 3
+    property Item mark: null
+    spacing: compact ? 1 : 2
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     component Indicator: Hit {
@@ -23,8 +24,12 @@ Row {
         property string title: ""
         property bool accent: false
         property bool online: true
-        height: 32
-        width: content.width + (status.compact ? 13 : 17)
+        height: Theme.buttonHeight
+        width: content.width + (status.compact ? 13 : 16)
+        onHoveredChanged: {
+            if (hovered) status.mark = button;
+            else if (status.mark === button) status.mark = null;
+        }
         selected: Ui.view === page && Ui.output === status.outputName
         onClicked: Ui.toggle(page, status.outputName)
         Row {
@@ -33,7 +38,7 @@ Row {
             spacing: 6
             Icon {
                 visible: !!button.glyph
-                name: button.glyph; size: 17
+                name: button.glyph; size: Theme.panelIcon
                 anchors.verticalCenter: parent.verticalCenter
                 ink: button.selected || button.accent ? Theme.rose : button.online ? Theme.ivory : Theme.muted
             }
@@ -43,7 +48,7 @@ Row {
                 width: button.page === "calendar" ? implicitWidth : Math.min(124, implicitWidth)
                 text: button.title
                 font.family: button.page === "network" ? Theme.sans : Theme.mono
-                font.pixelSize: button.page === "calendar" ? 14 : 12
+                font.pixelSize: button.page === "calendar" ? Math.max(14, Theme.panelIcon - 3) : 12
                 font.weight: button.page === "calendar" ? Font.DemiBold : Font.Normal
                 color: button.selected ? Theme.rose : button.online ? Theme.ivory : Theme.muted
             }
@@ -52,10 +57,9 @@ Row {
 
     Indicator {
         page: "audio"
-        description: Prefs.tr("Звук", "Sound")
+        description: Prefs.tr("Звук", "Sound") + (!online ? "" : Media.muted ? Prefs.tr(" · Выкл", " · Muted") : " · " + Media.volume + "%")
         glyph: Media.muted || !Media.audio ? "mute" : "sound"
         online: !!Media.audio
-        title: !online || status.compact ? "" : Media.muted ? Prefs.tr("Выкл", "Off") : Media.volume + "%"
         WheelHandler {
             enabled: !!Media.audio
             onWheel: event => Media.setVolume(Media.volume + (event.angleDelta.y > 0 ? 4 : -4))
@@ -66,7 +70,6 @@ Row {
         description: SystemInfo.connection
         glyph: !SystemInfo.network ? "offline" : SystemInfo.wifi ? "wifi" : "ethernet"
         online: !!SystemInfo.network
-        title: status.compact ? "" : SystemInfo.connection
     }
     Indicator {
         page: "bluetooth"; glyph: "bluetooth"; description: "Bluetooth"
@@ -90,6 +93,8 @@ Row {
     Rectangle { width: 1; height: 18; color: Theme.line; anchors.verticalCenter: parent.verticalCenter }
     Indicator {
         page: "calendar"
+        idle: Theme.layer
+        border.color: hovered || selected ? Theme.tint : Theme.edge
         title: Qt.formatDateTime(clock.date, (Prefs.desktop.showDate ? "dd.MM  " : "") + (Prefs.desktop.twelveHour ? "hh:mm AP" : "HH:mm"))
         description: Prefs.tr("Календарь", "Calendar")
     }

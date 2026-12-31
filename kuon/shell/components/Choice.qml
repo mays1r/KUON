@@ -7,6 +7,7 @@ import "../theme"
 Column {
     id: row
     property string title: ""
+    property bool dense: false
     property string option: ""
     required property var values
     property var labels: values
@@ -17,7 +18,7 @@ Column {
         if (option) Personal.request(option, values[index]);
         else picked(values[index]);
     }
-    spacing: 7
+    spacing: dense ? 4 : 7
     width: parent.width
 
     Note {
@@ -34,6 +35,7 @@ Column {
                 id: choice
                 required property int index
                 width: Math.min(row.width, Math.max(52, implicitWidth + 5))
+                inset: row.dense ? 6 : 10
                 label: String(row.labels[index] ?? "")
                 selected: row.values[index] === row.current
                 idle: Theme.raised

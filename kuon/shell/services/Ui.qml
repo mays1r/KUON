@@ -11,6 +11,8 @@ Singleton {
     property string output: ""
     property string route: "home"
     property real pluginCenter: 0
+    property string nimbDetail: ""
+    onViewChanged: if (view !== "nimb") nimbDetail = ""
     readonly property string plugin: view.startsWith("plugin:") ? view.slice(7) : ""
     readonly property bool popup: !!plugin || ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
 

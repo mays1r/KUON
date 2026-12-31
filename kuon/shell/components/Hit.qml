@@ -24,7 +24,7 @@ Rectangle {
     opacity: enabled ? 1 : 0.45
     Behavior on color { ColorAnimation { duration: Prefs.fast } }
     transform: Translate {
-        y: hit.pressed ? 1.5 : 0
+        y: hit.pressed && Prefs.motion ? 1.5 : 0
         Behavior on y { NumberAnimation { duration: Prefs.motion ? 84 : 0; easing.type: Easing.OutQuad } }
     }
     Accessible.role: Accessible.Button

@@ -48,9 +48,9 @@ function catalog(ru) {
     tab("style","StylePage","Внешний вид","Appearance","палитра цвет акцент размер интерфейс theme accent color size scale",
         "Акцент меняет цвет элементов KUON и рамки фокуса Niri. Размер меню не влияет на масштаб приложений.",
         "The accent sets the colour of KUON controls and the Niri focus ring. Menu size leaves application scaling unchanged.");
-    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия значки затмение рабочие столы пустые panel clock time date labels icons eclipse desktops workspaces empty",
-        "Наведите указатель на символ затмения, чтобы увидеть номер стола. Если «Все столы» выключены, видны только текущий стол и столы с окнами.",
-        "Hover over an eclipse to see the workspace number. With Show all workspaces off, only the active workspace and those with windows appear.");
+    tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия значки сакура лепесток цветок высота размер рабочие столы пустые panel clock time date labels icons blossom sakura height size desktops workspaces empty",
+        "Цветок отмечает рабочий стол. Наведите указатель, чтобы увидеть номер. Если «Все столы» выключены, видны только текущий стол и столы с окнами.",
+        "Hover over a blossom to see its workspace number. With Show all workspaces off, only the active workspace and those with windows appear.");
     tab("start","StartMode","Пуск","Start","меню компактный расширенный compact expanded launcher menu",
         "Начните печатать в Пуске, чтобы открыть поиск. Избранное доступно в списке приложений и в расширенном меню.",
         "Type in Quick Start to search. Your pins are available in the app list and the expanded menu.");
@@ -82,9 +82,9 @@ function catalog(ru) {
         "Розовая рамка указывает клавиатурный фокус. Выбранное значение выделяется фоном и отметкой.",
         "The rose outline follows keyboard focus. Selection uses a filled background and a mark.");
     group("plugins","Плагины","Plugins");
-    tab("plugins","Plugins","Встроенные","Built-in","плагины расширения системный сетевой монитор сеть скорость трафик память озу процессор extensions plugins system monitor network monitor cpu ram traffic upload download",
-        "Слева — после рабочих столов, справа — перед индикаторами. Стрелки задают порядок внутри каждой части панели. Выключенный плагин выгружается.",
-        "Left places a monitor after workspaces, right before the status icons. Arrows set the order within each side. Switching a plugin off unloads it.");
+    tab("plugins","Plugins","Встроенные","Built-in","плагины расширения котик котик.exe нимб kitty.exe cat nimb системный сетевой монитор сеть скорость трафик память озу процессор extensions plugins system monitor network monitor cpu ram traffic upload download",
+        "Нимб открывается у верхнего края экрана. На панели слева находятся рабочие столы, справа — индикаторы. Стрелки меняют порядок плагинов в выбранном месте.",
+        "Open Nimb at the top of the screen. On the panel, Left follows workspaces and Right precedes status icons. Arrows set the order within each area.");
     group("update","Обновления","Updates");
     tab("updates","Updates","Обновления","Updates","github версия обновить проверить откат журнал релиз changelog upgrade rollback release",
         "KUON проверяет тег, коммит, результат сборки и состав файлов. Для перехода на установленную версию войдите заново.",

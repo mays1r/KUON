@@ -1,20 +1,45 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../theme"
 import "../components"
 import "../services"
 
 Column {
-    spacing: 8
+    spacing: 6
     component Setting: Toggle {
         required property string option
         width: parent.width
         checked: Prefs.desktop[option]
         onClicked: Personal.request(option, !checked)
     }
-    Heading { width: parent.width; text: Prefs.tr("Панель задач", "Taskbar"); hint: Theme.panelHeight + " px" }
-    Setting { option: "compactPanel"; title: Prefs.tr("Компактная панель", "Compact taskbar") }
+    Heading { width: parent.width; text: Prefs.tr("Панель задач", "Taskbar"); hint: "36–60 px" }
+    RangeBar {
+        id: size
+        width: parent.width
+        height: 57
+        from: 36; to: 60
+        label: Prefs.tr("Высота панели", "Panel height")
+        value: Prefs.panelHeight
+        displayValue: value + " px"
+        property bool changed: false
+        function commit() {
+            if (!changed) return;
+            changed = false;
+            Personal.request("panelHeight", value);
+        }
+        onMoved: next => {
+            if (Prefs.restoring || next === value) return;
+            Prefs.panelDraft = next;
+            changed = true;
+            if (!sliding) save.restart();
+        }
+        onSlidingChanged: {
+            if (sliding) save.stop();
+            else commit();
+        }
+        Timer { id: save; interval: 185; onTriggered: size.commit() }
+        Component.onDestruction: commit()
+    }
     Setting { option: "labels"; title: Prefs.tr("Подписи окон при наличии места", "Window titles when space permits") }
     Setting { option: "panelAccent"; title: Prefs.tr("Акцентная линия сверху", "Accent line along the top") }
     Heading { width: parent.width; text: Prefs.tr("Рабочие столы", "Workspaces"); hint: Prefs.mod + "+1…9" }

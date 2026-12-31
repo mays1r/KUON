@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import statistics as stats
+import sys
 import time
 
 from nested import Nested, REPO, until
@@ -49,7 +50,7 @@ class Probe:
         assert all(self.keys.values())
         self.legacy = (REPO / "kuon/VERSION").read_text().strip() == "0.1.0"
         self.trigger_y = 745 if self.legacy else 12
-        self.accent_y = 544 if self.legacy else 26
+        self.accent_y = 544 if self.legacy else 34
 
     def hover(self, enter):
         x, y = (683, self.trigger_y) if enter else (200, 300)
@@ -73,7 +74,7 @@ class Probe:
             self.free(image)
 
     def sample(self, key):
-        x, y = {"a": (63, 279), "space": (465, 144), "i": (188, 32)}[key]
+        x, y = {"a": (63, 277), "space": (465, 143), "i": (188, 40)}[key]
         if self.legacy:
             x, y = {"a": (63, 124), "space": (465, 144), "i": (350, 133)}[key]
         # Search descends from above. Start rises from the bottom edge.
@@ -194,8 +195,16 @@ def timings(d, rounds):
 def measure_idle(d, seconds):
     # Keep protocol tracing out of the latency measurements. Restrict it to the
     # shell in this throwaway preview. The log is removed when the test ends.
+    # Measure deep idle separately from the animated stock panel, which
+    # tests/extension_cost.py measures with the same real desktop workload.
+    if d.status().get("plugins", {}).get("loaded"):
+        sys.path.insert(0, str(REPO / "kuon/lib"))
+        import personal
+        for name in d.status()["plugins"]["loaded"]:
+            personal.save(d.profile, "plugin", [name, "enabled", False])
     trace = d.work / "wayland.log"
     d.restart(["sh", "-c", 'exec env WAYLAND_DEBUG=client kuon-shell 2>"$1"', "trace", str(trace)])
+    assert not d.status().get("plugins", {}).get("sampling")
     pid = d.pid()
     niri_pid = int(d.sock.stem.rsplit(".", 1)[1])
     assert (Path("/proc") / str(niri_pid) / "comm").read_text().strip() == "niri"

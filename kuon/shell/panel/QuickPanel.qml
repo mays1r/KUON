@@ -34,7 +34,10 @@ PopupWindow {
                              Math.round((Math.max(110, loader.height) + 88) * zoom))
     visible: shown
     onVisibleChanged: {
-        if (visible) Qt.callLater(() => page?.forceActiveFocus());
+        if (visible) {
+            enter.restart();
+            Qt.callLater(() => page?.forceActiveFocus());
+        }
         else if (shown) Ui.close();
     }
     Frame {
@@ -44,6 +47,13 @@ PopupWindow {
         width: Math.floor(popup.width / scale)
         height: Math.floor(popup.height / scale)
         focus: true
+        property real reveal: 1
+        opacity: 0.4 + .6 * reveal
+        transform: Translate { y: 9 * (1 - menu.reveal) }
+        NumberAnimation {
+            id: enter; target: menu; property: "reveal"
+            from: 0; to: 1; duration: Prefs.duration; easing.type: Easing.OutCubic
+        }
         Keys.onEscapePressed: Ui.close()
         PageScroll {
             id: scroll

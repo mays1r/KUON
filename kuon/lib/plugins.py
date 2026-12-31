@@ -13,23 +13,32 @@ INTERVAL = dict(key="interval", title=["Обновление", "Refresh"], defau
 # Order in the catalog is the default order. Manifests belong to the verified
 # application, independently of the configuration that travels with a profile.
 BUILTINS = (
-    dict(id="system", module="SystemMonitor", api=1, version="1.0.0", icon="cpu",
+    dict(id="cat", module="Cat", api=1, version="1.0.0", icon="cat",
+         positions=["left", "right"], name=["котик.exe", "kitty.exe"],
+         description=["Движение меняется с загрузкой CPU.",
+                      "Activity follows processor load."],
+         parameters=[INTERVAL, dict(key="caption", title=["Подпись", "Caption"], default=True,
+                                    values=[True, False], labels=[["Да", "On"], ["Нет", "Off"]])]),
+    dict(id="system", module="SystemMonitor", api=1, version="1.1.0", icon="cpu",
+         positions=["nimb", "left", "right"],
          name=["Системный монитор", "System Monitor"],
-         description=["Загрузка процессора и занятая оперативная память.",
+         description=["Загрузка CPU и занятая память.",
                       "Processor load and memory in use."],
          parameters=[INTERVAL, dict(key="memory", title=["Память", "Memory"], default="percent",
                                     values=["percent", "used"], labels=[["%", "%"], ["ГиБ", "GiB"]])]),
-    dict(id="network", module="NetworkMonitor", api=1, version="1.0.0", icon="traffic",
+    dict(id="network", module="NetworkMonitor", api=1, version="1.1.0", icon="traffic",
+         positions=["nimb", "left", "right"],
          name=["Сетевой монитор", "Network Monitor"],
-         description=["Скорость приёма и передачи по активному интерфейсу.",
-                      "Download and upload rates on the active interface."],
+         description=["Приём и передача по активному интерфейсу.",
+                      "Download and upload on the active interface."],
          parameters=[INTERVAL, dict(key="units", title=["Скорость", "Speed"], default="bytes",
                                     values=["bytes", "bits"], labels=[["Б/с", "B/s"], ["бит/с", "bit/s"]])]),
 )
 
 
 def default(spec):
-    return dict(id=spec["id"], api=spec["api"], enabled=False, position="right",
+    return dict(id=spec["id"], api=spec["api"], enabled=True,
+                position="nimb" if "nimb" in spec["positions"] else "right",
                 options={p["key"]: p["default"] for p in spec["parameters"]})
 
 
@@ -44,7 +53,7 @@ def compatible(spec):
 def valid(item, spec):
     return (item.keys() == {"id", "api", "enabled", "position", "options"}
             and type(item["api"]) is int and item["api"] == spec["api"]
-            and type(item["enabled"]) is bool and item["position"] in ("left", "right")
+            and type(item["enabled"]) is bool and item["position"] in spec["positions"]
             and isinstance(item["options"], dict)
             and item["options"].keys() == {p["key"] for p in spec["parameters"]}
             and all(type(item["options"][p["key"]]) is type(p["default"])
@@ -72,8 +81,12 @@ def entries(data, *, archive=False):
 
 
 def read(profile):
-    path = profile.with_name("plugins.json")
-    safe_directory(path.parent)
+    # 0.3.0 only knows its two panel monitors and rejects other records in
+    # backups. Seed the new preferences from it without touching that file.
+    safe_directory(profile.parent)
+    path = profile.with_name("extensions.json")
+    if not path.is_symlink() and not path.exists():
+        path = profile.with_name("plugins.json")
     if path.is_symlink():
         raise ValueError("Refusing linked plugin preferences")
     saved = {}
@@ -95,7 +108,7 @@ def presentation(profile):
     for spec in BUILTINS:
         item = saved[spec["id"]]
         available = compatible(spec) and valid(item, spec)
-        catalog.append(dict(spec, available=available, state=item if available else default(spec)))
+        catalog.append(dict(spec, available=available, state=item if available else dict(default(spec), enabled=False)))
     order = [key for key in saved if any(p["id"] == key for p in catalog)]
     return dict(catalog=catalog, order=order, error=len(order) != len(saved))
 

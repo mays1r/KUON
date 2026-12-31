@@ -10,9 +10,13 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
+    readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software
+    readonly property bool solid: name === "play" || name === "pause"
+
     // An original 24-unit set. No dependency on a patched system font.
     function pathFor(key) {
         switch (key) {
+        case "cat": return "M4 12 4 4 9 8Q12 7 15 8L20 4V12Q23 21 12 21T4 12 M8 13V14 M16 13V14 M11 17H13";
         case "plugins": return "M3 3H10V10H3Z M14 14H21V21H14Z M3 14H10V21H3Z M14 7H22 M18 3V11";
         case "cpu": return "M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22";
         case "traffic": return "M7 3V20L3 16 M7 20L11 16 M17 21V4L13 8 M17 4L21 8";
@@ -63,14 +67,27 @@ Item {
         }
     }
 
+    // The software scene graph can paint a Shape through a Flickable clip.
+    // Its Image path respects the clip, including at fractional scales.
+    Image {
+        anchors.fill: parent
+        visible: canvas.software
+        sourceSize: Qt.size(canvas.size * 2, canvas.size * 2)
+        source: !visible || !canvas.name ? "" : "data:image/svg+xml," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">'
+            + '<path fill="' + (canvas.solid ? canvas.ink : "none") + '" stroke="' + canvas.ink
+            + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="'
+            + canvas.pathFor(canvas.name) + '"/></svg>')
+    }
     Shape {
+        visible: !canvas.software
         width: 24
         height: 24
         anchors.centerIn: parent
         scale: canvas.size / 24
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: ["play", "pause"].includes(canvas.name) ? canvas.ink : "transparent"
+            fillColor: canvas.solid ? canvas.ink : "transparent"
             strokeColor: canvas.ink
             strokeWidth: 1.75
             capStyle: ShapePath.RoundCap

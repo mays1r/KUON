@@ -10,11 +10,11 @@ Rectangle {
     topRightRadius: 9
     gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: "#2a1e28" }
+        GradientStop { position: 0; color: Theme.selected }
         GradientStop { position: 0.8; color: Theme.card }
     }
     Rectangle { width: 3; height: parent.height; color: Theme.tint; radius: 1 }
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#3e2b37" }
+    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
     Label {
         id: label
         anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }

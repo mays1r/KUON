@@ -8,6 +8,7 @@ import "../services"
 Row {
     id: swatches
     property bool dense: false
+    property int swatchHeight: 40
     spacing: 6; width: parent.width
     Repeater {
         model: ["rose", "wine", "iris"]
@@ -15,7 +16,7 @@ Row {
             id: option
             required property int index
             required property string modelData
-            width: Math.floor((parent.width - 12) / 3); height: swatches.dense ? 40 : 73
+            width: Math.floor((parent.width - 12) / 3); height: swatches.dense ? swatches.swatchHeight : 73
             description: Prefs.ru ? ["Пыльная роза", "Кармин", "Ирис"][index]
                                   : ["Dusty rose", "Carmine", "Iris"][index]
             selected: Prefs.desktop.accent === modelData

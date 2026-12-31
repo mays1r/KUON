@@ -40,6 +40,12 @@ Plugin {
             secondLabel: "↑"; secondValue: monitor.upload
         }
     }
+    island: Component {
+        Summary {
+            first: Prefs.tr("↓ Приём", "↓ Down"); second: Prefs.tr("↑ Передача", "↑ Up")
+            primary: monitor.download; secondary: monitor.upload
+        }
+    }
     details: Component {
         Column {
             id: page

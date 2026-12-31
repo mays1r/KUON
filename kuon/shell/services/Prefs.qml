@@ -22,9 +22,20 @@ Singleton {
     readonly property bool compactStart: desktop.start !== "expanded"
     readonly property bool remappedS: [desktop.terminalKey, desktop.browserKey, desktop.nimbKey].includes("S")
     readonly property string settingsShortcut: mod + (remappedS ? "+I" : "+S")
-    readonly property bool compactPanel: desktop.compactPanel ?? false
+    property int panelDraft: 0
+    readonly property int panelHeight: panelDraft || desktop.panelHeight || 44
     Binding { target: Theme; property: "accent"; value: root.desktop.accent || "rose" }
-    Binding { target: Theme; property: "compact"; value: root.compactPanel }
+    Binding { target: Theme; property: "panelHeight"; value: root.panelHeight }
+    Connections {
+        target: Personal
+        function onFailedChanged() {
+            if (Personal.failed && Personal.action === "panelHeight"
+                    && !Personal.queue.some(request => request.key === "panelHeight")) root.panelDraft = 0;
+        }
+        function onApplied(key) {
+            if (key === "panelHeight" && root.desktop.panelHeight === root.panelDraft) root.panelDraft = 0;
+        }
+    }
     property var personal: JSON.parse(Quickshell.env("KUON_PERSONAL") || "{}")
     readonly property string wallpaper: personal.wallpaper || data.wallpaper
     readonly property string customImage: personal.imported ? Quickshell.env("KUON_WALLS") + "/" + personal.imported : ""

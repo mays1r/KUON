@@ -31,6 +31,14 @@ Plugin {
             secondLabel: "RAM"; secondValue: monitor.memoryText
         }
     }
+    island: Component {
+        Summary {
+            first: "CPU"; second: "RAM"
+            primary: monitor.cpuText; secondary: monitor.memoryText
+            firstFill: monitor.host?.cpu?.percent ?? 0
+            secondFill: monitor.ram?.percent ?? 0
+        }
+    }
     details: Component {
         Column {
             id: page

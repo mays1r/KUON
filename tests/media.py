@@ -127,21 +127,21 @@ def check(d, stack):
     until(lambda: mpv_paused(control) is False, what="resume the silent audio stream")
     d.run_cmd("wpctl", "set-volume", sink, "46%")
     until(lambda: d.status()["volume"] == 46, what="external sink change in Nimb")
-    d.move(633, 167)
+    d.move(667, 179)
     d.x("mousedown", 1)
     try:
         d.move(610, 430)
         time.sleep(.55)
         assert d.status()["view"] == "nimb", "Nimb closed during a pointer grab"
-        d.move(717, 167)
+        d.move(725, 179)
     finally:
         d.x("mouseup", 1)
     until(lambda: d.status()["volume"] == 63, what="slider volume")
     volume = d.run_cmd("wpctl", "get-volume", sink)
     assert re.search(r"\b0\.63\b", volume), volume
-    d.click(504, 167)
+    d.click(475, 179)
     until(lambda: "MUTED" in d.run_cmd("wpctl", "get-volume", sink), what="sink mute")
-    d.click(504, 167)
+    d.click(475, 179)
     until(lambda: "MUTED" not in d.run_cmd("wpctl", "get-volume", sink), what="sink unmute")
     d.move(50, 70)
     d.expect("")

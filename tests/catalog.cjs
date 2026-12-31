@@ -33,12 +33,26 @@ for (const ru of [true, false]) {
     assert.equal(items.length, new Set(items.map(page => page.id)).size);
     for (const page of items)
         assert(fs.existsSync("kuon/shell/settings/" + page.file + ".qml"), page.file);
-    for (const [query, route] of [["плагины","plugins"], ["network monitor","plugins"], ["сетевой монитор","plugins"], ["plugins","plugins"], ["backup","backups"], ["копии","backups"], ["workspaces","panel"], ["затмение","panel"], ["eclipse","panel"], ["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
+    for (const [query, route] of [["плагины","plugins"], ["network monitor","plugins"], ["сетевой монитор","plugins"], ["plugins","plugins"], ["backup","backups"], ["копии","backups"], ["workspaces","panel"], ["сакура","panel"], ["height","panel"],
+            ["котик.exe","plugins"], ["kitty.exe","plugins"], ["nimb","plugins"], ["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
             ["taskbar","panel"], ["акцент","style"], ["затемнение","wallpaper"], ["мышь","pointer"],
             ["cursor","cursors"], ["gaps","layout"], ["motion","motion"], ["звук","audio"], ["пуск","start"]])
         assert.equal(pages.match(groups, query)[0].id, route, query);
 }
 console.log("Settings destinations and bilingual search passed");
+
+const cat = Object.create(null);
+vm.runInNewContext(fs.readFileSync("kuon/shell/plugins/CatMotion.js", "utf8"), cat);
+for (const invalid of [null, undefined, NaN, -1, 101, "10"])
+    assert.equal(cat.stage(invalid, 3), -1);
+for (const [value, gait] of [[0,0], [11,0], [12,1], [34,1], [35,2], [69,2], [70,3], [100,3]])
+    assert.equal(cat.stage(value, -1), gait);
+for (const [gait, threshold] of [[1,12], [2,35], [3,70]]) {
+    assert.equal(cat.stage(threshold - 1, gait), gait);
+    assert.equal(cat.stage(threshold - 2, gait), gait - 1);
+}
+assert.equal(cat.stage(0, 3), 0);
+console.log("Cat activity thresholds and hysteresis passed");
 
 const samples = Object.create(null);
 vm.runInNewContext(fs.readFileSync("kuon/shell/plugins/Samples.js", "utf8"), samples);

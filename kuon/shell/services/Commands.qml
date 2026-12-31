@@ -29,13 +29,13 @@ IpcHandler {
             lang: Prefs.data.language, motion: Prefs.motion, wallpaper: Prefs.wallpaper,
             page: Ui.route, compact: Prefs.compactStart, listStart: Prefs.desktop.listStart,
             settingsKey: Prefs.settingsShortcut, windowMotion: Prefs.desktop.windowMotion,
-            accent: Prefs.desktop.accent, gaps: Prefs.desktop.gaps, panelCompact: Prefs.compactPanel,
+            accent: Prefs.desktop.accent, gaps: Prefs.desktop.gaps, panelHeight: Prefs.panelHeight,
             saving: Personal.busy, preferenceError: Personal.failed, favorites: Apps.favorites.length,
             profileError: Prefs.error, audio: !!Media.audio, volume: Media.volume,
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,
             light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls,
             visibleSpaces: Niri.panelSpaces(Niri.focusedOutput, Prefs.desktop.occupiedOnly).map(s => s.idx),
-            plugins: Extensions.status(),
+            plugins: Extensions.status(), nimbDetail: Ui.nimbDetail,
             winMode: Prefs.desktop.winMode, winStatus: WinKey.status, winHelp: Ui.winHelp
         });
     }

@@ -136,9 +136,11 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
-    if key in ("plugin", "winMode") or key in desktop.INTERFACE:
+    if key in ("plugin", "winMode", "panelHeight") or key in desktop.INTERFACE:
         if key == "plugin":
-            atomic(profile.with_name("plugins.json"), plugins.change(profile, value))
+            atomic(profile.with_name("extensions.json"), plugins.change(profile, value))
+        elif key == "panelHeight":
+            atomic(profile.with_name("panel.json"), desktop.check_panel({"height": value}))
         elif key == "winMode":
             if value not in desktop.WIN_MODES or (value == "gestures" and os.getenv("KUON_PREVIEW") != "0"):
                 raise ValueError("Invalid Win gesture preference")

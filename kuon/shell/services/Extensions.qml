@@ -18,12 +18,13 @@ Singleton {
     readonly property var activeIds: order.filter(id => !!live[id])
     readonly property var left: activeIds.filter(id => info(id).state.position === "left")
     readonly property var right: activeIds.filter(id => info(id).state.position === "right")
+    readonly property var nimb: activeIds.filter(id => info(id).state.position === "nimb")
 
     function info(id) { return catalog.find(entry => entry.id === id); }
     function label(pair) { return pair ? pair[Prefs.ru ? 0 : 1] : ""; }
     function set(id, field, value) { Personal.request("plugin", [id, field, value]); }
     function status() {
-        return {loaded: activeIds, left, right, errors: Object.keys(errors),
+        return {loaded: activeIds, left, right, nimb, cat: live.cat?.activity ?? "", errors: Object.keys(errors),
                 sampling: samples?.scheduled || false,
                 systemReads: samples?.system?.count || 0, networkReads: samples?.network?.count || 0,
                 cpuReady: samples?.system?.cpu?.percent != null,
@@ -52,6 +53,7 @@ Singleton {
                 const plugin = root.live[mounted];
                 if (mounted && plugin) {
                     if (Ui.plugin === mounted) Ui.close();
+                    if (Ui.nimbDetail === mounted) Ui.nimbDetail = "";
                     const rest = Object.assign({}, root.live);
                     delete rest[mounted];
                     root.live = rest;
@@ -88,7 +90,7 @@ Singleton {
             onLoaded: {
                 const plugin = item as Plugin;
                 if (!plugin || plugin.api !== spec.api || plugin.pluginId !== key
-                        || !plugin.widget || !plugin.details) {
+                        || !plugin.widget || !plugin.details || (spec.positions.includes("nimb") && !plugin.island)) {
                     fail();
                     return;
                 }

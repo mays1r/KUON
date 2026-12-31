@@ -16,10 +16,12 @@ These three photographs were released under [Creative Commons Zero 1.0](https://
 
 | Asset | Origin |
 | --- | --- |
-| [KUON mark](../kuon/shell/assets/mark.svg) | Original vector drawing for KUON. |
+| [KUON mark](../kuon/shell/assets/mark.svg) | Original folded K and four-point star drawn for KUON. |
 | [Background gradients](../kuon/shell/assets/paper.svg) and [grid](../kuon/shell/components/GridLines.qml) | Static SVG and QML geometry written for this project. |
 | [Higan portrait](../kuon/shell/assets/higan.png) | Legacy illustration from 0.1.0, originally generated with OpenAI image generation. Kept for compatibility with profiles that selected Higan. Fresh profiles use Mist. |
-| [Workspace eclipse](../kuon/shell/assets/eclipse.svg) | Original 24-unit SVG with an offset disc and a single flare. The taskbar shares its active and muted colours across all workspaces. |
+| [Workspace blossom](../kuon/shell/assets/sakura.svg) | Original five-petal cherry blossom. KUON tints and turns the active flower. The former eclipse remains in the package for in-place updates. |
+| [Taskbar kitten](../kuon/shell/assets/cat.png) | Original pixel artwork. [Source](../tools/kitten.cjs) draws 32 poses in one 288 × 104 atlas at build time. |
+| [Settings portrait](../kuon/shell/assets/kitten.jpg) | Original kitten and flower portrait created for KUON with OpenAI image generation. |
 | [Interface icons](../kuon/shell/components/Icon.qml) | Original paths on a 24-unit grid. |
 | [Screenshots](screenshots/) | Captures of the running software. Program names, icons and trademarks belong to their respective owners. |
 

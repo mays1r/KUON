@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 · 2026-12-31 · Black Archive
+
+- Open Settings for a live profile header, illustrated plugin shortcut, eight quick links and appearance controls.
+- Click **kitty.exe** on the taskbar for CPU usage. Its four animated poses follow the shared system sample and respect reduced motion.
+- Find system and network details inside the larger Nimb. Change their location or turn any built-in off in Plugins.
+- A folded K marks Start. Cherry blossoms track active and occupied workspaces. Adjust the panel from 36 to 60 px under Personalization → Taskbar.
+- Keep existing monitor choices, shortcuts and compact panel height from 0.3.0. Portable backups include panel height and plugin settings.
+
 ## 0.3.0 · 2026-12-31 · Extensions
 
 - Added **Settings → Plugins** with two optional panel buttons. Both are off by default. Choose a side, order, update interval and units without restarting KUON.

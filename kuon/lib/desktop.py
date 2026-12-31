@@ -78,13 +78,33 @@ def win_mode(profile):
     return "off"
 
 
+def check_panel(data):
+    if (not isinstance(data, dict) or data.keys() != {"height"}
+            or type(data["height"]) is not int or not 36 <= data["height"] <= 60):
+        raise ValueError("Invalid panel height")
+    return data
+
+
+def panel_height(profile, options):
+    # The legacy compact flag remains readable by a rolled-back shell.
+    path = profile.with_name("panel.json")
+    try:
+        safe_directory(path.parent)
+        if not path.is_symlink() and path.is_file() and path.stat().st_size <= 128:
+            return check_panel(json.loads(path.read_bytes()))["height"]
+    except (OSError, ValueError, RecursionError):
+        pass
+    return 36 if options["compactPanel"] else 44
+
+
 def presentation(profile, options):
     # A damaged optional file must not block login or other preferences.
     try:
         extra = interface(profile)
     except (OSError, ValueError, RecursionError):
         extra = INTERFACE
-    return options | extra | {"winMode": win_mode(profile), "plugins": plugins.presentation(profile)}
+    return options | extra | {"winMode": win_mode(profile), "panelHeight": panel_height(profile, options),
+                              "plugins": plugins.presentation(profile)}
 
 
 class Conflict(ValueError):

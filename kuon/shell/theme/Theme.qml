@@ -4,7 +4,7 @@ import QtQuick
 
 QtObject {
     property string accent: "rose"
-    property bool compact: false
+    property int panelHeight: 44
     readonly property bool iris: accent === "iris"
     readonly property bool wine: accent === "wine"
     readonly property color bg: "#0b0a0c"
@@ -31,10 +31,11 @@ QtObject {
     readonly property string jp: "Noto Sans CJK JP"
     readonly property bool hasKanji: Qt.fontFamilies().some(s => /CJK|Source Han|IPAGothic|Meiryo|WenQuanYi/.test(s))
 
-    readonly property int panelHeight: compact ? 36 : 42
-    readonly property int nimbHeight: 26
-    readonly property int reaction: 120
-    readonly property int transition: 212
-    readonly property int islandMotion: 264
+    readonly property int panelIcon: Math.round(18 + (panelHeight - 44) * 0.35)
+    readonly property int buttonHeight: panelHeight - 8
+    readonly property int nimbHeight: 34
+    readonly property int reaction: 152
+    readonly property int transition: 260
+    readonly property int islandMotion: 308
     readonly property int closeDelay: 190
 }
