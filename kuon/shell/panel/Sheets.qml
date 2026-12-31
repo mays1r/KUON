@@ -22,10 +22,10 @@ PanelWindow { // qmllint disable uncreatable-type
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "kuon-sheets"
-    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: open && !Ui.winHelp ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
     visible: open || progress > 0
-    mask: open ? null : emptyMask
+    mask: open && !Ui.winHelp ? null : emptyMask
     Region { id: emptyMask; width: 0; height: 0 }
     Behavior on progress {
         NumberAnimation {

@@ -94,7 +94,7 @@ Item {
     Heading {
         width: parent.width
         text: Prefs.tr("Обновления", "Updates")
-        hint: Prefs.tr("Запущена ", "Running ") + Prefs.versionLabel + Prefs.tr("  ·  На диске ", "  ·  Installed ") + (Prefs.preview ? "—" : updates.installed)
+        hint: Prefs.tr("Запущена ", "Running ") + Prefs.version + Prefs.tr("  ·  На диске ", "  ·  Installed ") + (Prefs.preview ? "—" : updates.installed)
     }
     Action {
         id: repositoryLink

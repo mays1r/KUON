@@ -7,6 +7,7 @@ import "../theme"
 Singleton {
     id: root
     property string view: ""
+    property bool winHelp: false
     property string output: ""
     property string route: "home"
     readonly property bool popup: ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
@@ -32,7 +33,17 @@ Singleton {
     signal opened(string name)
     signal closed()
 
-    function open(name, screenName) {
+    // A held Win owns only its transient view. Never close a later shortcut,
+    // a manually opened help sheet, or a different panel on release.
+    function showWinHelp() {
+        if (view !== "keys") open("keys", currentScreen, true);
+    }
+    function hideWinHelp() {
+        if (winHelp && view === "keys") close();
+    }
+
+    function open(name, screenName, temporary) {
+        winHelp = temporary === true;
         dismiss.stop();
         if (view === "nimb" && name !== "nimb") {
             triggerInside = false;
@@ -48,7 +59,7 @@ Singleton {
 
     function toggle(name, screenName) {
         const screen = screenName || currentScreen;
-        if (view === name && output === screen) {
+        if (!winHelp && view === name && output === screen) {
             close();
         } else {
             if (name === "settings") route = "home";
@@ -63,6 +74,7 @@ Singleton {
         blockHover = view === "nimb" && inside;
         keyboardIsland = false;
         view = "";
+        winHelp = false;
         closed();
     }
 

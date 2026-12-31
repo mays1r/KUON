@@ -63,6 +63,7 @@ Frame {
     }
     Action {
         id: close
+        visible: !Ui.winHelp
         anchors { top: parent.top; right: parent.right; margins: 14 }
         icon: "close"; description: Prefs.tr("Закрыть", "Close")
         onClicked: Ui.close()
@@ -129,13 +130,16 @@ Frame {
     Label {
         id: navigation
         anchors { left: strip.left; bottom: parent.bottom; bottomMargin: 15 }
-        text: Prefs.winTap ? Prefs.tr("Пуск при отпускании Win", "Release Win alone for Start")
+        text: Ui.winHelp ? Prefs.tr("Отпустите Win, чтобы закрыть", "Release Win to close")
+            : WinKey.listening ? Prefs.tr("Удерживайте Win для подсказки", "Hold Win for shortcuts")
+            : WinKey.available ? Prefs.tr("Пуск при отпускании Win", "Release Win alone for Start")
             : Prefs.tr("Win без сочетания недоступен", "Win alone is unavailable")
         font.pixelSize: 12; color: Theme.muted
     }
     Meta {
         anchors { right: strip.right; verticalCenter: navigation.verticalCenter }
-        text: Prefs.tr("← → группы    ↑ ↓ список    Esc закрыть", "← → groups    ↑ ↓ scroll    Esc close")
+        text: Ui.winHelp ? Prefs.tr("Win+F1  Все сочетания", "Win+F1  All shortcuts")
+            : Prefs.tr("← → группы    ↑ ↓ список    Esc закрыть", "← → groups    ↑ ↓ scroll    Esc close")
         font.pixelSize: 11
     }
 }

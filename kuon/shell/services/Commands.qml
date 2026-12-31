@@ -3,6 +3,7 @@ import Quickshell.Io
 IpcHandler {
     target: "kuon"
     function start(): void { Ui.toggle("start"); }
+    function win(): void { WinKey.nativeRelease(); }
     function search(): void { Ui.toggle("search"); }
     function settings(): void { Ui.toggle("settings"); }
     function browser(): void { Apps.browser(); }
@@ -32,7 +33,8 @@ IpcHandler {
             saving: Personal.busy, preferenceError: Personal.failed, favorites: Apps.favorites.length,
             profileError: Prefs.error, audio: !!Media.audio, volume: Media.volume,
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,
-            light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls
+            light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls,
+            winMode: Prefs.desktop.winMode, winStatus: WinKey.status, winHelp: Ui.winHelp
         });
     }
 }

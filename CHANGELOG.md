@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.2.1 RC1 · Local test candidate
+## 0.2.1 · 2026-12-31
+
+- Tap Win to toggle Start with a native Niri release binding where available. Under Windows & workspaces → Shortcuts, an optional read-only helper adds tap on Niri 26.04 and shows shortcuts while Win is held for 400 ms. Chords cancel the gesture. Win+A and Win+F1 remain available.
+- The helper is off by default. It checks the local KUON session with logind and pauses on lock, session changes and focused fullscreen windows. KUON leaves device permissions and group membership unchanged.
 
 - Win+S opens Settings. If a saved shortcut already uses S, it keeps its action and Win+I opens Settings.
 - Compact Start opens a narrow column of quick actions. Typing opens the separate search. Pins, the app list and expanded Start remain available.

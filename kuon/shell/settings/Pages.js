@@ -64,7 +64,7 @@ function catalog(ru) {
     tab("motion","Motion","Анимации","Motion","эффекты скорость движение плавность нимб анимации animation speed duration reduced motion",
         "Анимации оболочки и окон настраиваются отдельно. Обычная скорость сохраняет исходный ритм Нимба.",
         "Shell and window motion are independent. Normal speed preserves the original Nimb timing.");
-    tab("bindings","BindingsPage","Сочетания","Shortcuts","бинды клавиши клавиатура горячие комбинации конфликт назначение shortcut bindings hotkeys conflict",
+    tab("bindings","BindingsPage","Сочетания","Shortcuts","бинды клавиши клавиатура горячие комбинации конфликт назначение shortcut bindings hotkeys conflict win super удержание подсказка жесты evdev hold tap gestures",
         "Назначить можно свободную букву A–Z. Поиск, рабочие столы и системные сочетания остаются зарезервированными.",
         "Choose a free letter A–Z. Search, workspaces and system shortcuts stay reserved.");
     group("terminal","Приложения","Applications");

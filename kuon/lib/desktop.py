@@ -55,12 +55,35 @@ def check_interface(values):
     return values
 
 
+# Opt-in is separate from the strict desktop.json and RC1 interface.json.
+# "native" never grants device access, even after a compositor downgrade.
+WIN_MODES = ("off", "native", "gestures")
+
+
+def win_mode(profile):
+    path = profile.with_name("win.json")
+    try:
+        safe_directory(profile.parent)
+        if path.is_symlink():
+            return "off"
+        if not path.exists():
+            return "native"
+        if path.is_file() and path.stat().st_size <= 128:
+            data = json.loads(path.read_bytes())
+            if isinstance(data, dict) and data.keys() == {"mode"} and data["mode"] in WIN_MODES:
+                return data["mode"]
+    except (OSError, ValueError):
+        pass
+    return "off"
+
+
 def presentation(profile, options):
     # A damaged optional file must not block login or other preferences.
     try:
-        return options | interface(profile)
+        extra = interface(profile)
     except (OSError, ValueError, RecursionError):
-        return options | INTERFACE
+        extra = INTERFACE
+    return options | extra | {"winMode": win_mode(profile)}
 
 
 class Conflict(ValueError):

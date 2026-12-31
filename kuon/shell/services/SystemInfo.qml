@@ -28,7 +28,7 @@ Singleton {
         : !network ? Prefs.tr("Нет сети", "Offline")
         : wifi ? (network.networks.values.find(n => n.connected)?.name || "Wi-Fi")
         : "Ethernet"
-    readonly property var keys: parseKeys(keyFile.text() + "\n" + (Prefs.winTap ? releaseFile.text() : ""))
+    readonly property var keys: parseKeys(keyFile.text() + "\n" + (Prefs.controls === "release" ? releaseFile.text() : ""))
     readonly property real memoryLoad: machine.memory && machine.available
         ? 1 - machine.available / machine.memory : -1
 
@@ -38,12 +38,15 @@ Singleton {
             const match = /^\s*(\S+)\s+.*\}\s+\/\/ (\w+)\s*$/.exec(line);
             if (!match)
                 continue;
+            if (match[1] === "Super" && !Prefs.nativeWin)
+                continue;
             if (match[1] === "Mod+S" && match[2] === "settings" && Prefs.remappedS)
                 continue;
             if (!groups[match[2]]) groups[match[2]] = [];
             const custom = Prefs.desktop[match[2] + "Key"];
             groups[match[2]].push(custom && /^Mod\+[A-Z]$/.test(match[1]) ? "Mod+" + custom : match[1]);
         }
+        if (WinKey.available && !Prefs.nativeWin && groups.start) groups.start.push("Super");
         if (Prefs.controls === "xkb" && groups.language)
             groups.language.unshift("Alt+Shift");
         return Object.keys(groups).map(key => ({key: key, combos: groups[key]}));
@@ -91,7 +94,7 @@ Singleton {
     }
     FileView {
         id: releaseFile
-        path: Prefs.winTap ? Prefs.base + "/niri/release.kdl" : ""
+        path: Prefs.controls === "release" ? Prefs.base + "/niri/release.kdl" : ""
         blockLoading: true
     }
     Process {

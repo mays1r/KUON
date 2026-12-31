@@ -203,7 +203,7 @@ Frame {
             Meta {
                 x: 19; anchors.verticalCenter: parent.verticalCenter
                 color: Theme.rose
-                text: "KUON  /  " + Prefs.versionLabel
+                text: "KUON  /  " + Prefs.version
                 font.letterSpacing: 1
             }
             Action {

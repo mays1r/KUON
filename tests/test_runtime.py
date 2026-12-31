@@ -92,7 +92,7 @@ class Config(unittest.TestCase):
         for index in range(1, 10):
             self.assertEqual(mapping[f"Mod+{index}"], "workspace")
             self.assertEqual(mapping[f"Mod+Ctrl+{index}"], "send")
-        self.assertIn('Super { release { spawn "kuonctl" "start"; }; }', kdl)
+        self.assertIn('Super { release { spawn "kuonctl" "win"; }; }', kdl)
         self.assertIn('Alt+Shift { release { switch-layout "next"; }; }', kdl)
         self.assertFalse(any(key.endswith(("Super_L", "Super_R")) for key in mapping))
 

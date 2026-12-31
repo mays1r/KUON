@@ -1,16 +1,24 @@
-# Setting up KUON 0.2.1 RC1
+# Setting up KUON 0.2.1
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Testing the candidate from 0.2.0
+## Upgrading from 0.2.0
 
-For RC1, use the unpacked candidate in a new folder. Leave your installed desktop in place. Run the following in a terminal inside your regular desktop.
+Open **Win+I → Updates → Check → Update** in KUON. Sign out and back in to load the new shell. Your current shortcuts, applications, wallpaper, input preferences and shared SDDM entry stay in place.
+
+## Upgrading from RC1
+
+RC1 and the final release both report `0.2.1`. The graphical updater only offers higher versions. If you installed RC1, sign out of KUON and run the following as your regular user from another session. Use a fresh directory.
 
 ```sh
-./install --check && ./preview
+git clone --depth 1 --branch v0.2.1 https://github.com/mays1r/KUON.git KUON-0.2.1
+cd KUON-0.2.1
+./install --check && ./install
 ```
 
-Close the preview using **Start → Power → Exit preview** and confirm. The stable updater still follows GitHub Releases. RC1 is distributed as a local archive only. Its format-1 payload uses the numeric version `0.2.1`. Installing the candidate over a stable installation would give it the same version as a future final 0.2.1. Use preview for this test.
+The installer compares file hashes and keeps your profile. Leave the existing session registration in place. Sign back into KUON. If you only ran RC1 in preview, follow the instructions for your installed version.
+
+## Checking laptop audio
 
 For a read-only check of your laptop's audio graph, run `python3 -IB kuon/lib/audio_check.py` in the unpacked folder **outside** preview. Check for `online`, `policy`, the number of sinks and sources, and the ability to read each default volume. A null value means the probe was unavailable. The report does not include device identifiers or stream names. A working graph does not establish that the speakers are audible.
 
@@ -43,7 +51,13 @@ If a required Arch package is missing, `./install --deps` displays a separate `p
 | Next / previous window | Alt+Tab / Alt+Shift+Tab | Alt+Tab / Alt+Shift+Tab |
 | Switch keyboard layout | Alt+Shift when available, Win+Ctrl+Space | Alt+Shift when available, Alt+Ctrl+Space |
 
-See [Сочетания клавиш](CONTROLS.md) for the full mapping and changes since 0.1.1.
+### Win tap and hold
+
+Open **Windows & workspaces → Shortcuts** in a KUON login. A native Niri release binding takes priority for a single Win tap. The optional helper adds tap on Niri 26.04 and hold on either build. A short tap toggles Start. Holding Win for 400 ms shows shortcuts until release. Other keys cancel the gesture. Use **Win+F1** for an interactive list.
+
+The evdev helper is off by default and unavailable in preview. It requires existing read access to keyboard devices on the active seat and a local, unlocked KUON session verified by logind. It opens devices read-only, never grabs input, records or forwards keystrokes, and sends only fixed UI actions and status to the shell. Locking, switching sessions, focusing a fullscreen window, turning the setting off or exiting the shell closes the input handles. KUON never changes groups or device permissions. If access is unavailable, use **Win+A** or the KUON button.
+
+See [Сочетания клавиш](CONTROLS.md) for the full mapping.
 
 ## Preferences
 
@@ -58,7 +72,7 @@ Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes pri
 - **Accessibility** shares size and motion settings with the other pages.
 - **Updates** includes version information, hardware details and the updater.
 
-Your profile stays in `~/.config/kuon/`. The formats of `settings.json`, `personal.json`, `desktop.json` and imported files in `wallpapers/` are unchanged from 0.2.0. New options use `interface.json` only after you change them. Rolling back leaves that file in place and 0.2.0 ignores it.
+Your profile stays in `~/.config/kuon/`. The formats of `settings.json`, `personal.json`, `desktop.json` and imported files in `wallpapers/` are unchanged from 0.2.0. Changes to panel and menu options use `interface.json`. The Win preference is stored separately in `win.json`. Both are optional, survive rollback and are ignored by 0.2.0.
 
 ## Updating and restoring
 

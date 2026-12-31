@@ -60,7 +60,7 @@ Column {
         onClicked: Personal.request("listStart", !checked)
     }
     Note {
-        text: (Prefs.winTap && !Prefs.preview ? Prefs.tr("Одиночный Win или ", "Tap Win or ") : "")
+        text: (WinKey.available && !Prefs.preview ? Prefs.tr("Одиночный Win или ", "Tap Win or ") : "")
             + Prefs.mod + Prefs.tr("+A открывает Пуск. Поиск — ", "+A opens Start. Search with ") + Prefs.mod + "+Space."
     }
     Action {

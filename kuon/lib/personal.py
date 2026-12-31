@@ -130,10 +130,15 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
-    if key in desktop.INTERFACE:
-        extra = desktop.check_interface(desktop.interface(profile) | {key: value})
-        atomic(profile.with_name("interface.json"), extra)
-        return dict(state=view(state, profile.parent), motion=motion, desktop=options | extra)
+    if key == "winMode" or key in desktop.INTERFACE:
+        if key == "winMode":
+            if value not in desktop.WIN_MODES or (value == "gestures" and os.getenv("KUON_PREVIEW") != "0"):
+                raise ValueError("Invalid Win gesture preference")
+            atomic(profile.with_name("win.json"), {"mode": value})
+        else:
+            extra = desktop.check_interface(desktop.interface(profile) | {key: value})
+            atomic(profile.with_name("interface.json"), extra)
+        return dict(state=view(state, profile.parent), motion=motion, desktop=desktop.presentation(profile, options))
     if key in desktop.DEFAULTS:
         if key in ("tap", "padNatural") and not devices.touchpad():
             raise ValueError("No touchpad detected")

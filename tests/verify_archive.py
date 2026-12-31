@@ -69,6 +69,8 @@ import runtime, personal, desktop
 p = runtime.profile_path()
 original = desktop.read(p)
 assert not p.with_name("interface.json").exists()
+assert not p.with_name("win.json").exists()
+assert desktop.presentation(p, original)["winMode"] == "native"
 assert desktop.presentation(p, original)["listStart"] is False
 keys = desktop.bindings(original).splitlines()
 assert sum(line.strip().startswith("Mod+S ") for line in keys) == 1
@@ -76,17 +78,21 @@ assert any("Mod+S " in line and line.endswith("// browser") for line in keys)
 assert any("Mod+I " in line and line.endswith("// settings") for line in keys)
 personal.save(p, "showDate", True)
 assert desktop.interface(p)["showDate"]
+personal.save(p, "winMode", "off")
+assert desktop.win_mode(p) == "off" and desktop.interface(p)["showDate"]
 print(json.dumps([runtime.read_profile(p), personal.read(p.with_name("personal.json")), desktop.read(p)]))
 """, str(base / "lib")])
     assert json.loads(new) == [profile, state, preferences]
     assert not (home / ".local/share/icons").exists()
     assert all(p.read_bytes() == contents for p, contents in before.items())
+    extra = {p: p.read_bytes() for p in [path.with_name("win.json"), path.with_name("interface.json")]}
     restored = updates.result(["rollback", result["backup"]])
     assert restored["ok"] and restored["installed"] == "0.2.0", restored
     assert runtime.read_profile(path) == profile and personal.read(companion) == state
     assert all(p.read_bytes() == contents for p, contents in before.items())
     assert desktop.read(path) == preferences
-    assert {p for p in path.parent.rglob("*") if p.is_file()} == set(before) | {path.with_name("interface.json")}
+    assert {p for p in path.parent.rglob("*") if p.is_file()} == set(before) | set(extra)
+    assert all(p.read_bytes() == contents for p, contents in extra.items())
     print(f"PASS  Published 0.2.0 engine accepted full {sha} archive, preserved profile and rolled back")
 
 

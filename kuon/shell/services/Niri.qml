@@ -69,6 +69,19 @@ Singleton {
         } else if (e.WindowFocusChanged) {
             const focus = e.WindowFocusChanged.id;
             windows = windows.map(w => Object.assign({}, w, {is_focused: w.id === focus}));
+        } else if (e.WindowLayoutsChanged) {
+            // Niri can resize a fullscreen tile without changing window metadata.
+            // Ignore animation frames that change only position.
+            const changes = new Map(e.WindowLayoutsChanged.changes);
+            let resized = false;
+            const current = windows.map(w => {
+                const layout = changes.get(w.id);
+                if (!layout || (layout.tile_size[0] === w.layout?.tile_size[0]
+                            && layout.tile_size[1] === w.layout?.tile_size[1])) return w;
+                resized = true;
+                return Object.assign({}, w, {layout: layout});
+            });
+            if (resized) windows = current;
         } else if (e.WindowClosed) {
             windows = windows.filter(w => w.id !== e.WindowClosed.id);
         } else if (e.OverviewOpenedOrClosed?.is_open) {

@@ -1,5 +1,5 @@
 // Release alone is cancelled by a chord. Never bind a press of Super_L.
 binds {
-    Super { release { spawn "kuonctl" "start"; }; } // start
+    Super { release { spawn "kuonctl" "win"; }; } // start
     Alt+Shift { release { switch-layout "next"; }; } // language
 }

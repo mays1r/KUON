@@ -367,11 +367,12 @@ def check_super(d):
         assert not d.status()["view"] and calls.read_text().splitlines() == expected
         d.x("keyup", key)
         if mode == "release":
-            expected.append("start")
+            expected.append("win")
             d.expect("start")
             time.sleep(.26)
             assert d.status()["view"] == "start"
-            d.key("Escape")
+            d.key(key)
+            expected.append("win")
             d.expect("")
         else:
             time.sleep(.25)
@@ -413,6 +414,18 @@ def check_super(d):
         until(lambda: len(d.ipc("Windows")) == before + count, what="Super+" + key)
     time.sleep(.35)
     assert not d.status()["view"] and calls.read_text().splitlines() == expected
+    if mode == "release":
+        d.key("Super_L+f")
+        until(lambda: d.ipc("FocusedWindow")["layout"]["tile_size"][1] >= 767,
+              what="fullscreen terminal")
+        d.key("Super_L")
+        expected.append("win")
+        until(lambda: calls.read_text().splitlines() == expected, what="fullscreen release")
+        time.sleep(.25)
+        assert not d.status()["view"]
+        d.key("Super_L+f")
+        until(lambda: d.ipc("FocusedWindow")["layout"]["tile_size"][1] < 767,
+              what="leave fullscreen")
     d.key("Super_L+3")
     d.action("LoadConfigFile", path=str(config))
     time.sleep(.5)

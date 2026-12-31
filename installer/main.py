@@ -98,7 +98,8 @@ def main():
                 with open(tools["NIRI"], "rb") as binary:
                     print("Niri SHA-256:", hashlib.file_digest(binary, "sha256").hexdigest())
                 print("Graphics (diagnostic only):", graphics_report())
-            print("Win tap:", "native release" if mode == "release" else "unsupported, use Win+A / KUON")
+            print("Win tap:", "native release available" if mode == "release" else
+                  "optional in Settings with read access to evdev, fallback Win+A / KUON")
             print("Alt+Shift:", {"release": "native release", "xkb": "XKB lock on release",
                                  "base": "unavailable, use Win+Ctrl+Space"}[mode])
             print("KDL (session, preview, normal and reduced motion), Foot and Python GIO: OK")

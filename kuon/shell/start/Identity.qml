@@ -49,7 +49,7 @@ Card {
         Meta {
             id: info
             anchors { bottom: parent.bottom; right: parent.right }
-            text: (Prefs.preview ? Prefs.tr("Предпросмотр", "Preview") : "Niri") + "   /   v" + Prefs.versionLabel
+            text: (Prefs.preview ? Prefs.tr("Предпросмотр", "Preview") : "Niri") + "   /   v" + Prefs.version
             font.pixelSize: 11
         }
     }

@@ -11,11 +11,9 @@ Singleton {
     readonly property string base: Quickshell.env("KUON_ROOT") || ""
     readonly property bool preview: Quickshell.env("KUON_PREVIEW") === "1"
     readonly property string controls: Quickshell.env("KUON_CONTROLS") || "base"
-    readonly property bool winTap: controls === "release"
+    readonly property bool nativeWin: controls === "release" && desktop.winMode !== "off"
     readonly property string mod: preview ? "Alt" : "Win"
     readonly property string version: versionFile.text().trim()
-    // The format-1 updater compares the numeric version, not its UI label.
-    readonly property string versionLabel: version + " RC1"
     readonly property var versions: JSON.parse(Quickshell.env("KUON_VERSIONS") || "{}")
     readonly property var defaults: ({version: 1, language: "ru", wallpaper: "grid", animations: true, favorites: null})
     property var data: defaults
