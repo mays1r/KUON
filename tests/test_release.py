@@ -17,7 +17,7 @@ import updates
 
 SHA = "1" * 40
 OBJECT = "2" * 40
-TAG = "v1.0.1"
+TAG = "v1.1.0"
 ROOT = "KUON-" + SHA
 
 
@@ -63,7 +63,7 @@ class StableRelease(unittest.TestCase):
             self.assertEqual(release.latest(), dict(tag=TAG, sha=SHA, notes="New controls\nNo scripts"))
 
     def test_only_stable_tags(self):
-        for tag in ("v1.0.1-rc1", "v1.2", "main", "v1.0.1\n", "v1.0.1/../", "v01.0.1", "1.0.1"):
+        for tag in ("v1.1.0-rc1", "v1.2", "main", "v1.1.0\n", "v1.1.0/../", "v01.1.0", "1.1.0"):
             with self.assertRaises(ValueError):
                 release.version(tag)
         self.assertGreater(release.version("v0.1.10"), release.version("v0.1.9"))
@@ -71,7 +71,7 @@ class StableRelease(unittest.TestCase):
     def test_metadata_mismatches_are_not_updates(self):
         for target, key, bad in (
                 (self.info, "draft", True), (self.info, "prerelease", True),
-                (self.info, "target_commitish", OBJECT), (self.tag, "tag", "v1.0.0"),
+                (self.info, "target_commitish", OBJECT), (self.tag, "tag", "v1.0.1"),
                 (self.tag, "sha", SHA), (self.ref, "ref", "refs/heads/main"),
                 (self.commit, "sha", "a" * 39), (self.commit, "type", "tree"),
                 (self.job, "head_sha", OBJECT), (self.job, "event", "pull_request"),
@@ -83,7 +83,7 @@ class StableRelease(unittest.TestCase):
     def test_preview_refuses_mutations_even_before_fetch(self):
         with patch.dict(os.environ, KUON_PREVIEW="1"), patch.object(release, "latest") as latest:
             self.assertEqual(updates.result(["status"]), {"ok": True})
-            for args in (["install", TAG, SHA], ["rollback", "1.0.0-12345678"]):
+            for args in (["install", TAG, SHA], ["rollback", "1.0.1-12345678"]):
                 self.assertEqual(updates.result(args), {"ok": False, "error": "preview", "detail": ""})
             latest.assert_not_called()
 
@@ -103,7 +103,7 @@ class Archive(unittest.TestCase):
         for name in sorted(manifest.REQUIRED):
             file = source / name
             file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(b"1.0.1\n" if name == "VERSION" else b"fixture")
+            file.write_bytes(b"1.1.0\n" if name == "VERSION" else b"fixture")
             self.items.append((ROOT + "/kuon/" + name, file.read_bytes()))
         self.inventory = inventory.contents(inventory.build(source))
         self.items.append((ROOT + "/installer/payload.json", self.inventory))

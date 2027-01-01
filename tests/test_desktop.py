@@ -61,9 +61,10 @@ class Desktop(unittest.TestCase):
         self.assertIn('Mod+E repeat=false { spawn "kuonctl" "files"; }', desktop.bindings(desktop.DEFAULTS))
         for role in desktop.BINDS:
             other = next(r for r in desktop.BINDS if r != role)
-            options = dict(desktop.DEFAULTS, **{role + "Key": "E", other + "Key": "S"})
+            third = next(r for r in desktop.BINDS if r not in (role, other))
+            options = dict(desktop.DEFAULTS, **{role + "Key": "E", other + "Key": "S", third + "Key": "V"})
             keys = desktop.bindings(options).splitlines()
-            for key, action in (("E", role), ("S", other), ("I", "settings"), ("Shift+S", "shot")):
+            for key, action in (("E", role), ("S", other), ("V", third), ("I", "settings"), ("Shift+S", "shot")):
                 matches = [line for line in keys if line.strip().startswith("Mod+" + key + " ")]
                 self.assertEqual(len(matches), 1)
                 self.assertTrue(matches[0].endswith("// " + action))

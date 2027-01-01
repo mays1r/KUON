@@ -5,6 +5,7 @@ import "../theme"
 import "../services"
 import "../start"
 import "../search"
+import "../clipboard"
 import "../settings"
 
 // QS creates its platform-specific PanelWindow at runtime. The shipped
@@ -12,7 +13,7 @@ import "../settings"
 PanelWindow { // qmllint disable uncreatable-type
     id: overlay
     required property string outputName
-    readonly property bool open: Ui.output === outputName && ["start", "search", "settings", "keys"].includes(Ui.view)
+    readonly property bool open: Ui.output === outputName && ["start", "search", "settings", "keys", "clipboard"].includes(Ui.view)
     property string page: ""
     property bool catalogOpen: false
     property real progress: open ? 1 : 0
@@ -116,6 +117,15 @@ PanelWindow { // qmllint disable uncreatable-type
             height: Math.min(442, sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
             y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + Math.round((1 - overlay.progress) * 16)
+        }
+        Loader {
+            active: overlay.page === "clipboard" && (overlay.open || overlay.progress > 0)
+            focus: active
+            width: Math.min(508, parent.width - 24)
+            height: Math.min(ClipHistory.enabled ? 468 : 284, sheetArea.availableHeight)
+            x: Math.round((parent.width - width) / 2)
+            y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + Math.round((1 - overlay.progress) * 16)
+            sourceComponent: History {}
         }
         Search {
             id: search

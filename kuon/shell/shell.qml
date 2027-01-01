@@ -8,6 +8,8 @@ import "capture"
 
 ShellRoot {
     Commands {}
+    // Start the event listener on login only with local consent.
+    readonly property bool clipboardEnabled: ClipHistory.enabled
     LazyLoader {
         active: !!Ui.capturePhase
         component: Capture {}

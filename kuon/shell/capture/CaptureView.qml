@@ -60,8 +60,9 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     function submit(action) {
         if (controller.busy || !(editing || windowMode) || (action === "copy" && !canCopy)) return;
+        if (editor.draft) return;
         editor.applyText();
-        controller.submit(action, crop, editing && editor.marks.length ? editor : null);
+        controller.submit(action, crop, editing && editor.count ? editor : null);
     }
     function cancel() {
         if (!controller.busy) Ui.close();
@@ -77,6 +78,8 @@ PanelWindow { // qmllint disable uncreatable-type
             if (event.matches(StandardKey.Copy) || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                 view.submit("copy");
             else if (event.matches(StandardKey.Save)) view.submit("save");
+            else if (view.editing && !event.modifiers && event.key >= Qt.Key_1 && event.key <= Qt.Key_5)
+                editor.selectTool(["diagonal", "frame", "oval", "pen", "text"][event.key - Qt.Key_1]);
             else if (event.matches(StandardKey.Undo) && view.editing) editor.undo();
             else if (event.key === Qt.Key_Backspace && (view.editing || view.windowMode)) view.select();
             else return;

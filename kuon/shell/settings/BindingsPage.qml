@@ -71,6 +71,12 @@ Column {
         }
     }
     Note {
+        visible: Prefs.remappedV
+        text: Prefs.mod + "+V " + Prefs.tr("сохраняет ваше действие. Историю можно открыть в разделе «Система → Буфер обмена».",
+            "keeps your custom action. Open history from System → Clipboard.")
+        color: Theme.rose
+    }
+    Note {
         visible: Prefs.remappedE
         text: Prefs.mod + "+E " + Prefs.tr("сохраняет ваше действие. Файлы доступны в Пуске.",
             "keeps your custom action. Files is available in Start.")

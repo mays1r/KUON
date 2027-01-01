@@ -82,7 +82,7 @@ class Config(unittest.TestCase):
                          set(re.findall(r"^    (\w+): \[", labels, re.M)))
         mapping = dict(rows)
         for key, expected in (("Mod+B", "browser"), ("Mod+F1", "keys"), ("Mod+A", "start"), ("Mod+I", "settings"),
-                              ("Mod+S", "settings"), ("Mod+T", "terminal"), ("Mod+E", "files"),
+                              ("Mod+S", "settings"), ("Mod+T", "terminal"), ("Mod+E", "files"), ("Mod+V", "clipboard"),
                               ("Print", "shot"), ("Mod+Shift+S", "shot"), ("Ctrl+Print", "screen"),
                               ("Mod+F", "fullscreen"), ("Mod+Shift+Space", "floating"),
                               ("Mod+Ctrl+Space", "language"), ("Mod+Space", "search"), ("Mod+Return", "terminal"),

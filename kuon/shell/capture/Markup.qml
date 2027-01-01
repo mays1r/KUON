@@ -1,109 +1,113 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import "../theme"
+import "Ink.js" as Ink
 
 Item {
     id: editor
     required property real density
     property string tool: "diagonal"
-    property var marks: []
-    property var draft: null
+    readonly property var colors: [Theme.rose, Theme.ivory, "#8ee0cf", "#f8c068", "#211922"]
+    property int colorIndex: -1
+    property int weight: 4
+    readonly property color stroke: colors[colorIndex < 0 ? (tool === "text" ? 1 : 0) : colorIndex]
+    readonly property int fontSize: 15 + weight
     readonly property bool typing: input.visible
-    readonly property color stroke: Theme.rose
-    readonly property int fontSize: 19
+    readonly property int count: marks.count
+    property var draft: null
+    property string path: ""
     clip: true
 
     function render(selection, callback) {
         // Qt applies the screen's device pixel ratio to the requested size.
-        // Avoid an unnecessarily large offscreen texture on HiDPI outputs.
         // QScreen can round 1.5 up to 2. Use the frozen output's real scale.
         const dpr = Math.max(1, density);
         return drawing.grabToImage(callback, Qt.size(Math.ceil(selection.width / dpr),
                                                      Math.ceil(selection.height / dpr)));
     }
+    function clearDraft() {
+        draft = null;
+        path = "";
+    }
     function reset() {
         input.visible = false;
-        draft = null;
-        marks = [];
+        clearDraft();
+        marks.clear();
     }
     function undo() {
-        if (typing) input.visible = false;
-        else marks = marks.slice(0, -1);
+        if (typing) { input.visible = false; forceActiveFocus(); }
+        else if (draft) clearDraft();
+        else if (marks.count) marks.remove(marks.count - 1);
+    }
+    function selectTool(name) {
+        applyText();
+        clearDraft();
+        tool = name;
     }
     function applyText() {
         if (!typing) return;
         input.visible = false;
         if (input.text.trim()) {
-            marks = marks.concat([{kind:"text", x:input.x, y:input.y, label:input.text}]);
+            marks.append({posX:input.x, posY:input.y, label:input.text, curve:"", ink:String(stroke), weight});
         }
         forceActiveFocus();
     }
-    function lineTo(x, y) {
-        draft = Object.assign({}, draft, {
-            dx:Math.max(0, Math.min(width, x)) - draft.x,
-            dy:Math.max(0, Math.min(height, y)) - draft.y
-        });
+    function lineTo(x, y, finish) {
+        const px = Math.round(2 * Math.max(0, Math.min(width, x))) / 2;
+        const py = Math.round(2 * Math.max(0, Math.min(height, y))) / 2;
+        const next = Ink.draw(draft, px, py, weight, finish);
+        if (next || tool !== "pen") path = next;
     }
-    component Line: Rectangle {
-        y: -2.5; height: 5; radius: 2.5
-        border.color: "#a0100f12"
-        color: editor.stroke
-    }
-    // Only the draft changes during a drag.
-    component Stroke: Item {
+
+    ListModel { id: marks }
+    component Stroke: Shape {
         id: mark
-        required property var modelData
-        readonly property real dx: modelData.dx ?? 0
-        readonly property real dy: modelData.dy ?? 0
-        x: modelData.x; y: modelData.y
-        Rectangle {
-            visible: mark.modelData.kind === "frame"
-            x: Math.min(mark.dx, 0); y: Math.min(mark.dy, 0)
-            width: Math.abs(mark.dx); height: Math.abs(mark.dy)
-            color: "transparent"
-            border.color: editor.stroke; border.width: 3
-            Rectangle {
-                anchors { fill: parent; margins: -1 }
-                color: "transparent"; border.color: "#a0100f12"
-            }
+        required property string curve
+        required property color ink
+        required property int weight
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        visible: !!curve
+        ShapePath {
+            strokeWidth: mark.weight + 2
+            strokeColor: mark.ink.hslLightness > .4 ? "#95100f12" : "#bde9dfd6"
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+            PathSvg { path: mark.curve }
         }
-        Item {
-            id: shaft
-            visible: mark.modelData.kind === "diagonal"
-            width: Math.sqrt(mark.dx * mark.dx + mark.dy * mark.dy)
-            transformOrigin: Item.Left
-            rotation: Math.atan2(mark.dy, mark.dx) * 180 / Math.PI
-            Line { width: shaft.width }
-            Repeater {
-                model: [-32, 32]
-                Line {
-                    required property int modelData
-                    x: shaft.width - width
-                    width: Math.min(15, shaft.width * .45)
-                    rotation: modelData; transformOrigin: Item.Right
-                }
-            }
-        }
-        Text {
-            visible: mark.modelData.kind === "text"
-            text: mark.modelData.label || ""
-            textFormat: Text.PlainText
-            color: Theme.ivory; style: Text.Outline; styleColor: Theme.bg
-            font.family: Theme.sans; font.weight: Font.Bold; font.pixelSize: editor.fontSize
+        ShapePath {
+            strokeWidth: mark.weight; strokeColor: mark.ink
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+            PathSvg { path: mark.curve }
         }
     }
+
     Item {
         id: drawing
         anchors.fill: parent
+        // Append/remove one delegate per edit. No full-screen canvas or
+        // retained bitmap per mark, and only the draft changes during a drag.
         Repeater {
-            model: editor.marks
-            Stroke {}
+            model: marks
+            Item {
+                id: entry
+                required property var model
+                width: drawing.width; height: drawing.height
+                Stroke { curve: entry.model.curve; ink: entry.model.ink; weight: entry.model.weight }
+                Text {
+                    x: entry.model.posX; y: entry.model.posY
+                    visible: !!text; text: entry.model.label
+                    textFormat: Text.PlainText
+                    color: entry.model.ink; style: Text.Outline
+                    styleColor: color.hslLightness > .4 ? Theme.bg : Theme.ivory
+                    font.family: Theme.sans; font.weight: Font.Bold; font.pixelSize: 15 + entry.model.weight
+                }
+            }
         }
-        Stroke {
-            visible: !!editor.draft
-            modelData: editor.draft || {kind:"", x:0, y:0}
-        }
+        Stroke { curve: editor.path; ink: editor.stroke; weight: editor.weight }
     }
     MouseArea {
         anchors.fill: parent
@@ -117,23 +121,23 @@ Item {
                 input.visible = true;
                 input.forceActiveFocus();
             } else {
-                editor.draft = {kind:editor.tool, x:mouse.x, y:mouse.y, dx:0, dy:0};
+                editor.draft = Ink.begin(editor.tool, mouse.x, mouse.y);
             }
         }
-        onPositionChanged: mouse => { if (editor.draft) editor.lineTo(mouse.x, mouse.y); }
-        onCanceled: editor.draft = null
+        onPositionChanged: mouse => { if (editor.draft) editor.lineTo(mouse.x, mouse.y, false); }
+        onCanceled: editor.clearDraft()
         onReleased: mouse => {
             if (!editor.draft) return;
-            editor.lineTo(mouse.x, mouse.y);
-            if (Math.abs(editor.draft.dx) + Math.abs(editor.draft.dy) > 3)
-                editor.marks = editor.marks.concat([editor.draft]);
-            editor.draft = null;
+            editor.lineTo(mouse.x, mouse.y, true);
+            if (editor.path) marks.append({posX:0, posY:0, label:"", curve:editor.path,
+                                           ink:String(editor.stroke), weight:editor.weight});
+            editor.clearDraft();
         }
     }
     Rectangle {
         visible: input.visible
         x: input.x; y: input.y; width: input.width; height: input.height
-        color: Theme.layer; opacity: .9
+        color: editor.stroke.hslLightness > .4 ? Theme.layer : Theme.ivory; opacity: .9
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.rose }
     }
     TextInput {
@@ -141,9 +145,8 @@ Item {
         visible: false
         width: parent.width - x; clip: true
         maximumLength: 100
-        color: Theme.ivory; selectionColor: Theme.crimson
+        color: editor.stroke; selectionColor: Theme.crimson
         font.family: Theme.sans; font.weight: Font.Bold; font.pixelSize: editor.fontSize
-        // Consume Enter here so it cannot also activate the preview's Copy.
         Keys.onReturnPressed: editor.applyText()
         Keys.onEnterPressed: editor.applyText()
         Keys.onEscapePressed: { visible = false; editor.forceActiveFocus(); }

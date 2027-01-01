@@ -136,9 +136,13 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
-    if key in ("plugin", "winMode", "panelHeight") or key in desktop.INTERFACE:
+    if key in ("plugin", "winMode", "panelHeight", "clipboard") or key in desktop.INTERFACE:
         if key == "plugin":
             atomic(profile.with_name("extensions.json"), plugins.change(profile, value))
+        elif key == "clipboard":
+            if value not in desktop.CLIPBOARD_MODES:
+                raise ValueError("Invalid clipboard preference")
+            atomic(profile.with_name("clipboard.json"), {"mode": value})
         elif key == "panelHeight":
             atomic(profile.with_name("panel.json"), desktop.check_panel({"height": value}))
         elif key == "winMode":

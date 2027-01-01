@@ -3,6 +3,7 @@ const names = {
     start: ["Пуск", "Start"],
     search: ["Поиск приложений", "App search"],
     settings: ["Настройки", "Settings"],
+    clipboard: ["Буфер обмена", "Clipboard history"],
     files: ["Файлы", "File manager"],
     browser: ["Браузер по умолчанию", "Default browser"],
     keys: ["Сочетания клавиш", "Keyboard shortcuts"],

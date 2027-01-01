@@ -15,6 +15,7 @@ binds {
     Mod+S repeat=false { spawn "kuonctl" "settings"; } // settings
     Mod+I repeat=false { spawn "kuonctl" "settings"; } // settings
     Mod+E repeat=false { spawn "kuonctl" "files"; } // files
+    Mod+V repeat=false { spawn "kuonctl" "clipboard"; } // clipboard
     Mod+B repeat=false { spawn "kuonctl" "browser"; } // browser
     Mod+F1 repeat=false { spawn "kuonctl" "keys"; } // keys
     Mod+N repeat=false { spawn "kuonctl" "nimb"; } // nimb
@@ -26,7 +27,6 @@ binds {
     Mod+W repeat=false { toggle-overview; } // overview
     Mod+O repeat=false { focus-workspace-previous; } // previous
     Mod+Shift+Space repeat=false { toggle-window-floating; } // floating
-    Mod+V repeat=false { toggle-window-floating; } // floating
     Mod+Shift+V repeat=false { switch-focus-between-floating-and-tiling; } // floatfocus
     Mod+F repeat=false { fullscreen-window; } // fullscreen
     Mod+Shift+F repeat=false { maximize-column; } // maximize

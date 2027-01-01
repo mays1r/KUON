@@ -97,6 +97,23 @@ def panel_height(profile, options):
     return 36 if options["compactPanel"] else 44
 
 
+CLIPBOARD_MODES = ("off", "on", "paused")
+
+
+def clipboard_mode(profile):
+    # Device-local consent is never part of a portable or restored profile.
+    path = profile.with_name("clipboard.json")
+    try:
+        safe_directory(path.parent)
+        if not path.is_symlink() and path.is_file() and path.stat().st_size <= 128:
+            data = json.loads(path.read_bytes())
+            if isinstance(data, dict) and data.keys() == {"mode"} and data["mode"] in CLIPBOARD_MODES:
+                return data["mode"]
+    except (OSError, ValueError, RecursionError):
+        pass
+    return "off"
+
+
 def presentation(profile, options):
     # A damaged optional file must not block login or other preferences.
     try:
@@ -104,7 +121,7 @@ def presentation(profile, options):
     except (OSError, ValueError, RecursionError):
         extra = INTERFACE
     return options | extra | {"winMode": win_mode(profile), "panelHeight": panel_height(profile, options),
-                              "plugins": plugins.presentation(profile)}
+                              "clipboard": clipboard_mode(profile), "plugins": plugins.presentation(profile)}
 
 
 class Conflict(ValueError):
@@ -115,8 +132,8 @@ def bindings(data, root=runtime.ROOT):
     # Substitute simultaneously so a remap can't accidentally capture another binding.
     mapped = {old: data[key + "Key"] for key, old in BINDS.items()}
     source = (root / "niri/bindings.kdl").read_text()
-    # S and E were previously free. A saved shortcut always takes priority.
-    for letter, action in (("S", "settings"), ("E", "files")):
+    # Saved launch shortcuts take priority over new defaults.
+    for letter, action in (("S", "settings"), ("E", "files"), ("V", "clipboard")):
         if letter in mapped.values():
             source = re.sub(rf"(?m)^    Mod\+{letter} .*// {action}\n", "", source)
     changed = re.sub(r"(?m)^(\s*Mod\+)([A-Z])(?=\s)",

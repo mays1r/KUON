@@ -153,7 +153,7 @@ class PluginProfiles(unittest.TestCase):
         raw = self.file.read_bytes()
         private = self.path.with_name("Local.qml")
         private.write_text("user content")
-        source = backups.run(["create"])["saved"]
+        source = backups.run(["create", "full"])["saved"]
         portable = backups.run(["export", source, str(self.home)])["exported"]
         with zipfile.ZipFile(portable) as archive:
             self.assertEqual(archive.read("extensions.json"), raw)

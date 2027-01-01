@@ -1,3 +1,4 @@
+singleton ClipHistory 1.0 ClipHistory.qml
 singleton Personal 1.0 Personal.qml
 singleton Extensions 1.0 Extensions.qml
 singleton Profiles 1.0 Profiles.qml

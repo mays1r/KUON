@@ -14,7 +14,7 @@ Frame {
         Prefs.tr("Раскладка окон", "Tiling"), Prefs.tr("Система", "System")
     ]
     readonly property var groups: [
-        ["start", "search", "files", "browser", "terminal", "settings", "keys", "nimb", "language", "overview"],
+        ["start", "search", "files", "clipboard", "browser", "terminal", "settings", "keys", "nimb", "language", "overview"],
         ["nextwindow", "prevwindow", "nextapp", "prevapp", "close", "floating", "floatfocus", "fullscreen", "maximize"],
         ["workspace", "send", "previous", "prevworkspace", "nextworkspace", "moveprev", "movenext"],
         ["left", "right", "up", "down", "moveleft", "moveright", "moveup", "movedown",

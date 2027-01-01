@@ -1,16 +1,16 @@
-# Setting up KUON 1.0.1
+# Setting up KUON 1.1.0
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Upgrading from 1.0.0
+## Upgrading from 1.0.1
 
 Open **Win+I → Updates → Check → Update** in KUON. Sign out and back in to load the new shell. Your current shortcuts, applications, wallpaper, input preferences and shared SDDM entry stay in place.
 
 To update manually, sign out of KUON and run these commands as your regular user in another desktop.
 
 ```sh
-git clone --depth 1 --branch v1.0.1 https://github.com/mays1r/KUON.git KUON-1.0.1
-cd KUON-1.0.1
+git clone --depth 1 --branch v1.1.0 https://github.com/mays1r/KUON.git KUON-1.1.0
+cd KUON-1.1.0
 ./install --check && ./install
 ```
 
@@ -20,10 +20,14 @@ The installer compares file hashes and keeps your profile. Leave the existing se
 
 **Win+E** calls the same Files action as Start. KUON uses your preferred file manager or the system handler for folders. Existing remaps on E win. Right-click the [taskbar](screenshots/panel-menu.png) or [empty wallpaper](screenshots/desktop-menu.png) to jump to specific settings. Use Esc or click outside to dismiss.
 
-For [KUON Capture](screenshots/capture.png), install `grim` and `wl-clipboard` from Arch if missing. `./install --deps` includes them on new installations. The graphical updater leaves system packages alone. Without `grim`, the capture panel offers Niri's native picker. Without `wl-copy`, you can still save a region to disk.
+Press **Win+V** for [Clipboard](screenshots/clipboard.png). Choose **Enable history** to listen for new Wayland text selections using `zwlr_data_control_manager_v1`. KUON keeps up to 50 entries of up to 64 KiB each in shell memory. Type to filter, use the arrows, press Enter to copy, then **Ctrl+V** in the target app. **Ctrl+P** pins, **Delete** removes an entry when the search is empty, and **Esc** closes the panel. Clearing includes pins and leaves the system clipboard alone. Floating windows use **Win+Shift+Space**. Custom V assignments take priority.
+
+**Settings → System → Clipboard** controls consent and pause on this device. Pause stops the listener until resumed. The initial selection at login, opt-in and resume is skipped. Disabling history, restarting the shell or signing out drops entries. KUON skips marked secrets, file lists, images and primary selection. Some apps leave passwords unmarked. Pause before copying private data.
+
+For [KUON Capture](screenshots/markup.png), install `grim` and `wl-clipboard` from Arch if missing. `./install --deps` includes them on new installations. The graphical updater leaves system packages alone. Without `grim`, the capture panel offers Niri's native picker. Without `wl-copy`, you can still save a region to disk.
 
 - Press **Print** or **Win+Shift+S**. Drag on the desired monitor, or choose **Full screen** on that monitor. Each display has its own scale. A selection stays on one display.
-- Draw an arrow or a frame, or click to type a caption and press Enter. **Ctrl+Z** undoes the last mark. **Backspace** reselects. **Ctrl+C** copies the PNG. **Ctrl+S** saves it to `Screenshots` under your XDG Pictures folder, usually `~/Pictures/Screenshots`. **Esc** cancels the caption or capture.
+- Select the arrow, frame, oval, freehand pen or text with **1–5**. Pick a colour and cycle the line sample through 2, 4 and 7 px. Press Enter to finish a caption. **Ctrl+Z** undoes the last mark. **Backspace** reselects. **Ctrl+C** copies the PNG. **Ctrl+S** saves it to `Screenshots` under your XDG Pictures folder, usually `~/Pictures/Screenshots`. **Esc** cancels the caption or capture.
 - **Window** shows the focused window's title. Niri takes that shot only after confirmation, and always copies it, including when saving. Markup is available for regions and screens. **Ctrl+Print** keeps Niri's quick full-screen action.
 - Capture holds screen frames in memory while open. It makes no network requests. On close the worker exits and the frame buffers are released. After copying, the clipboard owner retains the chosen PNG until the clipboard changes.
 
@@ -54,6 +58,7 @@ If a required Arch package is missing, `./install --deps` displays a separate `p
 | Start | Win alone on eligible builds, Win+A or KUON | Alt+A or KUON |
 | Search / default browser | Win+Space / Win+B | Alt+Space / Alt+B |
 | Settings / shortcut help | Win+S or Win+I / Win+F1 | Alt+S or Alt+I / Alt+F1 |
+| Clipboard / toggle floating | Win+V / Win+Shift+Space | Alt+V / Alt+Shift+Space |
 | Nimb | Win+N or hover at the top centre | Alt+N or hover |
 | Terminal | Win+T or Win+Enter | Alt+T or Alt+Enter |
 | Overview | Win+Tab or Win+W | Alt+W |
@@ -80,7 +85,7 @@ Press **Win+S** or **Win+I** to open Home. A saved custom binding on S takes pri
 - **Applications** manages pins, KUON launch defaults and KUON-only startup. It leaves XDG associations alone.
 - **Accessibility** shares size and motion settings with the other pages.
 - **[Plugins](screenshots/plugins.png)** lets you move, reorder and disable built-ins. New profiles show [kitty.exe](screenshots/cat.png) before the status icons. Click it to see real CPU usage. [Nimb](screenshots/nimb.png) hosts the system and network monitors by default. Click a tile for details. Escape returns to the overview, then closes it. Select **Left** or **Right** to put either monitor on the taskbar. The arrows change the order within a location.
-- **Updates** includes version information, hardware details, the updater and local profile backups.
+- **Updates** includes version information, hardware details, the updater, local ZIP backups and an optional private GitHub connection.
 
 New profiles use compact Start and show [a cherry blossom](screenshots/workspaces.png) for the active workspace and each workspace with windows. The active symbol uses your accent colour. Hover for the workspace number, click to switch or press Win+1…9. The [Show all workspaces](screenshots/taskbar-options.png) preference under **Personalization → Taskbar** keeps its saved value.
 
@@ -88,16 +93,23 @@ KUON keeps preferences in `~/.config/kuon/` through upgrades, rollback and reins
 
 ## Profile backups
 
-Open **Win+I → Updates → About → [Backups](screenshots/backups.png)** or search Settings for “backup”.
+Open **Win+I → Updates → [Profile & backups](screenshots/profile.png)** or search for “backup”. Local ZIPs work offline, including in the temporary preview.
 
-1. **Create backup** saves a private ZIP in `~/.local/state/kuon/backups/`. Choose an entry and **Export ZIP** to copy it to a folder you select. Store an exported copy on another device to survive a disk failure.
-2. **Import ZIP** opens the file picker. Select a KUON ZIP, choose **Check archive** and [review](screenshots/backup-review.png) the language, file counts and startup applications. **Import without restoring** adds a local copy and leaves the active profile unchanged.
-3. Choose a local copy and **Restore…** or continue directly from the import review. Only **Replace profile** changes the current settings. KUON rechecks both profiles and saves **Before restore** first. Use that entry to undo. Existing wallpaper files stay on disk. Sign in again for display choices and startup applications.
-4. Win keyboard access needs local consent. Restoring a backup from another system cannot enable the evdev helper. To opt in, use **Windows & workspaces → Shortcuts**.
+1. **Settings** saves language, appearance, panel, animations, shortcuts, window layout and built-in plugin settings. **+ current wallpaper** also saves the selected built-in name or original imported image. **Full backup** includes local KUON device and app choices, display settings and all imported wallpapers.
+2. **Create backup** adds a snapshot under `~/.local/state/kuon/backups/`. Select it and choose **Export ZIP** to copy it elsewhere. Keep a separate copy off the device.
+3. **Import ZIP → Check archive** opens a [review](screenshots/profile-review.png). Use **Show changes** before applying. **Import without restoring** adds a copy to the list without changing settings. Format 1 backups from older versions are supported as full local copies.
+4. Choose **Restore…**, review and confirm. Format 2 merges only the portable fields. KUON verifies the archive, current profile and generated Niri config, makes a full **Before restore** copy and rolls back on a write or reload failure. Existing images stay on disk. Sign in again for display and startup changes.
 
-Only the KUON settings listed above and imported JPEG/PNG files in `wallpapers/` are included. This covers pins, shortcuts, device preferences, startup application IDs, built-in plugin settings, per-display preferences and all KUON wallpaper imports. Other files such as credentials, keys and history are left out. Images retain their original metadata. The ZIP is **unencrypted**. Keep it private and only restore a trusted copy. SHA-256 detects content changes against the included manifest and cannot prove who created the archive.
+ZIPs are unencrypted. Keep them private and only restore a trusted file. Images retain metadata. SHA-256 detects changes relative to the enclosed manifest but cannot prove authorship. The local limit is 512 data files, 1 GiB total and 32 MiB per wallpaper. Clipboard history, clipboard consent and the GitHub link are excluded from every archive. Restoring cannot turn on keyboard access.
 
-Backups work offline. KUON never uploads this profile. The portable format accepts up to 512 data files and 1 GiB in total, with 32 MiB per wallpaper. Preview uses a temporary store and restricts exports to its disposable folder.
+### Private GitHub transfer
+
+- This optional feature uses `/usr/bin/gh` from `github-cli` in a KUON login. Sign in using `gh auth login` with a working OS credential store. If the CLI proposes plaintext storage, cancel and configure your keyring first. KUON never requests a token.
+- Choose **GitHub**, enter the name of a separate private repository you own, such as `owner/kuon-save`, and select **Verify and connect**. It must be writable, unarchived and independent of any fork. KUON records the name and repository ID on this device. Connecting sends no profile data.
+- **Save…** previews a portable snapshot. Check the fields and explicitly choose **Send ZIP** to write `kuon-profile.zip` on the default branch. Wallpaper transfer starts off. Enabling it for a custom image sends the original with its metadata. Git keeps previous revisions even if you later exclude the image.
+- **Restore…** checks the portable format and compares settings. Enable wallpaper transfer first if you also want the saved image. Review and confirm to restore with a local undo copy. After reinstalling, reconnect the same repository.
+- Transfers are manual. Each verifies identity, ownership, privacy, permissions, format and revision. A stale review is refused. GitHub must accept the previous blob ID for a replacement. Review conflicts again before deciding which copy to keep. KUON uses only the Contents and blob APIs for file data. It never clones a repository or runs downloaded code.
+- **Disconnect** forgets the local link. It leaves the remote history and GitHub CLI login intact. App lists, hardware settings, access grants and local full backups are never uploaded.
 
 ## Updating and restoring
 
@@ -107,7 +119,7 @@ The updater resolves a stable `vX.Y.Z` tag to a full commit ID and requires a su
 
 Installation stops on a changed release, unsafe paths, modified managed files, insufficient space or missing dependencies. Check the reported cause before retrying. A failed file replacement restores the previous files. On success the current session keeps its own copy in the runtime directory. Sign out and back in when ready.
 
-**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [1.0.0 checkout](https://github.com/mays1r/KUON/tree/v1.0.0). Keep the shared session registration.
+**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [1.0.1 checkout](https://github.com/mays1r/KUON/tree/v1.0.1). Keep the shared session registration.
 
 ## Removal
 

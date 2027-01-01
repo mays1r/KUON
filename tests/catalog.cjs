@@ -33,13 +33,48 @@ for (const ru of [true, false]) {
     assert.equal(items.length, new Set(items.map(page => page.id)).size);
     for (const page of items)
         assert(fs.existsSync("kuon/shell/settings/" + page.file + ".qml"), page.file);
-    for (const [query, route] of [["плагины","plugins"], ["network monitor","plugins"], ["сетевой монитор","plugins"], ["plugins","plugins"], ["backup","backups"], ["копии","backups"], ["workspaces","panel"], ["сакура","panel"], ["height","panel"],
+    for (const [query, route] of [["плагины","plugins"], ["network monitor","plugins"], ["сетевой монитор","plugins"], ["plugins","plugins"], ["backup","backups"], ["kuon-save","backups"], ["win+v","clipboard"], ["буфер","clipboard"], ["копии","backups"], ["workspaces","panel"], ["сакура","panel"], ["height","panel"],
             ["котик.exe","plugins"], ["kitty.exe","plugins"], ["nimb","plugins"], ["Win","bindings"], ["gestures","bindings"], ["жесты","bindings"], ["Главная","home"], ["панель задач","panel"], ["clock time","calendar"],
             ["taskbar","panel"], ["акцент","style"], ["затемнение","wallpaper"], ["мышь","pointer"],
             ["cursor","cursors"], ["gaps","layout"], ["motion","motion"], ["звук","audio"], ["пуск","start"]])
         assert.equal(pages.match(groups, query)[0].id, route, query);
 }
 console.log("Settings destinations and bilingual search passed");
+
+const history = Object.create(null);
+vm.runInNewContext(fs.readFileSync("kuon/shell/clipboard/History.js", "utf8"), history);
+let clips = history.remember([], "Тест\nстрока", 1);
+clips = history.togglePin(clips, clips[0]);
+for (let i = 2; i <= 80; i++) clips = history.remember(clips, "note " + i, i);
+assert.equal(clips.length, 50);
+assert.equal(clips[0].serial, 1);
+assert.equal(clips[1].serial, 80);
+assert.equal(clips.at(-1).serial, 32);
+assert.equal(history.matching(clips, "  СТРОКА  ")[0].serial, 1);
+clips = history.remember(clips, "note 32", 81);
+assert.equal(clips[1].serial, 32);
+assert.equal(clips.length, 50);
+assert.equal(history.remember(clips, clips[0].text, 82), clips);
+while (!clips.at(-1).pinned) clips = history.togglePin(clips, clips.at(-1));
+assert.equal(history.remember(clips, "all pinned", 83), clips);
+clips = history.togglePin(clips, clips[10]);
+assert.equal(clips.at(-1).pinned, false);
+assert.equal(history.remember(clips, "free slot", 84).at(-1).serial, 84);
+console.log("Session-only clipboard ordering, deduplication, pins and 50-entry limit passed");
+
+const ink = Object.create(null);
+vm.runInNewContext(fs.readFileSync("kuon/shell/capture/Ink.js", "utf8"), ink);
+const pen = ink.begin("pen", 15, 15);
+assert.equal(ink.draw(pen, 16, 16, 4, false), "");
+ink.draw(pen, 18, 27, 4, false);
+ink.draw(pen, 37, 42, 4, false);
+assert.match(ink.draw(pen, 15, 15, 4, true), /^M15 15Q.*Q.*Q.*L/);
+assert.match(ink.draw(ink.begin("oval", 110, 95), 21, 33, 2, true), /^M110 64A.*A.*Z$/);
+assert.equal(ink.draw(ink.begin("frame", 0, 0), 2, 1, 4, true), "");
+for (let i = 1; i <= 6000; i++) ink.draw(pen, i % 103, i % 47, 4, false);
+assert(pen.points.length <= 2048);
+assert.match(ink.draw(pen, 190, 302, 4, true), /L190\.01 302$/);
+console.log("Ink curves, long strokes, closed loops and reversed oval passed");
 
 const cat = Object.create(null);
 vm.runInNewContext(fs.readFileSync("kuon/shell/plugins/CatMotion.js", "utf8"), cat);

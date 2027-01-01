@@ -11,6 +11,7 @@ Singleton {
     property string selected: ""
     property string folder: ""
     property string home: ""
+    property string repo: ""
     property string operation: ""
     property string error: ""
     property string done: ""
@@ -18,7 +19,11 @@ Singleton {
     property var review: null
     readonly property bool busy: worker.running || Personal.busy || Displays.pending
     readonly property bool opened: Ui.view === "settings" && Ui.route === "backups"
-    onOpenedChanged: if (!opened) review = null
+    property bool waitingForReview: false
+    onOpenedChanged: if (!opened) {
+        review = null;
+        waitingForReview = false;
+    }
 
     function request(action, args) {
         if (busy || !opened) return;
@@ -26,12 +31,16 @@ Singleton {
         done = "";
         review = null;
         operation = action;
-        Prefs.restoring = action === "restore";
+        waitingForReview = ["inspect", "pull", "push"].includes(action);
+        Prefs.restoring = action === "restore" || (action === "pull" && args?.includes("--confirm") === true);
         worker.exec(["/usr/bin/python3", "-IB", Prefs.base + "/lib/backups.py", action, ...(args || [])]);
     }
     function confirm(action) {
         if (!review || !opened || busy) return;
-        request(action, [review.path, "--confirm", review.token]);
+        if (review.remote) {
+            if (review.remote === action && review.repo === repo)
+                request(action, [review.repo, review.scope, "--confirm", review.token]);
+        } else request(action, [review.path, "--confirm", review.token]);
     }
     function finish(reply) {
         Prefs.restoring = false;
@@ -39,21 +48,22 @@ Singleton {
             error = reply.error || "access";
             return;
         }
+        repo = reply.repo || "";
         items = reply.items;
         folder = reply.folder;
         home = reply.home;
         if (reply.saved) selected = reply.saved;
         if (!items.some(item => item.path === selected)) selected = items[0]?.path || "";
-        if (operation === "inspect" && opened) review = reply.review;
+        if (reply.review && opened && waitingForReview) review = reply.review;
         if (operation === "export") exported = reply.exported;
-        if (operation === "restore") {
+        if (reply.settings && (operation === "restore" || operation === "pull")) {
             Prefs.data = reply.settings;
             Prefs.desktop = reply.desktop;
             Prefs.personal = reply.personal;
             Prefs.error = false;
             Personal.message = "";
         }
-        done = operation;
+        done = reply.review ? "" : operation;
     }
     Process {
         id: worker

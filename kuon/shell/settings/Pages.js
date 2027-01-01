@@ -24,6 +24,9 @@ function catalog(ru) {
     tab("calendar","Calendar","Календарь","Calendar","дата время месяц часы time date month clock",
         "Стрелки меняют месяц. Кнопка «Сегодня» возвращает к текущей дате. Время берётся из системы.",
         "Use the arrows to change months. Today returns to the current date. The clock follows system time.");
+    tab("clipboard","ClipboardPage","Буфер обмена","Clipboard","история обмен вставить копировать history paste copy",
+        "Скопированный текст остаётся в памяти сеанса. Вставьте выбранную запись в приложение с помощью Ctrl+V.",
+        "Copied text stays in session memory. Paste the selected entry in your app with Ctrl+V.");
     group("mouse","Устройства","Devices");
     tab("pointer","Pointer","Мышь и тачпад","Mouse & touchpad","ускорение прокрутка указатель скорость касание клик mouse touchpad pointer tap scroll acceleration speed libinput",
         "Скорость и ускорение применяются вместе. В режиме flat перемещение указателя пропорционально движению мыши.",
@@ -92,15 +95,15 @@ function catalog(ru) {
     tab("about","About","О системе","About","версия процессор видеокарта графика память оборудование ядро ос about cpu gpu ram os system niri kernel hardware",
         "Сведения берутся из текущей системы. В виртуальной машине видны только устройства гостевой системы.",
         "Values come from the current system. A virtual machine reports only guest-visible hardware.");
-    tab("backups","Backups","Резервные копии","Backups","профиль бэкап бекап сохранение сохранить импорт экспорт восстановление восстановить архив перенос local profile backup export import restore portable archive zip",
-        "Копия содержит настройки KUON, сочетания и импортированные обои. Переносимый ZIP храните в безопасном месте. Он не зашифрован.",
-        "Backups contain KUON settings, shortcuts and imported wallpapers. Keep exported ZIP files safe. They are unencrypted.");
+    tab("backups","Backups","Профиль и резервные копии","Profile & backups","github kuon-save профиль бэкап бекап сохранение сохранить импорт экспорт восстановление восстановить архив перенос local profile backup export import restore portable archive zip",
+        "Локальные копии работают без сети. Автоматическая копия перед восстановлением включает ваши обои. Храните ZIP в безопасном месте. Он не зашифрован.",
+        "Local backups work offline. The automatic pre-restore copy includes your wallpapers. Keep ZIP files safe. They are unencrypted.");
     return list;
 }
 
 function match(groups, query) {
     const clean = s => s.toLowerCase().replace(/ё/g, "е").replace(/[‑–-]/g, "");
-    const terms = clean(query).trim().split(/\s+/);
+    const terms = clean(query).trim().replace(/^win\s*\+\s*v$/, "clipboard").split(/\s+/);
     const hits = [], secondary = [];
     for (const g of groups) {
         for (const tab of g.tabs) {

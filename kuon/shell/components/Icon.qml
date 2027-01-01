@@ -21,6 +21,8 @@ Item {
         case "copy": return "M8 8H21V21H8Z M4 16H3V3H16V4";
         case "save": return "M12 3V16 M6 10L12 16 18 10 M3 17V21H21V17";
         case "undo": return "M9 4L3 10 9 16 M3 10H15Q21 10 21 16V20";
+        case "pen": return "M4 16L16 4Q18 2 20 4T20 8L8 20 3 21Z M14 6L18 10 M4 16L8 20 M13 20H21";
+        case "oval": return "M21 12a9 7 0 1 1-18 0a9 7 0 1 1 18 0Z";
         case "frame": return "M3 5H21V19H3Z";
         case "diagonal": return "M4 20L20 4 M8 4H20V16";
         case "text": return "M4 8V4H20V8 M12 4V20 M8 20H16";

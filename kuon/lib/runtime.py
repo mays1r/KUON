@@ -15,7 +15,7 @@ BASE_PACKAGES = ("niri", "quickshell", "qt6-svg", "qt6-wayland", "foot",
                  "python", "python-gobject", "gdk-pixbuf2", "libxcursor", "dbus", "xdg-desktop-portal-gtk",
                  "grim", "wl-clipboard")
 OPTIONAL = ("pipewire", "wireplumber", "networkmanager", "upower", "brightnessctl",
-            "bluez", "power-profiles-daemon",
+            "bluez", "power-profiles-daemon", "github-cli",
             "noto-fonts", "noto-fonts-cjk", "ttf-jetbrains-mono", "xwayland-satellite")
 DEFAULTS = {
     "version": 1, "language": "ru", "wallpaper": "grid", "animations": True,

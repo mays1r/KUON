@@ -108,6 +108,101 @@ def menus(d):
     print("PASS  Six context routes at the edge, Escape, outside, taskbar, cat, Nimb, application size")
 
 
+def history(d):
+    """A real data-control offer, a KUON selection and a normal paste into PCManFM."""
+    d.size(1366, 768)
+    destination = d.home / "clipboard-handoff"
+    destination.mkdir()
+    consent = d.profile.with_name("clipboard.json")
+
+    def state():
+        return d.status()["clipboard"]
+
+    def offer(value, *flags):
+        sp.run(["wl-copy", *flags], input=value.encode(), env=d.env, stdout=sp.DEVNULL,
+               stderr=sp.DEVNULL, check=True, timeout=4)
+
+    def show():
+        d.key("Super_L+v")
+        d.expect("clipboard")
+        time.sleep(.27)
+
+    def count(n):
+        until(lambda: state()["count"] == n, what=f"{n} clipboard entries")
+
+    info = state()
+    assert not (consent.exists() or info["enabled"] or info["ready"])
+    offer("before opt-in")
+    show()
+    d.key("Escape")
+    d.expect("")
+    assert not consent.exists()
+    show()
+    d.key("Return")
+    until(lambda: state()["ready"], what="clipboard listener")
+    assert not state()["count"]
+    offer("private-marker", "--sensitive")
+    offer("primary-marker", "--primary")
+    offer("ignored", "--type", "image/png")
+    offer(str(destination))
+    count(1)
+    offer("first line\nsecond line\n")
+    count(2)
+    d.key("Down")
+    d.key("ctrl+p")
+    until(lambda: state()["pins"] == 1, what="clipboard pin")
+    d.key("Down")
+    d.key("Return")
+    d.expect("")
+    assert clipboard(d, "text/plain") == b"first line\nsecond line\n"
+    show()
+    d.x("type", "HANDOFF")
+    d.key("Return")
+    d.expect("")
+    assert clipboard(d, "text/plain").decode() == str(destination)
+    assert not d.ipc("FocusedWindow")["is_floating"]
+    d.key("ctrl+l")
+    time.sleep(.18)
+    d.key("ctrl+v")
+    d.key("Return")
+    until(lambda: destination.name in (d.ipc("FocusedWindow") or {}).get("title", ""),
+          what="Ctrl+V opened the selected path in Files")
+    show()
+    pointer(d, 805, 158)
+    until(lambda: state()["paused"], what="paused")
+    offer("paused-marker")
+    pointer(d, 790, 158)
+    until(lambda: state()["ready"], what="resumed")
+    offer("after pause")
+    count(3)
+    d.key("Down")
+    d.key("Delete")
+    count(2)
+    pointer(d, 874, 568)
+    pointer(d, 773, 568)
+    count(0)
+    until(lambda: state()["ready"], what="ready after clear")
+    assert not state()["pins"] and clipboard(d, "text/plain") == b"after pause"
+    offer("in-memory-only")
+    count(1)
+    pointer(d, 875, 158)
+    until(lambda: d.status()["page"] == "clipboard", what="clipboard settings")
+    time.sleep(.27)
+    pointer(d, 932, 266)
+    until(lambda: not state()["enabled"], what="disabled")
+    assert state()["count"] == 0 and not state()["ready"]
+    assert json.loads(consent.read_bytes()) == {"mode": "off"}
+    logs = d.run_cmd("qs", "-p", REPO / "kuon/shell", "log")
+    for marker in ("in-memory-only", "paused-marker", "private-marker", destination.name):
+        assert marker not in logs and marker not in json.dumps(d.status())
+        assert all(marker.encode() not in p.read_bytes() for p in d.profile.parent.rglob("*") if p.is_file())
+    d.key("Escape")
+    d.expect("")
+    d.checked_log()
+    print("PASS  Win+V consent, Wayland text, private/primary/image skipped, pin, search, Enter, "
+          "Ctrl+V into Files, pause, resume, delete, clear, disable and content-free diagnostics")
+
+
 def dimensions(data):
     assert data.startswith(b"\x89PNG\r\n\x1a\n") and data.endswith(b"IEND\xaeB\x60\x82")
     return struct.unpack(">II", data[16:24])
@@ -143,7 +238,7 @@ def capture(d):
     phase("select")
     drag(d, 889, 483, 432, 185)
     phase("preview")
-    pointer(d, 748, 724)
+    pointer(d, 942, 724)
     phase("")
     assert dimensions(clipboard(d, "image/png")) == (457, 298) and not folder.exists()
 
@@ -161,7 +256,7 @@ def capture(d):
     phase("select")
     pointer(d, 722, 724)
     phase("preview")
-    pointer(d, 893, 724)
+    pointer(d, 1080, 724)
     phase("")
     full, = set(folder.glob("*.png")) - {window}
     assert dimensions(full.read_bytes()) == (1366, 768)
@@ -194,3 +289,4 @@ if __name__ == "__main__":
         menus(desktop)
         capture(desktop)
         assert before == {f: f.read_bytes() for f in profile.rglob("*") if f.is_file()}
+        history(desktop)

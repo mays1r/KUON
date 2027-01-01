@@ -12,7 +12,9 @@ Frame {
     readonly property var session: viewRef.controller
     readonly property bool editing: viewRef.editing
     readonly property bool committing: editing || viewRef.windowMode
-    readonly property bool compact: viewRef.width < 940
+    readonly property bool compact: viewRef.width < 1160
+    property var hoveredTool: null
+    readonly property string tip: hoveredTool?.description || ""
     width: actions.implicitWidth + 16
     height: 54
     transformOrigin: Item.Bottom
@@ -23,7 +25,11 @@ Frame {
     }
     component Tool: Action {
         height: 36
-        inset: 9
+        onHoveredChanged: {
+            if (hovered) bar.hoveredTool = this;
+            else if (bar.hoveredTool === this) bar.hoveredTool = null;
+        }
+        inset: 8
         width: label ? implicitWidth : 36
         enabled: !bar.session.busy
     }
@@ -69,21 +75,57 @@ Frame {
             model: bar.editing ? [
                 ["diagonal", Prefs.tr("Стрелка", "Arrow")],
                 ["frame", Prefs.tr("Рамка", "Frame")],
+                ["oval", Prefs.tr("Овал", "Oval")],
+                ["pen", Prefs.tr("Перо", "Pen")],
                 ["text", Prefs.tr("Текст", "Text")]
             ] : []
             Tool {
                 required property var modelData
                 icon: modelData[0]
-                description: modelData[1]
-                label: bar.compact ? "" : description
+                required property int index
+                description: modelData[1] + "   ·   " + (index + 1)
+                label: bar.compact ? "" : modelData[1]
                 selected: bar.markup.tool === icon
-                onClicked: { bar.markup.applyText(); bar.markup.tool = icon; }
+                onClicked: bar.markup.selectTool(icon)
+            }
+        }
+        Divider { visible: bar.editing }
+        Row {
+            visible: bar.editing; spacing: 0
+            Repeater {
+                model: bar.editing ? bar.markup.colors : []
+                Tool {
+                    id: swatch
+                    required property int index
+                    required property color modelData
+                    width: 27
+                    description: Prefs.tr("Цвет", "Color") + "   ·   " + String(modelData).toUpperCase()
+                    selected: bar.markup.stroke === modelData
+                    onClicked: bar.markup.colorIndex = index
+                    Rectangle {
+                        anchors.centerIn: parent; width: 15; height: 15; radius: 8
+                        color: swatch.modelData; border.color: Theme.muted
+                        Icon {
+                            size: 13; anchors.centerIn: parent; name: "check"; visible: swatch.selected
+                            ink: swatch.modelData.hslLightness > .4 ? Theme.bg : Theme.ivory
+                        }
+                    }
+                }
+            }
+        }
+        Tool {
+            visible: bar.editing
+            description: Prefs.tr("Толщина", "Thickness") + "   ·   " + bar.markup.weight + " px"
+            onClicked: bar.markup.weight = bar.markup.weight === 2 ? 4 : bar.markup.weight === 4 ? 7 : 2
+            Rectangle {
+                anchors.centerIn: parent; width: 20; height: bar.markup.weight; radius: height / 2
+                color: Theme.ivory
             }
         }
         Tool {
             visible: bar.editing
             icon: "undo"; description: Prefs.tr("Отменить правку", "Undo edit")
-            enabled: !bar.session.busy && (bar.markup.typing || bar.markup.marks.length > 0)
+            enabled: !bar.session.busy && (bar.markup.typing || bar.markup.count > 0)
             onClicked: bar.markup.undo()
         }
         Divider { visible: bar.committing }
@@ -119,9 +161,12 @@ Frame {
             color: bar.session.error ? Theme.rose : Theme.ivory
             text: bar.viewRef.failed ? "" : bar.session.busy ? Prefs.tr("Подготовка PNG…", "Preparing PNG…")
                 : bar.session.error ? Prefs.tr("Не удалось выполнить действие. Повторите попытку.", "Action failed. Please try again.")
+                : bar.tip ? bar.tip
                 : !bar.committing ? Prefs.tr("Выделите область мышью", "Drag to select a region") + "    ·    " + bar.viewRef.outputName
                 : !bar.viewRef.canCopy ? Prefs.tr("Для копирования нужен пакет wl-clipboard", "Install wl-clipboard to enable copying")
                 : bar.markup.typing ? Prefs.tr("Enter — добавить текст    ·    Esc — убрать", "Enter to apply text    ·    Esc to discard")
+                : bar.editing ? Prefs.tr("1–5 инструменты    ·    Ctrl+Z отменить    ·    Ctrl+C копировать    ·    Ctrl+S сохранить",
+                                      "1–5 tools    ·    Ctrl+Z undo    ·    Ctrl+C copy    ·    Ctrl+S save")
                 : "Ctrl+C    ·    Ctrl+S   →   " + (bar.session.data.directory || "")
         }
     }

@@ -1,4 +1,4 @@
-"""Local KUON profile snapshots. No directory dumps, shell commands or remote storage."""
+"""Checked snapshots and transactional restore. Local operations never call GitHub."""
 
 import contextlib
 import datetime
@@ -21,9 +21,11 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop
 import devices
+import github_profile as github
 import display
 import personal
 import plugins
+import portable
 import runtime
 from transaction import safe_directory
 
@@ -36,7 +38,7 @@ HEADER = {"project": "KUON", "format": 1}
 MAX_TOTAL = 1024 ** 3
 MAX_FILES = 512
 HEX = re.compile(r"[a-f0-9]{64}")
-NAME = re.compile(r"KUON-[0-9]{8}-[0-9]{6}-(manual|before|import)-[a-f0-9]{8}\.zip")
+NAME = re.compile(r"KUON-[0-9]{8}-[0-9]{6}-(manual|before|import|settings|wallpaper|portable)-[a-f0-9]{8}\.zip")
 
 
 class Refused(Exception):
@@ -63,6 +65,8 @@ def digest(raw):
 
 
 def limit(name):
+    if name == portable.NAME:
+        return 65536
     if name in LIMITS:
         return LIMITS[name]
     require(name.startswith("wallpapers/") and personal.CUSTOM.fullmatch(name[11:]))
@@ -153,13 +157,20 @@ def snapshot(folder, images=False):
 def pack(folder, files, directory, kind):
     """Publish a new private file, without ever replacing another export."""
     safe_directory(directory)
+    if portable.NAME in files:
+        if kind == "import":
+            kind = "portable"
+        else:
+            value = decode(read(folder / portable.NAME, limit(portable.NAME)))
+            kind = "wallpaper" if "wallpaper" in value else "settings"
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     target = directory / f"KUON-{stamp}-{kind}-{secrets.token_hex(4)}.zip"
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)
     try:
         with os.fdopen(fd, "wb") as out:
             with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
-                archive.writestr(INDEX, json.dumps(dict(HEADER, files=files), sort_keys=True))
+                version = 2 if portable.NAME in files else 1
+                archive.writestr(INDEX, json.dumps(dict(HEADER, files=files, format=version), sort_keys=True))
                 for name, expected in files.items():
                     raw = read(folder / name, limit(name))
                     require(digest(raw) == expected, "changed")
@@ -172,7 +183,7 @@ def pack(folder, files, directory, kind):
     return target
 
 
-def unpack(path, stage):
+def unpack(path, stage, *, portable_only=False):
     """Read only our bounded, uncompressed ZIP dialect. Never use extractall()."""
     with opened(path, MAX_TOTAL + 512 * 1024) as source:
         # Bound the central directory before zipfile allocates a list of all entries.
@@ -195,19 +206,55 @@ def unpack(path, stage):
                         and 0 < item.file_size <= (128 * 1024 if name == INDEX else limit(name)))
             index = decode(archive.read(INDEX))
             require(isinstance(index, dict) and index.keys() == {"project", "format", "files"}
-                    and type(index["format"]) is int and index == dict(HEADER, files=index["files"]))
+                    and type(index["format"]) is int and index["format"] in (1, 2) and index["project"] == "KUON")
+            v2 = index["format"] == 2
+            require(v2 or not portable_only, "remote")
             hashes = index["files"]
-            require(isinstance(hashes, dict) and hashes.keys() == set(archive.namelist()) - {INDEX}
-                    and "settings.json" in hashes)
+            require(isinstance(hashes, dict) and hashes.keys() == set(archive.namelist()) - {INDEX})
+            if v2:
+                require(portable.NAME in hashes and len(hashes) <= 2
+                        and all(n == portable.NAME or n.startswith("wallpapers/") for n in hashes))
+            else:
+                require("settings.json" in hashes and portable.NAME not in hashes)
             (stage / "wallpapers").mkdir(mode=0o700)
             for name, checksum in hashes.items():
                 raw = archive.read(name)
                 require(digest(raw) == checksum)
                 with (stage / name).open("xb") as output:
                     output.write(raw)
+    if v2:
+        value = portable.validate(decode(read(stage / portable.NAME, limit(portable.NAME))))
+        image = portable.image(value)
+        require(set(hashes) == ({portable.NAME, image} if image else {portable.NAME}))
+        if image:
+            check_image(stage, image, hashes[image])
+        return hashes, value
     files, data = snapshot(stage, images=True)
     require(files == hashes)
     return files, data
+
+
+def check_image(folder, name, checksum):
+    require(name[11:75] == checksum)
+    with opened(folder / name, personal.MAX_BYTES) as image:
+        require(image.read(8).startswith(b"\xff\xd8\xff" if name.endswith(".jpg") else b"\x89PNG\r\n\x1a\n"))
+    personal.validate_image(folder / name)
+
+
+def prepare(folder, stage, value):
+    """A portable archive always starts with freshly serialized, validated fields."""
+    raw = portable.dumps(portable.validate(value))
+    (stage / portable.NAME).write_bytes(raw)
+    files = {portable.NAME: digest(raw)}
+    name = portable.image(value)
+    if name:
+        safe_directory(folder / "wallpapers")
+        (stage / "wallpapers").mkdir(mode=0o700)
+        raw = read(folder / name, limit(name))
+        (stage / name).write_bytes(raw)
+        files[name] = digest(raw)
+        check_image(stage, name, files[name])
+    return files
 
 
 def revision(current, incoming):
@@ -289,50 +336,164 @@ def catalog(directory):
     return sorted(result, key=lambda row: (row["time"], row["path"]), reverse=True)
 
 
+def stage_portable(stage, original, current, value, files):
+    data = portable.merge(original, value)
+    incoming = current.copy()
+    for name, item in data.items():
+        if original.get(name) != item:
+            raw = portable.dumps(item)
+            require(len(raw) <= LIMITS[name])
+            (stage / name).write_bytes(raw)
+            incoming[name] = digest(raw)
+    wall = portable.image(value)
+    if wall:
+        incoming[wall] = files[wall]
+    validate(data, incoming)
+    return incoming, data
+
+
+def check_config(stage, data, preview):
+    # Only locally generated KDL is ever fed to Niri.
+    candidate = config(stage, data, preview)
+    runtime.checked([runtime.executable("niri"), "validate", "--config", candidate])
+
+
+def connection(folder):
+    # Device-local link only. A missing or damaged link cannot break local ZIPs.
+    try:
+        link = decode(read(folder / "github.json", 512))
+        if (isinstance(link, dict) and link.keys() == {"repo", "id"}
+                and type(link["id"]) is int and link["id"] > 0 and github.name(link["repo"])):
+            return link
+    except (OSError, ValueError, RecursionError, Refused, github.Error):
+        pass
+    return None
+
+
+def remote(folder, store, args, stage):
+    action, *values = args
+    path = folder / "github.json"
+    if action == "link" and len(values) == 1:
+        require(not connection(folder), "conflict")
+        link, _ = github.identify(github.name(values[0]))
+        personal.atomic(path, link)
+        return {}
+    if action == "unlink" and not values:
+        require(not path.is_symlink())
+        path.unlink(missing_ok=True)
+        return {}
+    require(action in ("push", "pull") and len(values) in (2, 4) and values[1] in ("settings", "wallpaper"))
+    link = connection(folder)
+    require(link and link["repo"] == values[0], "conflict")
+    include = values[1] == "wallpaper"
+    confirm = len(values) == 4
+    current, original = snapshot(folder, images=confirm and action == "pull")
+    local = portable.collect(original, include)
+    verified, branch = github.identify(link["repo"], link["id"])
+    require(verified == link, "conflict")
+    sha, raw = github.fetch(link["repo"])
+    remote_value = None
+    if raw is not None:
+        path = stage / github.FILE
+        path.write_bytes(raw)
+        del raw
+        files, remote_value = unpack(path, stage, portable_only=True)
+    require(action == "push" or remote_value, "missing")
+    # Bind confirmation to operation, exact repository, branch, blob, opt-in
+    # and local revision. A second device cannot silently overwrite a review.
+    token = revision(current, [action, link, branch, sha, include])
+    if confirm:
+        require(values[2] == "--confirm" and values[3] == token, "conflict")
+    if action == "push":
+        chosen = local
+        outgoing = stage / "outgoing"
+        outgoing.mkdir(mode=0o700)
+        send = prepare(folder, outgoing, chosen)
+        if confirm:
+            archive = pack(outgoing, send, stage, "manual")
+            require(snapshot(folder)[0] == current, "changed")
+            github.save(link, branch, sha, read(archive, github.MAX_ARCHIVE))
+            return {}
+        previous = remote_value
+    else:
+        chosen = remote_value.copy()
+        if not include:
+            chosen.pop("wallpaper", None)
+        incoming, data = stage_portable(stage, original, current, chosen, files)
+        check_config(stage, data, False)
+        if confirm:
+            return restore(folder, store, stage, False, original, current, data, incoming)
+        previous = portable.collect(original, "wallpaper" in chosen)
+    return dict(review=dict(remote=action, repo=link["repo"], token=token, sha=sha, scope=values[1],
+                            hadWallpaper=bool(remote_value and "wallpaper" in remote_value),
+                            values=portable.preview(chosen), differences=portable.differences(previous, chosen),
+                            changes=portable.changes(previous, chosen) if previous else []))
+
+
 def operation(folder, store, home, preview, args, stage):
     action, *values = args
+    if action in ("link", "unlink", "push", "pull"):
+        require(not preview, "preview")
+        return remote(folder, store, args, stage)
     if action == "list" and not values:
         return {}
-    if action == "create" and not values:
-        files, _ = snapshot(folder, images=True)
-        return dict(saved=str(pack(folder, files, store, "manual")))
+    if action == "create" and values in ([], ["settings"], ["wallpaper"], ["full"]):
+        full = values == ["full"]
+        files, data = snapshot(folder, images=full)
+        if not full:
+            files = prepare(folder, stage, portable.collect(data, values == ["wallpaper"]))
+        return dict(saved=str(pack(folder if full else stage, files, store, "manual")))
     require(action in ("inspect", "export", "import", "restore") and values)
     source = Path(values[0])
     require(source.is_absolute() and source.suffix.lower() == ".zip")
     local = source.parent == store and bool(NAME.fullmatch(source.name))
-    incoming, data = unpack(source, stage)
+    files, contents = unpack(source, stage)
     if action == "export" and len(values) == 2:
         target = Path(values[1])
         require(local and target.is_absolute() and target.is_dir() and not target.is_symlink())
         dest = target.resolve(strict=True)
         require(not dest.is_relative_to(folder.resolve()) and not dest.is_relative_to(store.resolve()))
         require(not preview or dest.is_relative_to(home.resolve()), "preview")
-        return dict(exported=str(pack(stage, incoming, dest, "manual")))
-    # Validate derived KDL with the session's Niri. No KDL, programs or commands
-    # are taken from the archive, even when restoring shortcuts or startup IDs.
-    candidate = config(stage, data, preview)
-    runtime.checked([runtime.executable("niri"), "validate", "--config", candidate])
+        return dict(exported=str(pack(stage, files, dest, "manual")))
     current, original = snapshot(folder, images=action == "restore")
-    token = revision(current, incoming)
-    skip_win = (data.get("win.json", {}).get("mode") == "gestures"
+    token = revision(current, files)
+    partial = portable.NAME in files
+    if partial:
+        incoming, data = stage_portable(stage, original, current, contents, files)
+        before = portable.collect(original, "wallpaper" in contents)
+        after = contents
+    else:
+        incoming, data = files.copy(), contents
+        before, after = portable.collect(original, True), portable.collect(data, True)
+    check_config(stage, data, preview)
+    skip_win = (not partial and data.get("win.json", {}).get("mode") == "gestures"
                 and (preview or desktop.win_mode(folder / "settings.json") != "gestures"))
     if action == "inspect" and len(values) == 1:
-        return dict(review=dict(path=str(source), local=local, token=token, settings=len(incoming.keys() & LIMITS.keys()),
-                                images=len(incoming.keys() - LIMITS.keys()), skipWin=skip_win,
-                                startup=data.get("desktop.json", {}).get("startup", []),
-                                language=data["settings.json"]["language"]))
+        changes = portable.changes(before, after)
+        if not partial and portable.local_options(original) != portable.local_options(data):
+            changes.append("local")
+        return dict(review=dict(path=str(source), local=local, partial=partial, token=token,
+                                settings=len(files.keys() & LIMITS.keys()) + int(partial),
+                                images=sum(name.startswith("wallpapers/") for name in files), skipWin=skip_win,
+                                startup=[] if partial else data.get("desktop.json", {}).get("startup", []),
+                                language=data["settings.json"]["language"], changes=changes, values=portable.preview(after),
+                                differences=portable.differences(before, after)))
     require(len(values) == 3 and values[1] == "--confirm" and values[2] == token, "changed")
     if action == "import":
-        return dict(saved=str(pack(stage, incoming, store, "import")))
+        return dict(saved=str(pack(stage, files, store, "import")))
     require(action == "restore")
-    # Consent is local. A backup can turn access off, never silently turn it on.
     if skip_win:
         incoming.pop("win.json")
+    return restore(folder, store, stage, preview, original, current, data, incoming)
+
+
+def restore(folder, store, stage, preview, original, current, data, incoming):
     # Retaining newer wallpapers must not leave the profile too large to back up.
     retained = current.keys() - LIMITS.keys() - incoming.keys()
     if "win.json" not in incoming and "win.json" in current:
         retained.add("win.json")
-    size = sum((stage / name).stat().st_size for name in incoming)
+    size = sum(((folder if current.get(name) == incoming[name] else stage) / name).stat().st_size
+               for name in incoming)
     size += sum((folder / name).stat().st_size for name in retained)
     require(len(incoming) + len(retained) <= MAX_FILES and size <= MAX_TOTAL, "size")
     incoming.update({name: current[name] for name in retained})
@@ -371,14 +532,15 @@ def run(args):
     for part in (("state",) if preview else (".local", "state")) + ("kuon", "backups"):
         store = store / part
         safe_directory(store)
-        if args[0] in ("create", "import", "restore"):
+        if args[0] in ("create", "import", "restore") or (args[0] == "pull" and "--confirm" in args):
             store.mkdir(mode=0o700, exist_ok=True)
     fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(fd, fcntl.LOCK_NB | fcntl.LOCK_EX)
         with tempfile.TemporaryDirectory(prefix=".kuon-profile-", dir=folder.parent) as temp:
             result = operation(folder, store, home, preview, args, Path(temp))
-        return dict(result, items=catalog(store), folder=str(store), home=home.as_uri())
+        return dict(result, items=catalog(store), folder=str(store), home=home.as_uri(),
+                    repo=(connection(folder) or {}).get("repo", "") if not preview else "")
     finally:
         os.close(fd)
 
@@ -386,7 +548,7 @@ def run(args):
 def result(args):
     try:
         return dict(run(args), ok=True)
-    except Refused as exc:
+    except (Refused, github.Error) as exc:
         return dict(ok=False, error=str(exc))
     except BlockingIOError:
         return dict(ok=False, error="busy")

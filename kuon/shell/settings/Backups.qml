@@ -9,14 +9,18 @@ Column {
     id: page
     spacing: 11
     property string picker: ""
-    readonly property var review: Profiles.review
-    readonly property bool main: !picker && !review
+    property bool cloud: false
+    property string scope: "settings"
+    readonly property var review: Profiles.review?.remote ? null : Profiles.review
+    readonly property bool main: !cloud && !picker && !review
     Component.onCompleted: Qt.callLater(() => Profiles.request("list"))
 
     function kind(name) {
         if (name === "before") return Prefs.tr("Перед восстановлением", "Before restore");
-        if (name === "import") return Prefs.tr("Импорт", "Imported");
-        return Prefs.tr("Ручная копия", "Manual backup");
+        if (name === "settings") return Prefs.tr("Настройки", "Settings");
+        if (name === "wallpaper") return Prefs.tr("Настройки и обои", "Settings and wallpaper");
+        if (name === "portable" || name === "import") return Prefs.tr("Импорт", "Imported");
+        return Prefs.tr("Полная копия", "Full backup");
     }
     function summary() {
         if (Profiles.busy) {
@@ -42,8 +46,28 @@ Column {
         case "import": return Prefs.tr("Копия добавлена. Текущий профиль не изменён.", "Backup added. Current profile unchanged.");
         case "export": return Prefs.tr("Копия экспортирована.", "Backup exported.");
         case "restore": return Prefs.tr("Профиль восстановлен. Для экранов и автозапуска войдите заново.", "Profile restored. Sign in again for display and startup settings.");
-        default: return Prefs.tr("Настройки, сочетания, персонализация и ваши обои.", "Settings, shortcuts, personalization and your wallpapers.");
+        default: return scope === "full" ? Prefs.tr("Все параметры KUON, списки приложений, экраны и все импортированные обои. Только локально.",
+                "All KUON settings, app lists, displays and all imported wallpapers. Local only.")
+            : Prefs.tr("Оформление, язык, сочетания, окна, панель, плагины и анимации.",
+                "Appearance, language, shortcuts, windows, panel, plugins and motion.");
         }
+    }
+    Choice {
+        visible: !page.picker && !Profiles.review
+        enabled: !Profiles.busy
+        values: [false, true]
+        labels: [Prefs.tr("На устройстве", "On device"), "GitHub"]
+        current: page.cloud
+        onPicked: v => {
+            Profiles.error = "";
+            Profiles.done = "";
+            page.cloud = v;
+        }
+    }
+    Loader {
+        active: page.cloud
+        visible: active; width: parent.width
+        sourceComponent: GitProfile {}
     }
     Loader {
         active: !!page.picker
@@ -61,7 +85,14 @@ Column {
     }
     Column {
         visible: page.main; width: parent.width; spacing: 11
-        Heading { width: parent.width; text: Prefs.tr("Резервные копии", "Backups"); hint: "ZIP  /  SHA-256" }
+        Heading { width: parent.width; text: Prefs.tr("Состав копии", "Backup contents"); hint: "ZIP  /  SHA-256" }
+        Choice {
+            values: ["settings", "wallpaper", "full"]
+            current: page.scope; dense: true
+            labels: [Prefs.tr("Настройки", "Settings"), Prefs.tr("+ текущие обои", "+ current wallpaper"), Prefs.tr("Полная копия", "Full backup")]
+            enabled: !Profiles.busy
+            onPicked: v => { page.scope = v; Profiles.done = ""; Profiles.error = ""; }
+        }
         Note {
             color: Profiles.error ? Theme.rose : Theme.text
             text: page.summary()
@@ -73,7 +104,7 @@ Column {
                 icon: "archive"; label: Prefs.tr("Создать копию", "Create backup")
                 idle: Theme.shadow; ink: Theme.ivory
                 enabled: !Profiles.busy
-                onClicked: Profiles.request("create")
+                onClicked: Profiles.request("create", [page.scope])
             }
             Action {
                 width: Math.floor((parent.width - 8) / 2); height: 42
@@ -82,8 +113,12 @@ Column {
                 onClicked: page.picker = "import"
             }
         }
+        Heading {
+            width: parent.width; text: Prefs.tr("История снимков", "Snapshot history")
+            hint: String(Profiles.items.length).padStart(2, "0")
+        }
         Rectangle {
-            width: parent.width; height: 171
+            width: parent.width; height: Profiles.items.length > 2 ? 171 : 116
             color: Theme.layer; border.color: Theme.edge; radius: 3; topRightRadius: 9
             ListView {
                 id: list
@@ -167,9 +202,13 @@ Column {
         }
         Note {
             text: Prefs.tr("Файлы настроек  ", "Settings files  ") + (page.review?.settings || 0)
-                + Prefs.tr("   /   Обои  ", "   /   Wallpapers  ") + (page.review?.images || 0)
+                + Prefs.tr("   /   Файлы обоев  ", "   /   Wallpaper files  ") + (page.review?.images || 0)
                 + Prefs.tr("   /   Язык  ", "   /   Language  ") + (page.review?.language || "").toUpperCase()
             color: Theme.text
+        }
+        Loader {
+            width: parent.width; active: !!page.review; visible: active
+            sourceComponent: ProfileReview { review: page.review }
         }
         Note {
             visible: !!page.review?.startup?.length
@@ -184,7 +223,9 @@ Column {
         Rectangle { width: parent.width; height: 1; color: Theme.line }
         Note {
             color: Theme.ivory
-            text: Prefs.tr("Заменить текущие настройки профиля? KUON сначала сохранит копию для возврата. Ваши прежние обои останутся на диске.",
+            text: page.review?.partial ? Prefs.tr("Применить эти настройки? Сначала KUON сохранит полную локальную копию. Остальные параметры сохранятся.",
+                "Apply these settings? KUON creates a full local backup first and keeps your other preferences.")
+                : Prefs.tr("Заменить текущие настройки профиля? KUON сначала сохранит копию для возврата. Ваши прежние обои останутся на диске.",
                 "Replace your current settings? KUON will first save a recovery copy. Existing wallpaper files will be kept.")
         }
         Action {
@@ -203,7 +244,7 @@ Column {
             }
             Action {
                 width: Math.floor((parent.width - 8) * .62); height: 41
-                label: Prefs.tr("Заменить профиль", "Replace profile"); icon: "check"
+                label: page.review?.partial ? Prefs.tr("Применить", "Apply") : Prefs.tr("Заменить профиль", "Replace profile"); icon: "check"
                 idle: Theme.shadow; ink: Theme.ivory
                 onClicked: Profiles.confirm("restore")
             }

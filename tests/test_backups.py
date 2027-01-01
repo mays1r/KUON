@@ -93,7 +93,7 @@ class Profiles(unittest.TestCase):
         expected = self.files()
         for item in ("credentials.json", "tokens", "id_ed25519", ".history", "wallpapers/private.jpg"):
             (self.folder / item).write_text("unrelated")
-        source = backups.run(["create"])["saved"]
+        source = backups.run(["create", "full"])["saved"]
         folder = self.home / "Моя копия #1"
         folder.mkdir()
         portable = backups.run(["export", source, str(folder)])["exported"]
@@ -136,14 +136,14 @@ class Profiles(unittest.TestCase):
 
     def test_confirmation_covers_both_profiles(self):
         session.initialize(self.profile)
-        path = backups.run(["create"])["saved"]
+        path = backups.run(["create", "full"])["saved"]
         token = backups.run(["inspect", path])["review"]["token"]
         personal.save(self.profile, "winMode", "off")
         before = self.files()
         self.assertFalse(backups.result(["restore", path])["ok"])
         self.assertEqual(backups.result(["restore", path, "--confirm", token])["error"], "changed")
         token = backups.run(["inspect", path])["review"]["token"]
-        Path(path).write_bytes(Path(backups.run(["create"])["saved"]).read_bytes())
+        Path(path).write_bytes(Path(backups.run(["create", "full"])["saved"]).read_bytes())
         for action in ("restore", "import"):
             self.assertEqual(backups.result([action, path, "--confirm", token])["error"], "changed")
         self.assertEqual(self.files(), before)

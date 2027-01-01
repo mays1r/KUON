@@ -1,4 +1,4 @@
-"""Exercise an actual git archive using only the published 1.0.0 update engine."""
+"""Exercise an actual git archive using only the published 1.0.1 update engine."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 def verify(old, archive, sha, home):
     assert hashlib.sha256((old / "installer/payload.json").read_bytes()).hexdigest() == (
-        "826fc2b15de1fd8051ae4017820a6cd66fedb62dc3b241a5c9728d0b0e2399c2")
+        "162df0a86c18a5d0a276a2fb4d7a2faab7d3b32b3585b6ec6dbbae473b0f153e")
     os.environ.update(HOME=str(home), KUON_PREVIEW="0")
     sp.run([old / "install"], check=True, cwd=home, stdout=sp.PIPE)
     base = home / ".local/share/kuon"
@@ -26,7 +26,7 @@ def verify(old, archive, sha, home):
     import session
     import updates
     assert Path(updates.__file__).resolve().parent == base / "lib"
-    assert (base / "VERSION").read_text().strip() == "1.0.0"
+    assert (base / "VERSION").read_text().strip() == "1.0.1"
     work = home / "session"
     work.mkdir()
     runtime.ROOT = session.session_copy(base, work)
@@ -66,11 +66,11 @@ def verify(old, archive, sha, home):
         with archive.open("rb") as source:
             shutil.copyfileobj(source, output)
 
-    tag = "v1.0.1"
+    tag = "v1.1.0"
     with (patch.object(release, "latest", return_value=dict(sha=sha, tag=tag, notes="test")),
           patch.object(release, "request", side_effect=request)):
         result = updates.result(["install", tag, sha])
-    assert result["ok"] and result["installed"] == "1.0.1" and result["previous"] == "1.0.0", result
+    assert result["ok"] and result["installed"] == "1.1.0" and result["previous"] == "1.0.1", result
     # The new interpreter must read the existing v1 preferences verbatim.
     new = sp.check_output([sys.executable, "-IB", "-c", """
 import json, sys
@@ -90,12 +90,14 @@ assert items["system"]["enabled"] and items["system"]["position"] == "left"
 assert not items["network"]["enabled"] and items["network"]["options"]["units"] == "bits"
 assert items["cat"]["enabled"] and items["cat"]["position"] == "right"
 assert not items["cat"]["options"]["caption"]
-assert options["winMode"] == "gestures"
+assert options["winMode"] == "gestures" and options["clipboard"] == "off"
 assert options["showDate"] and options["panelAccent"] and not options["listStart"]
 assert (runtime.ROOT / "shell/assets/sakura.svg").is_file()
 keys = desktop.bindings(original).splitlines()
 assert sum(line.strip().startswith("Mod+E ") for line in keys) == 1
 assert any("Mod+E " in line and line.endswith("// nimb") for line in keys)
+assert any("Mod+V " in line and line.endswith("// clipboard") for line in keys)
+assert any("Mod+Shift+Space " in line and line.endswith("// floating") for line in keys)
 assert any("Mod+Shift+S " in line and line.endswith("// shot") for line in keys)
 assert sum(line.strip().startswith("Mod+S ") for line in keys) == 1
 assert any("Mod+S " in line and line.endswith("// browser") for line in keys)
@@ -115,10 +117,14 @@ personal.save(p, "plugin", ["system", "interval", 5])
 personal.save(p, "plugin", ["network", "enabled", True])
 personal.save(p, "plugin", ["network", "position", "nimb"])
 personal.save(p, "panelHeight", 51)
+personal.save(p, "clipboard", "paused")
 personal.save(p, "plugin", ["network", "move", -1])
 """, str(base / "lib")], check=True)
     plugin_file = path.with_name("extensions.json")
     panel_file = path.with_name("panel.json")
+    consent = path.with_name("clipboard.json")
+    before[consent] = consent.read_bytes()
+    assert json.loads(before[consent]) == {"mode": "paused"}
     before[plugin_file] = plugin_file.read_bytes()
     before[panel_file] = panel_file.read_bytes()
     assert json.loads(before[panel_file]) == {"height": 51}
@@ -127,7 +133,7 @@ personal.save(p, "plugin", ["network", "move", -1])
     assert system["id"] == "system" and system["enabled"] and system["options"]["interval"] == 5
     assert cat["id"] == "cat" and not cat["options"]["caption"]
     restored = updates.result(["rollback", result["backup"]])
-    assert restored["ok"] and restored["installed"] == "1.0.0", restored
+    assert restored["ok"] and restored["installed"] == "1.0.1", restored
     assert runtime.read_profile(path) == profile and personal.read(companion) == state
     assert all(p.read_bytes() == contents for p, contents in before.items())
     assert desktop.read(path) == preferences
@@ -135,13 +141,14 @@ personal.save(p, "plugin", ["network", "move", -1])
     assert desktop.interface(path)["occupiedOnly"]
     assert {p for p in path.parent.rglob("*") if p.is_file()} == set(before)
     assert (base / "shell/assets/sakura.svg").is_file()
-    assert (base / "shell/plugins/Cat.qml").is_file() and not (base / "lib/capture.py").exists()
+    assert (base / "shell/plugins/Cat.qml").is_file() and (base / "lib/capture.py").is_file()
+    assert not (base / "lib/clipboard.py").exists()
     prior = desktop.presentation(path, preferences)
     assert prior["panelHeight"] == 51
     assert prior["plugins"]["order"] == ["cat", "network", "system"] and not prior["plugins"]["error"]
     restored_plugins = {s["id"]: s["state"] for s in prior["plugins"]["catalog"]}
     assert restored_plugins == {"cat": cat, "network": net, "system": system}
-    print(f"PASS  Published 1.0.0 engine accepted full {sha} archive, preserved profile and rolled back")
+    print(f"PASS  Published 1.0.1 engine accepted full {sha} archive, preserved profile and rolled back")
 
 
 if __name__ == "__main__":

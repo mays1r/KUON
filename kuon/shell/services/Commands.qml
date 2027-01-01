@@ -7,6 +7,7 @@ IpcHandler {
     function search(): void { Ui.toggle("search"); }
     function settings(): void { Ui.toggle("settings"); }
     function files(): void { Apps.openDefault("files"); }
+    function clipboard(): void { Ui.toggle("clipboard"); }
     function capture(): void { Ui.capture(); }
     function browser(): void { Apps.browser(); }
     function keys(): void { Ui.toggle("keys"); }
@@ -37,6 +38,8 @@ IpcHandler {
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,
             light: !!SystemInfo.light, bindings: SystemInfo.keys.length, controls: Prefs.controls,
             visibleSpaces: Niri.panelSpaces(Niri.focusedOutput, Prefs.desktop.occupiedOnly).map(s => s.idx),
+            clipboard: {enabled: ClipHistory.enabled, paused: ClipHistory.paused, ready: ClipHistory.ready,
+                        count: ClipHistory.entries.length, pins: ClipHistory.entries.filter(e => e.pinned).length},
             plugins: Extensions.status(), nimbDetail: Ui.nimbDetail,
             winMode: Prefs.desktop.winMode, winStatus: WinKey.status, winHelp: Ui.winHelp
         });

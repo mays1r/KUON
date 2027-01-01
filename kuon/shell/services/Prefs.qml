@@ -22,6 +22,7 @@ Singleton {
     readonly property bool compactStart: desktop.start !== "expanded"
     readonly property var launchKeys: [desktop.terminalKey, desktop.browserKey, desktop.nimbKey]
     readonly property bool remappedS: launchKeys.includes("S")
+    readonly property bool remappedV: launchKeys.includes("V")
     readonly property bool remappedE: launchKeys.includes("E")
     readonly property string settingsShortcut: mod + (remappedS ? "+I" : "+S")
     property int panelDraft: 0

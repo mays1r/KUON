@@ -41,6 +41,7 @@ Singleton {
             if (match[1] === "Super" && !Prefs.nativeWin)
                 continue;
             if ((match[1] === "Mod+S" && match[2] === "settings" && Prefs.remappedS)
+                || (match[1] === "Mod+V" && match[2] === "clipboard" && Prefs.remappedV)
                 || (match[1] === "Mod+E" && match[2] === "files" && Prefs.remappedE))
                 continue;
             if (!groups[match[2]]) groups[match[2]] = [];

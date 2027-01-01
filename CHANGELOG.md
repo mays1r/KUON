@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 · 2027-01-01 · Clipboard, Profile & Capture
+
+- **Win+V** opens an opt-in Wayland text history. Search, pin, delete, pause or clear up to 50 in-memory entries. Enter copies and Ctrl+V pastes. Sources that mark secrets are skipped. Existing custom launch keys take precedence. **Win+Shift+Space** still toggles floating.
+- **Profile & backups** adds a settings-only portable ZIP, optional wallpaper, detailed review, full local recovery copies and support for older KUON archives.
+- Connect a private GitHub repository you own with GitHub CLI. Review every save and restore. KUON verifies the repo, revision and schema and never transfers the clipboard, access grants or application lists.
+- **Capture** adds a freehand pen, ovals, five colours and three line weights to region and screen previews. Choose tools with 1–5 and undo with Ctrl+Z.
+- Existing profiles, wallpaper choices, plugin preferences and Win gestures survive the update. No new required system packages.
+
 ## 1.0.1 · 2027-01-01 · Daily Workflow
 
 - **Win+E** opens the same file manager as Start. A saved assignment on E takes priority and the shortcut guide reflects it.

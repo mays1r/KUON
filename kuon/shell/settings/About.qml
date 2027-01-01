@@ -32,8 +32,8 @@ Item {
         id: backups
         anchors { top: heading.bottom; topMargin: 10 }
         width: parent.width; height: 44; idle: Theme.raised
-        icon: "archive"; label: Prefs.tr("Резервные копии", "Backups")
-        hint: "ZIP  →"
+        icon: "archive"; label: Prefs.tr("Профиль и резервные копии", "Profile & backups")
+        hint: "ZIP  /  GitHub  →"
         onClicked: Ui.settings("backups", Ui.output)
     }
     ListView {
