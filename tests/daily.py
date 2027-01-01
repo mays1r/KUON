@@ -57,13 +57,15 @@ def files(d):
         until(lambda: "pcmanfm" in ((d.ipc("FocusedWindow") or {}).get("app_id") or "").lower(),
               timeout=7, what="PCManFM window")
         d.expect("")
+        time.sleep(.32)
         if start:
+            # Keep the popup check in the first window. After a folder popup,
+            # PCManFM 1.4 can swallow the next Ctrl+V even with plain wl-copy.
+            pointer(d, 742, 308, 3)
+            assert not d.status()["view"], "an application click opened a KUON menu"
+            d.key("Escape")
             d.key("Super_L+q")
             until(lambda: not d.ipc("Windows"), what="close Files")
-        time.sleep(.32)
-    pointer(d, 742, 308, 3)
-    assert not d.status()["view"], "an application click opened a KUON menu"
-    d.key("Escape")
     print("PASS  Start and Win+E open PCManFM, application right-click stays local")
 
 
