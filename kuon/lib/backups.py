@@ -25,12 +25,13 @@ import github_profile as github
 import display
 import personal
 import plugins
+import styles
 import portable
 import runtime
 from transaction import safe_directory
 
 # Do not collect arbitrary files from ~/.config/kuon or follow its links.
-LIMITS = {"settings.json": 65536, "desktop.json": 65536, "personal.json": 8192,
+LIMITS = {styles.FILE: styles.LIMIT, "settings.json": 65536, "desktop.json": 65536, "personal.json": 8192,
           "interface.json": 4096, "outputs.json": 65536, "win.json": 128, "workspaces.json": 128,
           "sensors.json": plugins.LIMIT, "plugins.json": plugins.LIMIT, "extensions.json": plugins.LIMIT, "panel.json": 128}
 INDEX = "profile.json"
@@ -38,7 +39,7 @@ HEADER = {"project": "KUON", "format": 1}
 MAX_TOTAL = 1024 ** 3
 MAX_FILES = 512
 HEX = re.compile(r"[a-f0-9]{64}")
-NAME = re.compile(r"KUON-[0-9]{8}-[0-9]{6}-(manual|before|import|settings|wallpaper|portable)-[a-f0-9]{8}\.zip")
+NAME = re.compile(r"KUON-[0-9]{8}-[0-9]{6}-(manual|before|import|settings|wallpaper|portable|preset)-[a-f0-9]{8}\.zip")
 
 
 class Refused(Exception):
@@ -113,6 +114,8 @@ def validate(data, files):
         desktop.check_interface(data["interface.json"])
     if "panel.json" in data:
         desktop.check_panel(data["panel.json"])
+    if styles.FILE in data:
+        styles.validate(data[styles.FILE])
     if "sensors.json" in data:
         plugins.sensor_record(data["sensors.json"])
     if "extensions.json" in data:
@@ -160,10 +163,12 @@ def pack(folder, files, directory, kind):
     """Publish a new private file, without ever replacing another export."""
     safe_directory(directory)
     if portable.NAME in files:
-        if kind == "import":
+        value = decode(read(folder / portable.NAME, limit(portable.NAME)))
+        if "preset" in value:
+            kind = "preset"
+        elif kind == "import":
             kind = "portable"
         else:
-            value = decode(read(folder / portable.NAME, limit(portable.NAME)))
             kind = "wallpaper" if "wallpaper" in value else "settings"
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     target = directory / f"KUON-{stamp}-{kind}-{secrets.token_hex(4)}.zip"
@@ -226,6 +231,8 @@ def unpack(path, stage, *, portable_only=False):
                     output.write(raw)
     if v2:
         value = portable.validate(decode(read(stage / portable.NAME, limit(portable.NAME))))
+        if portable_only:
+            require("preset" not in value and not value.get("visual", {}).get("presets"), "remote")
         image = portable.image(value)
         require(set(hashes) == ({portable.NAME, image} if image else {portable.NAME}))
         if image:
@@ -268,7 +275,7 @@ def config(work, data, preview):
     options = data.get("desktop.json", dict(desktop.DEFAULTS, windowMotion=profile["animations"]))
     state = data.get("personal.json", personal.EMPTY)
     return devices.configuration(runtime.ROOT, work, os.getenv("KUON_CONTROLS", "base"), preview,
-                                 profile["animations"], state, options)
+                                 profile["animations"], state, options, styles.ring(data.get(styles.FILE)))
 
 
 def replace(folder, stage, old, new, reload=None):
@@ -390,7 +397,7 @@ def remote(folder, store, args, stage):
     include = values[1] == "wallpaper"
     confirm = len(values) == 4
     current, original = snapshot(folder, images=confirm and action == "pull")
-    local = portable.collect(original, include)
+    local = portable.collect(original, include, local=False)
     verified, branch = github.identify(link["repo"], link["id"])
     require(verified == link, "conflict")
     sha, raw = github.fetch(link["repo"])
@@ -421,11 +428,15 @@ def remote(folder, store, args, stage):
         chosen = remote_value.copy()
         if not include:
             chosen.pop("wallpaper", None)
-        incoming, data = stage_portable(stage, original, current, chosen, files)
+        restored = chosen.copy()
+        if "visual" in restored:
+            library = original.get(styles.FILE, styles.EMPTY)["presets"]
+            restored["visual"] = dict(restored["visual"], presets=library)
+        incoming, data = stage_portable(stage, original, current, restored, files)
         check_config(stage, data, False)
         if confirm:
             return restore(folder, store, stage, False, original, current, data, incoming)
-        previous = portable.collect(original, "wallpaper" in chosen)
+        previous = portable.collect(original, "wallpaper" in chosen, local=False)
     return dict(review=dict(remote=action, repo=link["repo"], token=token, sha=sha, scope=values[1],
                             hadWallpaper=bool(remote_value and "wallpaper" in remote_value),
                             values=portable.preview(chosen), differences=portable.differences(previous, chosen),
@@ -439,6 +450,12 @@ def operation(folder, store, home, preview, args, stage):
         return remote(folder, store, args, stage)
     if action == "list" and not values:
         return {}
+    if action == "create" and len(values) == 2 and values[0] == "preset":
+        rows = styles.read(folder / "settings.json")["presets"]
+        item = next((x for x in rows if x["name"] == values[1]), None)
+        require(item is not None)
+        files = prepare(folder, stage, dict(version=1, preset=item))
+        return dict(saved=str(pack(stage, files, store, "preset")))
     if action == "create" and values in ([], ["settings"], ["wallpaper"], ["full"]):
         full = values == ["full"]
         files, data = snapshot(folder, images=full)
@@ -463,7 +480,7 @@ def operation(folder, store, home, preview, args, stage):
     if partial:
         incoming, data = stage_portable(stage, original, current, contents, files)
         before = portable.collect(original, "wallpaper" in contents)
-        after = contents
+        after = portable.collect(data, "wallpaper" in contents)
     else:
         incoming, data = files.copy(), contents
         before, after = portable.collect(original, True), portable.collect(data, True)
@@ -471,10 +488,11 @@ def operation(folder, store, home, preview, args, stage):
     skip_win = (not partial and data.get("win.json", {}).get("mode") == "gestures"
                 and (preview or desktop.win_mode(folder / "settings.json") != "gestures"))
     if action == "inspect" and len(values) == 1:
+        imported_name = data[styles.FILE]["presets"][-1]["name"] if partial and "preset" in contents else ""
         changes = portable.changes(before, after)
         if not partial and portable.local_options(original) != portable.local_options(data):
             changes.append("local")
-        return dict(review=dict(path=str(source), local=local, partial=partial, token=token,
+        return dict(review=dict(path=str(source), preset=imported_name, local=local, partial=partial, token=token,
                                 settings=len(files.keys() & LIMITS.keys()) + int(partial),
                                 images=sum(name.startswith("wallpapers/") for name in files), skipWin=skip_win,
                                 startup=[] if partial else data.get("desktop.json", {}).get("startup", []),

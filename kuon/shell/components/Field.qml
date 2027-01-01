@@ -8,6 +8,7 @@ Rectangle {
     property alias text: field.text
     property alias input: field
     property bool secret: false
+    property string glyph: "search"
     property bool horizontalKeys: false
     signal accept()
     signal move(int delta)
@@ -22,7 +23,7 @@ Rectangle {
     Icon {
         x: 11
         anchors.verticalCenter: parent.verticalCenter
-        name: box.secret ? "wifi" : "search"
+        name: box.secret ? "wifi" : box.glyph
         ink: field.activeFocus ? Theme.rose : Theme.muted
     }
     Label {

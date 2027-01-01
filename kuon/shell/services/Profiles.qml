@@ -19,6 +19,7 @@ Singleton {
     property var review: null
     readonly property bool busy: worker.running || Personal.busy || Displays.pending
     readonly property bool opened: Ui.view === "settings" && Ui.route === "backups"
+    property bool pickPreset: false
     property bool waitingForReview: false
     onOpenedChanged: if (!opened) {
         review = null;

@@ -7,13 +7,13 @@ Card {
     id: head
     readonly property bool compact: height < 128
     accent: Theme.tint
-    border.color: "#46333f"
+    border.color: Theme.classic ? "#46333f" : Theme.line
     topRightRadius: 22
     gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: "#231720" }
-        GradientStop { position: 0.56; color: "#141216" }
-        GradientStop { position: 1; color: "#191318" }
+        GradientStop { position: 0; color: Theme.classic ? "#231720" : Theme.selected }
+        GradientStop { position: 0.56; color: Theme.classic ? "#141216" : Theme.layer }
+        GradientStop { position: 1; color: Theme.classic ? "#191318" : Theme.card }
     }
     GridLines { anchors.fill: parent; pitch: 32; ink: Qt.rgba(0.92, 0.84, 0.85, 0.035) }
 
@@ -22,7 +22,7 @@ Card {
         Meta {
             text: "BLACK ARCHIVE  /  IDENTITY"
             font.pixelSize: 11; font.letterSpacing: 2.6
-            color: "#d497ac"
+            color: Theme.classic ? "#d497ac" : Theme.rose
         }
         Label {
             text: "KUON"
@@ -62,19 +62,19 @@ Card {
         // Direct rendering keeps the raised stamp intact at fractional scale.
         Rectangle {
             x: 7; y: 7; width: parent.width; height: parent.height
-            color: Theme.bg; border.color: "#674052"; radius: 2
+            color: Theme.bg; border.color: Theme.classic ? "#674052" : Theme.dim; radius: 2
             antialiasing: true
         }
         Rectangle {
             anchors.fill: parent
             color: Theme.ivory
-            border.color: "#9d6c7f"; radius: 2
+            border.color: Theme.classic ? "#9d6c7f" : Theme.tint; radius: 2
             antialiasing: true
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 5
                 color: Theme.raised
-                border.color: "#8d6273"
+                border.color: Theme.classic ? "#8d6273" : Theme.dim
                 antialiasing: true
                 Image {
                     anchors.centerIn: parent

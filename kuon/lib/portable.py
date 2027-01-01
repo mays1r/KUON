@@ -6,6 +6,7 @@ import desktop
 import personal
 import plugins
 import runtime
+import styles
 
 NAME = "preferences.json"
 # Positive lists, including when new local fields are added. No app IDs, commands,
@@ -27,8 +28,13 @@ def check(ok):
 
 
 def validate(value):
-    check(isinstance(value, dict) and value.keys() in (KEYS, KEYS | {"wallpaper"}))
-    check(type(value["version"]) is int and value["version"] == 1)
+    check(isinstance(value, dict) and type(value.get("version")) is int and value["version"] == 1)
+    if value.keys() == {"version", "preset"}:
+        styles.preset(value["preset"])
+        return value
+    check(KEYS <= value.keys() <= KEYS | {"wallpaper", "visual"})
+    if "visual" in value:
+        styles.validate(value["visual"])
     runtime.validate_profile(dict(runtime.DEFAULTS, language=value["language"], animations=value["animations"]))
     options = value["desktop"]
     check(isinstance(options, dict) and options.keys() == FIELDS)
@@ -47,7 +53,7 @@ def options(data):
     return data.get("desktop.json", dict(desktop.DEFAULTS, windowMotion=data["settings.json"]["animations"]))
 
 
-def collect(data, wallpaper=False):
+def collect(data, wallpaper=False, *, local=True):
     state = data["settings.json"]
     desk = options(data)
     panel = data.get("panel.json", {"height": 36 if desk["compactPanel"] else 44})
@@ -57,6 +63,11 @@ def collect(data, wallpaper=False):
                  desktop={k: desk[k] for k in FIELDS}, panel=panel,
                  interface=data.get("interface.json", desktop.INTERFACE),
                  extensions={"format": 1, "items": list(items.values())})
+    if styles.FILE in data:
+        visual = styles.validate(data[styles.FILE])
+        # User-chosen names travel only in local ZIPs. A private transfer
+        # carries the active, typed palette and geometry, never free text.
+        value["visual"] = visual if local else dict(visual, presets=[])
     if wallpaper:
         appearance = data.get("personal.json", personal.EMPTY)
         wall = appearance["wallpaper"] or state["wallpaper"]
@@ -73,6 +84,13 @@ def merge(original, value):
     """Overlay only portable keys. Keep the local profile and consent boundaries."""
     validate(value)
     merged = original.copy()
+    if "preset" in value:
+        merged[styles.FILE] = styles.imported(original.get(styles.FILE, styles.EMPTY), value["preset"])
+        return merged
+    if "visual" in value:
+        merged[styles.FILE] = value["visual"]
+    elif styles.FILE in original:
+        merged[styles.FILE] = dict(original[styles.FILE], current=None)
     profile = original["settings.json"]
     merged["settings.json"] = dict(profile, language=value["language"], animations=value["animations"])
     merged["desktop.json"] = desktop.validate(options(original) | value["desktop"])
@@ -96,7 +114,7 @@ def changes(before, after):
         if any(before["desktop"][k] != after["desktop"][k] for k in keys):
             changed.append(name)
     for key, name in (("language", "language"), ("animations", "motion"), ("panel", "panel"),
-                      ("interface", "interface"), ("extensions", "plugins"), ("wallpaper", "wallpaper")):
+                      ("interface", "interface"), ("extensions", "plugins"), ("visual", "appearance"), ("wallpaper", "wallpaper")):
         if before.get(key) != after.get(key) and name not in changed:
             changed.append(name)
     return changed
@@ -116,6 +134,10 @@ def fields(value):
     result = dict(language=value["language"], animations=value["animations"], height=value["panel"]["height"])
     result.update(value["desktop"])
     result.update(value["interface"])
+    if "visual" in value:
+        visual = value["visual"]
+        result.update({"theme." + k: v for k, v in (visual["current"] or {}).items()})
+        result["presets"] = " · ".join(p["name"] for p in visual["presets"]) or "—"
     items = value["extensions"]["items"]
     result["order"] = " / ".join(p["id"] for p in items)
     for p in items:
@@ -137,7 +159,8 @@ def differences(before, after):
 
 def preview(value):
     desk = value["desktop"]
-    return dict(language=value["language"], accent=desk["accent"], height=value["panel"]["height"],
+    color = ((value.get("visual") or {}).get("current") or {}).get("accent", desk["accent"])
+    return dict(language=value["language"], accent=color, height=value["panel"]["height"],
                 bindings=[desk[k] for k in GROUPS["bindings"]], animations=value["animations"],
                 plugins=[p["id"] for p in value["extensions"]["items"] if p["enabled"]],
                 wallpaper="custom" if image(value) else value.get("wallpaper", ""))

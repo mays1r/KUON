@@ -26,8 +26,11 @@ Singleton {
     readonly property bool remappedE: launchKeys.includes("E")
     readonly property string settingsShortcut: mod + (remappedS ? "+I" : "+S")
     property int panelDraft: 0
-    readonly property int panelHeight: panelDraft || desktop.panelHeight || 44
-    Binding { target: Theme; property: "accent"; value: root.desktop.accent || "rose" }
+    property var themePreview: null
+    readonly property var appearance: themePreview || desktop.style?.current || ({})
+    readonly property int speed: appearance.speed || desktop.uiSpeed || 100
+    readonly property int panelHeight: panelDraft || appearance.height || desktop.panelHeight || 44
+    Binding { target: Theme; property: "design"; value: root.appearance }
     Binding { target: Theme; property: "panelHeight"; value: root.panelHeight }
     Connections {
         target: Personal
@@ -46,8 +49,8 @@ Singleton {
     readonly property bool vintage: data.wallpaper === "higan"
     readonly property bool ru: data.language === "ru"
     readonly property bool motion: data.animations
-    readonly property int fast: motion ? Math.round(Theme.reaction * 100 / (desktop.uiSpeed || 100)) : 0
-    readonly property int duration: motion ? Math.round(Theme.transition * 100 / (desktop.uiSpeed || 100)) : 0
+    readonly property int fast: motion ? Math.round(Theme.reaction * 100 / speed) : 0
+    readonly property int duration: motion ? Math.round(Theme.transition * 100 / speed) : 0
     property bool restoring: false
     property bool writable: false
     property bool error: false

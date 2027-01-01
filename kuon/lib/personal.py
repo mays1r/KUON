@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop
 import devices
 import plugins
+import styles
 import runtime
 from transaction import safe_directory
 
@@ -149,10 +150,39 @@ def view(data, folder):
     return result
 
 
-def configure(state, motion, options=None):
+def configure(state, motion, options=None, ring=None):
     return devices.configuration(runtime.ROOT, Path(os.environ["KUON_WORK"]),
                                  os.environ["KUON_CONTROLS"], os.environ["KUON_PREVIEW"] == "1",
-                                 motion, state, options)
+                                 motion, state, options, ring)
+
+
+def apply_style(profile, request, state, original, previous):
+    current = styles.read(profile)
+    data = styles.change(current, request)
+    if request["action"] != "apply":
+        atomic(profile.with_name(styles.FILE), data)
+        return previous
+    look = request["style"]
+    options = desktop.change(previous, "uiSpeed", look["speed"])
+    for name, color in styles.SWATCHES.items():
+        if look["accent"] == color:
+            options = desktop.change(options, "accent", name)
+    before = configure(state, original["animations"], previous, styles.ring(current))
+    after = configure(state, original["animations"], options, styles.ring(data))
+    runtime.checked([os.environ["KUON_NIRI"], "validate", "--config", after])
+
+    def reload():
+        if before != after:
+            try:
+                devices.reload_config(after)
+            except Exception:
+                devices.reload_config(before)
+                raise
+    # Existing sliders, Niri and the appearance editor share one source of
+    # truth. A failed write or rejected configuration rolls back the group.
+    commit(profile.parent, {styles.FILE: data, "desktop.json": options,
+                            "panel.json": desktop.check_panel({"height": look["height"]})}, reload)
+    return options
 
 
 def save(profile, key, value):
@@ -163,6 +193,13 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
+    if key == "accent" and styles.loaded(profile)["current"] is not None:
+        desktop.change(old, key, value)
+        look = styles.presented(profile, old, desktop.panel_height(profile, old))["current"]
+        key, value = "style", dict(action="apply", style=dict(look, accent=styles.SWATCHES[value]))
+    if key == "style":
+        options = apply_style(profile, value, state, original, old)
+        return dict(state=view(state, profile.parent), motion=motion, desktop=desktop.presentation(profile, options))
     if key in ("plugin", "winMode", "panelHeight", "clipboard") or key in desktop.INTERFACE:
         if key == "plugin":
             commit(profile.parent, plugins.split(plugins.change(profile, value)))
@@ -219,8 +256,9 @@ def save(profile, key, value):
     elif key in desktop.DEFAULTS and key not in desktop.NIRI:
         atomic(settings, options)
     else:
-        current = configure(previous, original["animations"], old)
-        candidate = configure(state, motion, options)
+        ring = styles.ring(styles.loaded(profile))
+        current = configure(previous, original["animations"], old, ring)
+        candidate = configure(state, motion, options, ring)
         runtime.checked([os.environ["KUON_NIRI"], "validate", "--config", candidate])
         try:
             devices.reload_config(candidate)

@@ -101,7 +101,7 @@ Card {
             }
             Rectangle {
                 width: parent.width; height: banner.shortRow ? 5 : 7
-                radius: 1; color: "#463b48"
+                radius: 1; color: Theme.classic ? "#463b48" : Theme.edge
                 Rectangle {
                     height: parent.height; radius: 1
                     property real fraction: (meter.value || 0) / 100

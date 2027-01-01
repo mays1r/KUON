@@ -19,7 +19,7 @@ Row {
             width: Math.floor((parent.width - 12) / 3); height: swatches.dense ? swatches.swatchHeight : 73
             description: Prefs.ru ? ["Пыльная роза", "Кармин", "Ирис"][index]
                                   : ["Dusty rose", "Carmine", "Iris"][index]
-            selected: Prefs.desktop.accent === modelData
+            selected: Theme.accent === modelData
             idle: Theme.layer
             border.color: activeFocus ? Theme.rose : selected ? Theme.tint : Theme.edge
             onClicked: if (!selected) Personal.request("accent", modelData)

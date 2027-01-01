@@ -16,10 +16,10 @@ Rectangle {
     implicitWidth: 32
     implicitHeight: 32
     activeFocusOnTab: enabled
-    radius: 3
-    topRightRadius: 7
+    radius: Theme.corner(3)
+    topRightRadius: Theme.corner(7)
     color: pressed ? Theme.shadow : hovered || activeFocus ? hoverColor : selected ? Theme.selected : idle
-    border.width: activeFocus ? 2 : 1
+    border.width: activeFocus ? Math.max(2, Theme.stroke) : Theme.stroke
     border.color: activeFocus ? Theme.rose : "transparent"
     opacity: enabled ? 1 : 0.45
     Behavior on color { ColorAnimation { duration: Prefs.fast } }

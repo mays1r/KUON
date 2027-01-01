@@ -5,11 +5,11 @@ Rectangle {
     id: card
     property color accent: "transparent"
     property bool topAccent: false
-    radius: 3
-    topRightRadius: 12
+    radius: Theme.corner(3)
+    topRightRadius: Theme.corner(12)
     color: Theme.card
     border.color: Theme.edge
-    border.width: 1
+    border.width: Theme.stroke
 
     Rectangle {
         x: 0

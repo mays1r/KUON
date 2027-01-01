@@ -24,18 +24,19 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: quick.shown || context.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "kuon-panel"
-    color: Theme.bg
+    color: "transparent"
 
     Rectangle {
+        opacity: Theme.barAlpha
         anchors.fill: parent
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.bg }
-            GradientStop { position: 0.58; color: "#1e1520" }
-            GradientStop { position: 1; color: "#131015" }
+            GradientStop { position: 0.58; color: Theme.classic ? "#1e1520" : Theme.blend(Theme.layer, Theme.rose, .07) }
+            GradientStop { position: 1; color: Theme.classic ? "#131015" : Theme.layer }
         }
     }
-    Rectangle { width: parent.width; height: 1; color: Prefs.desktop.panelAccent ? Theme.rose : "#593344" }
+    Rectangle { width: parent.width; height: Theme.stroke; color: Prefs.desktop.panelAccent ? Theme.rose : Theme.classic ? "#593344" : Theme.line }
 
     // Behind task buttons and plugins. Leave primary, middle and wheel events alone.
     MouseArea {

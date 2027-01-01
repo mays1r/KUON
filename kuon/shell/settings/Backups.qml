@@ -11,11 +11,18 @@ Column {
     property string picker: ""
     property bool cloud: false
     property string scope: "settings"
+    readonly property var presets: Prefs.desktop.style?.presets || []
+    property int presetIndex: 0
     readonly property var review: Profiles.review?.remote ? null : Profiles.review
     readonly property bool main: !cloud && !picker && !review
-    Component.onCompleted: Qt.callLater(() => Profiles.request("list"))
+    Component.onCompleted: {
+        if (Profiles.pickPreset && presets.length) scope = "preset";
+        Profiles.pickPreset = false;
+        Qt.callLater(() => Profiles.request("list"));
+    }
 
     function kind(name) {
+        if (name === "preset") return Prefs.tr("Тема KUON", "KUON theme");
         if (name === "before") return Prefs.tr("Перед восстановлением", "Before restore");
         if (name === "settings") return Prefs.tr("Настройки", "Settings");
         if (name === "wallpaper") return Prefs.tr("Настройки и обои", "Settings and wallpaper");
@@ -87,15 +94,34 @@ Column {
         visible: page.main; width: parent.width; spacing: 11
         Heading { width: parent.width; text: Prefs.tr("Состав копии", "Backup contents"); hint: "ZIP  /  SHA-256" }
         Choice {
-            values: ["settings", "wallpaper", "full"]
+            values: page.presets.length ? ["settings", "wallpaper", "full", "preset"] : ["settings", "wallpaper", "full"]
             current: page.scope; dense: true
-            labels: [Prefs.tr("Настройки", "Settings"), Prefs.tr("+ текущие обои", "+ current wallpaper"), Prefs.tr("Полная копия", "Full backup")]
+            labels: [Prefs.tr("Настройки", "Settings"), Prefs.tr("+ текущие обои", "+ current wallpaper"), Prefs.tr("Полная копия", "Full backup"), Prefs.tr("Тема", "Theme")]
             enabled: !Profiles.busy
             onPicked: v => { page.scope = v; Profiles.done = ""; Profiles.error = ""; }
         }
+        Row {
+            width: parent.width; spacing: 8; visible: page.scope === "preset"
+            Action {
+                icon: "arrow"; rotation: 180; idle: Theme.raised; enabled: page.presetIndex > 0
+                description: Prefs.tr("Предыдущая тема", "Previous theme")
+                onClicked: --page.presetIndex
+            }
+            Label {
+                width: parent.width - 80; height: 34; horizontalAlignment: Text.AlignHCenter
+                text: page.presets[page.presetIndex]?.name || ""
+            }
+            Action {
+                icon: "arrow"; idle: Theme.raised; enabled: page.presetIndex + 1 < page.presets.length
+                description: Prefs.tr("Следующая тема", "Next theme")
+                onClicked: ++page.presetIndex
+            }
+        }
         Note {
             color: Profiles.error ? Theme.rose : Theme.text
-            text: page.summary()
+            text: page.scope === "preset" && !Profiles.busy && !Profiles.error && !Profiles.done
+                ? Prefs.tr("Создайте копию одной темы, затем нажмите «Экспорт ZIP».",
+                           "Create a copy of one theme, then choose Export ZIP.") : page.summary()
         }
         Row {
             width: parent.width; spacing: 8
@@ -104,7 +130,7 @@ Column {
                 icon: "archive"; label: Prefs.tr("Создать копию", "Create backup")
                 idle: Theme.shadow; ink: Theme.ivory
                 enabled: !Profiles.busy
-                onClicked: Profiles.request("create", [page.scope])
+                onClicked: Profiles.request("create", page.scope === "preset" ? ["preset", page.presets[page.presetIndex].name] : [page.scope])
             }
             Action {
                 width: Math.floor((parent.width - 8) / 2); height: 42
@@ -223,7 +249,8 @@ Column {
         Rectangle { width: parent.width; height: 1; color: Theme.line }
         Note {
             color: Theme.ivory
-            text: page.review?.partial ? Prefs.tr("Применить эти настройки? Сначала KUON сохранит полную локальную копию. Остальные параметры сохранятся.",
+            text: page.review?.preset ? Prefs.tr("Добавить тему без изменения текущего оформления?   ", "Add the theme without changing the current appearance?   ") + page.review.preset
+                : page.review?.partial ? Prefs.tr("Применить эти настройки? Сначала KUON сохранит полную локальную копию. Остальные параметры сохранятся.",
                 "Apply these settings? KUON creates a full local backup first and keeps your other preferences.")
                 : Prefs.tr("Заменить текущие настройки профиля? KUON сначала сохранит копию для возврата. Ваши прежние обои останутся на диске.",
                 "Replace your current settings? KUON will first save a recovery copy. Existing wallpaper files will be kept.")
@@ -244,7 +271,7 @@ Column {
             }
             Action {
                 width: Math.floor((parent.width - 8) * .62); height: 41
-                label: page.review?.partial ? Prefs.tr("Применить", "Apply") : Prefs.tr("Заменить профиль", "Replace profile"); icon: "check"
+                label: page.review?.preset ? Prefs.tr("Добавить тему", "Add theme") : page.review?.partial ? Prefs.tr("Применить", "Apply") : Prefs.tr("Заменить профиль", "Replace profile"); icon: "check"
                 idle: Theme.shadow; ink: Theme.ivory
                 onClicked: Profiles.confirm("restore")
             }

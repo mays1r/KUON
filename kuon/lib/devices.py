@@ -111,13 +111,14 @@ def check(key, value):
         raise ValueError("Invalid pointer configuration")
 
 
-def configuration(root, work, mode, nested, motion, state, options=None):
+def configuration(root, work, mode, nested, motion, state, options=None, ring=None):
     if options is not None:
         motion = options["windowMotion"]
     cfg = ("preview" if motion else "preview-reduced") if nested else ("config" if motion else "reduced")
     base = runtime.config_path(root, cfg, mode)
-    if options and any(options[k] != desktop.DEFAULTS[k] for k in desktop.NIRI - {"windowMotion", "tap", "mouseNatural", "padNatural"}):
-        base = materialize(work, desktop.render(root, mode, nested, options).encode())
+    custom = desktop.NIRI - {"windowMotion", "tap", "mouseNatural", "padNatural"}
+    if options and (ring is not None or any(options[k] != desktop.DEFAULTS[k] for k in custom)):
+        base = materialize(work, desktop.render(root, mode, nested, options, ring).encode())
     lines = [f'include {json.dumps(str(base), ensure_ascii=False)}']
     pointers = []
     prefs = options or desktop.DEFAULTS

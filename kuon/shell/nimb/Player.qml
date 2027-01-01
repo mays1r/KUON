@@ -13,11 +13,11 @@ Card {
     height: 76
     accent: Theme.tint
     topRightRadius: 14
-    border.color: "#46333f"
+    border.color: Theme.classic ? "#46333f" : Theme.line
     gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: "#251922" }
-        GradientStop { position: 1; color: "#151216" }
+        GradientStop { position: 0; color: Theme.classic ? "#251922" : Theme.selected }
+        GradientStop { position: 1; color: Theme.classic ? "#151216" : Theme.layer }
     }
     GridLines { anchors.fill: parent; pitch: 32 }
 
@@ -74,8 +74,8 @@ Card {
             icon: player.source?.isPlaying ? "pause" : "play"
             description: player.source?.isPlaying ? Prefs.tr("Пауза", "Pause") : Prefs.tr("Воспроизвести", "Play")
             width: 36
-            idle: "#683449"; hoverColor: "#89435f"
-            border.color: "#a75e79"; ink: "#fff1f4"
+            idle: Theme.classic ? "#683449" : Theme.shadow; hoverColor: Theme.classic ? "#89435f" : Theme.dim
+            border.color: Theme.classic ? "#a75e79" : Theme.tint; ink: Theme.classic ? "#fff1f4" : Theme.glow
             onClicked: Media.play()
         }
         Action {

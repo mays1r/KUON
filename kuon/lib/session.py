@@ -15,6 +15,7 @@ import desktop
 import devices
 import manifest
 import personal
+import styles
 from runtime import ROOT, checked, dependencies, profile_path, read_profile
 
 
@@ -149,7 +150,7 @@ def launch(preview, temp=None):
     state = personal.read(path.with_name("personal.json"))
     options = desktop.read(path, profile["animations"])
     config = devices.configuration(root, work, tools["CONTROLS"], preview, profile["animations"],
-                                   state, options)
+                                   state, options, styles.ring(styles.loaded(path)))
     if config.parent != root / "niri":
         checked([tools["NIRI"], "validate", "--config", config])
     env.update(KUON_DESKTOP=json.dumps(desktop.presentation(path, options), ensure_ascii=False),

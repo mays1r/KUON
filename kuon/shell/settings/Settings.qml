@@ -304,8 +304,8 @@ Frame {
             x: 0; width: scroll.width - (settings.wide ? 238 : 9)
             height: Math.max(72, (updatePage.visible ? updatePage.height : pane.height) + 2 * padding)
             readonly property int padding: settings.home ? 1 : settings.compact ? 13 : 18
-            color: settings.home ? "transparent" : Theme.card
-            border.width: settings.home ? 0 : 1
+            color: settings.home ? "transparent" : Theme.fade(Theme.card, Theme.sheetAlpha)
+            border.width: settings.home ? 0 : Theme.stroke
             Loader {
                 id: pane
                 x: editor.padding; y: x

@@ -45,7 +45,7 @@ Frame {
         x: 16; y: 16
         width: parent.width - 32
         height: 48
-        color: "#19151b"
+        color: Theme.classic ? "#19151b" : Theme.card
         border.color: field.activeFocus ? Theme.dim : Theme.line
         radius: 3
         topRightRadius: 10

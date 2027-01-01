@@ -48,9 +48,9 @@ function catalog(ru) {
     tab("wallpaper","Appearance","Обои","Wallpaper","фон фото картинка импорт изображение масштабирование затемнение background photo import dim brightness scale fit png jpg",
         "Импорт создаёт локальную копию JPEG или PNG до 32 МиБ. Исходная фотография остаётся на месте.",
         "Import copies a local JPEG or PNG up to 32 MiB into your profile. The original photo stays in place.");
-    tab("style","StylePage","Внешний вид","Appearance","палитра цвет акцент размер интерфейс theme accent color size scale",
-        "Акцент меняет цвет элементов KUON и рамки фокуса Niri. Размер меню не влияет на масштаб приложений.",
-        "The accent sets the colour of KUON controls and the Niri focus ring. Menu size leaves application scaling unchanged.");
+    tab("style","StylePage","Внешний вид","Appearance","пресеты темы палитра цвет акцент размер интерфейс по умолчанию прозрачность theme presets palette accent color opacity size scale",
+        "Выберите тему и настройте её. Оболочка меняется сразу. «Применить» сохранит результат и обновит рамку Niri. Выход отменяет предпросмотр.",
+        "Select a theme and adjust it. The shell previews changes live. Apply saves the result and updates the Niri ring. Leaving cancels the preview.");
     tab("panel","PanelPage","Панель","Taskbar","панель задач часы формат времени дата подписи окна акцентная линия значки сакура лепесток цветок высота размер рабочие столы пустые panel clock time date labels icons blossom sakura height size desktops workspaces empty",
         "Цветок отмечает рабочий стол. Наведите указатель, чтобы увидеть номер. Если «Все столы» выключены, видны только текущий стол и столы с окнами.",
         "Hover over a blossom to see its workspace number. With Show all workspaces off, only the active workspace and those with windows appear.");

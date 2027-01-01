@@ -7,7 +7,7 @@ Card {
     id: root
     readonly property var info: SystemInfo.machine
     readonly property bool compact: height < 136
-    accent: "#a95576"
+    accent: Theme.classic ? "#a95576" : Theme.tint
     topAccent: true
 
     Label {

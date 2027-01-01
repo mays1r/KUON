@@ -12,7 +12,7 @@ Card {
     readonly property int count: Apps.all.length + Apps.favorites.length
     property int selection: 0
 
-    accent: "#85546d"
+    accent: Theme.classic ? "#85546d" : Theme.dim
 
     function move(direction) {
         if (!count) return;
@@ -73,7 +73,7 @@ Card {
             height: favorites.height
             description: modelData.name
             selected: root.navigating && root.selection === index
-            idle: "#131115"
+            idle: Theme.classic ? "#131115" : Theme.layer
             border.color: selected ? Theme.dim : hovered ? Theme.tint : Theme.edge
             onClicked: Apps.launch(modelData)
             AppIcon {

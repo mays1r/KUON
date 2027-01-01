@@ -23,7 +23,7 @@ PanelWindow { // qmllint disable uncreatable-type
     // A single reversible timeline drives both the visible frame and input mask.
     // The small linear term starts moving on the first tick, even at the ends.
     readonly property real progress: phase * (0.24 + 0.76 * phase * (3 - 2 * phase))
-    readonly property int compactWidth: Math.min(width, outputWidth < 1100 ? 216 : 254)
+    readonly property int compactWidth: Math.min(width, Theme.nimbWidth - (outputWidth < 1100 ? 38 : 0))
     readonly property int span: compactWidth + Math.round((width - compactWidth) * progress)
     function revealRow(start, end) {
         return Math.min(1, Math.max(0, (progress - start) / (end - start)));
@@ -46,8 +46,8 @@ PanelWindow { // qmllint disable uncreatable-type
         bottomRightRadius: handle.bottomRightRadius
         Region {
             item: reveal
-            bottomRightRadius: 12
-            bottomLeftRadius: 3
+            bottomRightRadius: Theme.corner(12)
+            bottomLeftRadius: Theme.corner(3)
         }
     }
 
@@ -64,7 +64,7 @@ PanelWindow { // qmllint disable uncreatable-type
             return;
         }
         motion.to = end;
-        motion.duration = Math.max(1, Math.round(Theme.islandMotion * 100 / (Prefs.desktop.uiSpeed || 100) * Math.abs(end - phase)));
+        motion.duration = Math.max(1, Math.round(Theme.islandMotion * 100 / Prefs.speed * Math.abs(end - phase)));
         motion.start();
     }
     onOpenChanged: {
@@ -96,16 +96,17 @@ PanelWindow { // qmllint disable uncreatable-type
             width: island.span
             height: island.handleHeight
             anchors.horizontalCenter: parent.horizontalCenter
-            color: Theme.layer
+            color: "transparent"
+            border.width: Theme.stroke
             border.color: island.open ? Theme.tint : Theme.dim
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Theme.selected }
-                GradientStop { position: .4; color: Theme.layer }
-                GradientStop { position: 1; color: Theme.layer }
+                GradientStop { position: 0; color: Theme.fade(Theme.selected, Theme.nimbAlpha) }
+                GradientStop { position: .4; color: Theme.fade(Theme.layer, Theme.nimbAlpha) }
+                GradientStop { position: 1; color: Theme.fade(Theme.layer, Theme.nimbAlpha) }
             }
-            bottomLeftRadius: Math.round(3 * (1 - island.progress))
-            bottomRightRadius: Math.round(16 * (1 - island.progress))
+            bottomLeftRadius: Math.round(Theme.corner(3) * (1 - island.progress))
+            bottomRightRadius: Math.round(Theme.corner(16) * (1 - island.progress))
             Icon {
                 x: 13; size: 18; anchors.verticalCenter: parent.verticalCenter
                 name: island.open || Media.player ? "wave" : island.monitor ? "cpu" : Media.audio ? (Media.muted ? "mute" : "sound") : "music"
@@ -116,7 +117,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: 12; font.weight: Font.Medium
                 horizontalAlignment: Text.AlignHCenter
-                text: island.open ? "BLACK ARCHIVE   /   " + Prefs.tr("НИМБ", "NIMB")
+                text: island.open ? Theme.paletteName + "   /   " + Prefs.tr("НИМБ", "NIMB")
                     : Media.track || (island.monitor
                     ? "CPU " + island.monitor.cpuText + "  ·  RAM " + island.monitor.memoryText
                     : Media.audio ? Media.muted ? Prefs.tr("Без звука", "Muted")
@@ -151,7 +152,8 @@ PanelWindow { // qmllint disable uncreatable-type
             clip: true
             visible: height > 0
             opacity: 0.24 + 0.76 * island.progress
-            border.color: "#603547"
+            border.color: Theme.classic ? "#603547" : Theme.line
+            color: Theme.fade(Theme.frame, Theme.nimbAlpha)
             HoverHandler {
                 onHoveredChanged: Ui.hover(island.outputName, false, hovered)
             }

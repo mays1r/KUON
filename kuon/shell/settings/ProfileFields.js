@@ -14,6 +14,11 @@ const labels = {
     panelAccent:["Акцент панели", "Panel accent"], wallpaperDim:["Затемнение", "Dimming"],
     order:["Порядок плагинов", "Plugin order"], enabled:["включён", "enabled"], position:["место", "position"],
     interval:["интервал", "interval"], units:["единицы", "units"], memory:["память", "memory"],
+    palette:["палитра", "palette"], canvas:["фон", "background"], ink:["текст", "text"],
+    opacity:["непрозрачность", "opacity"], barOpacity:["фон панели", "panel opacity"],
+    nimbOpacity:["фон Нимба", "Nimb opacity"], nimbHeight:["высота Нимба", "Nimb height"],
+    nimbWidth:["ширина Нимба", "Nimb width"], nimbTime:["переход Нимба", "Nimb transition"],
+    stroke:["границы", "borders"], rounding:["скругление", "corners"], presets:["Пресеты", "Presets"],
     scale:["шкала", "scale"], caption:["подпись", "caption"], wallpaper:["Обои", "Wallpaper"]
 };
 const words = {
@@ -26,7 +31,7 @@ const words = {
 function label(key, ru) {
     const parts = key.split(".");
     const field = parts.pop();
-    return (parts.length ? parts[0] + " · " : "") + (labels[field]?.[ru ? 0 : 1] || field);
+    return (parts.length ? (parts[0] === "theme" && ru ? "Тема" : parts[0]) + " · " : "") + (labels[field]?.[ru ? 0 : 1] || field);
 }
 
 function display(key, value, ru) {

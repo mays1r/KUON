@@ -4,6 +4,7 @@ import json
 import re
 
 import plugins
+import styles
 import runtime
 from transaction import safe_directory
 
@@ -120,7 +121,9 @@ def presentation(profile, options):
         extra = interface(profile)
     except (OSError, ValueError, RecursionError):
         extra = INTERFACE
-    return options | extra | {"winMode": win_mode(profile), "panelHeight": panel_height(profile, options),
+    height = panel_height(profile, options)
+    return options | extra | {"winMode": win_mode(profile), "panelHeight": height,
+                              "style": styles.presented(profile, options, height),
                               "clipboard": clipboard_mode(profile), "plugins": plugins.presentation(profile)}
 
 
@@ -190,7 +193,7 @@ def change(previous, key, value):
     return data
 
 
-def render(root, mode, nested, data):
+def render(root, mode, nested, data, ring=None):
     """Derive a complete KUON KDL from the shipped config, never from a user's KDL."""
     validate(data)
     source = (root / "niri/config.kdl").read_text()
@@ -213,7 +216,9 @@ def render(root, mode, nested, data):
     replace('center-focused-column "never"', f'center-focused-column "{data["center"]}"')
     replace("geometry-corner-radius 3", f'geometry-corner-radius {data["radius"]}')
     replace("        width 2", f'        width {data["ring"]}' if data["ring"] else "        off")
-    replace("#b55b79", ACCENTS[data["accent"]])
+    if ring is not None and (not isinstance(ring, str) or not styles.HEX.fullmatch(ring)):
+        raise ValueError("Invalid focus ring")
+    replace("#b55b79", ring or ACCENTS[data["accent"]])
     size = {33: 1/3, 67: 2/3}.get(data["width"], data["width"]/100)
     replace("default-column-width { proportion 0.5;", f"default-column-width {{ proportion {size:.5f};")
     replace('include "bindings.kdl"', bindings(data, root))
