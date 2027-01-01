@@ -5,6 +5,7 @@ import re
 
 import plugins
 import styles
+import wallpapers
 import runtime
 from transaction import safe_directory
 
@@ -13,7 +14,7 @@ BINDS = {"browser": "B", "terminal": "T", "nimb": "N"}
 ROLES = ("terminal", "browser", "files")
 CHOICES = {
     "night": (0, 1, 2, 3), "accent": tuple(ACCENTS), "size": (100, 110, 120),
-    "start": ("compact", "expanded"), "fit": ("cover", "contain", "stretch"),
+    "start": ("compact", "expanded"), "fit": wallpapers.FITS,
     "layouts": ("us,ru", "ru,us", "us", "ru", "us,de", "us,fr", "us,ua", "us,ru,ua"),
     "delay": range(150, 1001), "rate": range(5, 81),
     "gaps": range(0, 41), "ring": range(0, 7), "radius": range(0, 21),
@@ -124,6 +125,7 @@ def presentation(profile, options):
     height = panel_height(profile, options)
     return options | extra | {"winMode": win_mode(profile), "panelHeight": height,
                               "style": styles.presented(profile, options, height),
+                              "wallScreens": wallpapers.presented(profile),
                               "clipboard": clipboard_mode(profile), "plugins": plugins.presentation(profile)}
 
 

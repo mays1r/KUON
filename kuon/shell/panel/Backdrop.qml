@@ -16,7 +16,14 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.keyboardFocus: context.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: Theme.bg
 
-    Wallpaper { anchors.fill: parent; choice: Prefs.wallpaper }
+    required property string outputName
+    readonly property var spec: Prefs.wallSpec(outputName)
+    Wallpaper {
+        anchors.fill: parent
+        choice: root.spec.image
+        fit: root.spec.fit
+        dim: root.spec.dim
+    }
     // Input on the wallpaper is already behind all applications and Nimb.
     MouseArea {
         anchors.fill: parent

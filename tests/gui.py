@@ -353,7 +353,7 @@ def check_prefs(d):
     settings_page(d, 'wallpaper', 'wallpaper')
     d.click(905, 295)
     until(lambda: d.status()["wallpaper"] == "ridge", what="mountain photograph")
-    d.click(910, 451)
+    d.click(679, 451)  # Add file
     time.sleep(.4)
     d.key("Return")  # select the local JPEG, no disk change yet
     time.sleep(.5)
@@ -363,7 +363,9 @@ def check_prefs(d):
     cached = d.profile.parent / "wallpapers" / personal()["imported"]
     local.unlink()
     assert cached.read_bytes() == original.read_bytes()
-    d.click(500, 428)
+    d.click(404, 293)  # return from Local to the included collection
+    time.sleep(.15)
+    d.click(500, 483)
     until(lambda: d.status()["wallpaper"] == "grid", what="original grid")
     settings_page(d, "mouse", "pointer")
     d.click(861, 294)
@@ -430,7 +432,7 @@ def check_prefs(d):
     d.click(446, 550)
     until(lambda: personal()["cursor"] is None, what="restore cursor only")
     settings_page(d, "wallpaper", "wallpaper")
-    d.click(475, 280)
+    d.click(475, 369)
     until(lambda: d.status()["wallpaper"] == "mist", what="new wallpaper")
     settings_page(d, "motion", "motion")
     d.click(940, 487)

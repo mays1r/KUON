@@ -1,11 +1,9 @@
 """An optional companion to the v1 profile, which stays usable by 0.1.1."""
 
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -17,12 +15,11 @@ import devices
 import plugins
 import styles
 import runtime
+import wallpapers
+from wallpapers import WALLS, CUSTOM, MAX_BYTES, validate_image, import_wall
 from transaction import safe_directory
 
 EMPTY = dict(version=1, mouse=None, touchpad=None, cursor=None, wallpaper=None, imported="")
-WALLS = ("mist", "city", "ridge", "grid", "higan")
-CUSTOM = re.compile(r"[0-9a-f]{64}\.(png|jpg)")
-MAX_BYTES = 32 * 1024 * 1024
 
 
 def validate(data):
@@ -89,57 +86,6 @@ def commit(folder, changes, reload=None):
         raise ValueError("Could not commit preferences") from exc
 
 
-def validate_image(path):
-    import gi
-    gi.require_version("GdkPixbuf", "2.0")
-    from gi.repository import GdkPixbuf, GLib
-
-    try:
-        info, w, h = GdkPixbuf.Pixbuf.get_file_info(str(path))
-        if (not info or info.get_name() not in ("png", "jpeg") or w <= 0 or h <= 0
-                or max(w, h) > 12000 or w * h > 40000000):
-            raise ValueError("Unsupported or oversized image")
-        GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 512, 512, True)
-    except GLib.Error as exc:
-        raise ValueError("Image decoding failed") from exc
-
-
-def import_wall(directory, source):
-    """Keep a verified, content-addressed local copy independent of the installer."""
-    path = Path(source)
-    if not path.is_absolute() or not path.is_file() or path.stat().st_size > MAX_BYTES:
-        raise ValueError("Choose a local image up to 32 MiB")
-    with path.open("rb") as src:
-        raw = src.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
-        raise ValueError("Image too large")
-    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
-        suffix = ".png"
-    elif raw.startswith(b"\xff\xd8\xff"):
-        suffix = ".jpg"
-    else:
-        raise ValueError("Only JPEG and PNG are supported")
-    safe_directory(directory)
-    directory.mkdir(mode=0o700, exist_ok=True)
-    name = hashlib.sha256(raw).hexdigest() + suffix
-    target = directory / name
-    with tempfile.NamedTemporaryFile(dir=directory, suffix=suffix, delete=False) as tmp:
-        try:
-            tmp.write(raw)
-            tmp.flush()
-            os.fsync(tmp.fileno())
-            validate_image(tmp.name)
-            if target.is_symlink():
-                raise ValueError("Refusing linked wallpaper")
-            if not target.exists():
-                os.link(tmp.name, target)
-            elif not target.is_file() or target.stat().st_size != len(raw) or target.read_bytes() != raw:
-                raise ValueError("Existing image was modified")
-        finally:
-            Path(tmp.name).unlink(missing_ok=True)
-    return name
-
-
 def view(data, folder):
     result = dict(data)
     if data["imported"]:
@@ -186,6 +132,47 @@ def apply_style(profile, request, state, original, previous):
     return options
 
 
+def apply_wall(profile, value, state, options):
+    if not isinstance(value, dict) or not isinstance(value.get("output"), str):
+        raise ValueError("Invalid wallpaper request")
+    output = value["output"]
+    if output:
+        wallpapers.screen(output)
+        data = wallpapers.read(profile)
+        if value.keys() == {"output", "inherit"} and value["inherit"] is True:
+            data["screens"].pop(output, None)
+            commit(profile.parent, {wallpapers.FILE: wallpapers.validate(data)})
+            return options
+    item = {key: v for key, v in value.items() if key != "output"}
+    if "source" in item:
+        source = item.pop("source")
+        if item.keys() != {"fit", "dim"} or not isinstance(source, str):
+            raise ValueError("Invalid wallpaper source")
+        wallpapers.frame(dict(item, image="grid"))
+        item["image"] = import_wall(profile.parent / "wallpapers", source)
+    name = wallpapers.frame(item)["image"]
+    if not wallpapers.available(profile.parent, name):
+        raise ValueError("Missing wallpaper")
+    if output:
+        data["screens"][output] = item
+        commit(profile.parent, {wallpapers.FILE: wallpapers.validate(data)})
+    else:
+        if name in WALLS:
+            state["wallpaper"] = name
+        else:
+            state.update(wallpaper="custom", imported=name)
+        changes = {"personal.json": validate(state)}
+        if item["fit"] != options["fit"]:
+            options = desktop.change(options, "fit", item["fit"])
+            changes["desktop.json"] = options
+        extra = desktop.interface(profile)
+        if extra["wallpaperDim"] != item["dim"]:
+            extra["wallpaperDim"] = item["dim"]
+            changes["interface.json"] = desktop.check_interface(extra)
+        commit(profile.parent, changes)
+    return options
+
+
 def save(profile, key, value):
     companion = profile.with_name("personal.json")
     previous = read(companion)
@@ -194,6 +181,14 @@ def save(profile, key, value):
     motion = original["animations"]
     old = options = desktop.read(profile, motion)
     settings = profile.with_name("desktop.json")
+    if key in ("wall", "folder"):
+        report = None
+        if key == "folder":
+            report = wallpapers.import_folder(profile.parent, value)
+        else:
+            options = apply_wall(profile, value, state, old)
+        return dict(state=view(state, profile.parent), motion=motion, desktop=desktop.presentation(profile, options),
+                    report=report, gallery=wallpapers.library(profile.parent))
     if key == "accent" and styles.loaded(profile)["current"] is not None:
         desktop.change(old, key, value)
         look = styles.presented(profile, old, desktop.panel_height(profile, old))["current"]
@@ -286,6 +281,8 @@ def run(args):
     if args == ["load"]:
         return dict(state=view(read(profile.with_name("personal.json")), profile.parent),
                     touchpad=devices.touchpad(), desktop=desktop.presentation(profile, desktop.read(profile)))
+    if args == ["gallery"]:
+        return dict(gallery=wallpapers.library(profile.parent))
     if args == ["themes"]:
         return dict(themes=sorted(devices.themes()), sizes=list(devices.SIZES), variants=list(cursors.VARIANTS))
     if len(args) == 2:
@@ -308,6 +305,8 @@ def run(args):
 if __name__ == "__main__":
     try:
         print(json.dumps(dict(run(sys.argv[1:]), ok=True)))
+    except wallpapers.Full:
+        print(json.dumps(dict(ok=False, error="full")))
     except desktop.Conflict:
         print(json.dumps(dict(ok=False, error="conflict")))
     except RuntimeError as exc:

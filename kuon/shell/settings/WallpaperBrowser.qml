@@ -9,6 +9,17 @@ import "../services"
 Item {
     id: browser
     signal back()
+    signal chosen(string path)
+    required property bool folderMode
+    implicitHeight: 406
+    // The model can finish an empty folder without notifying folder bindings.
+    property url location: Prefs.homeUri
+    readonly property string folderName: {
+        const url = location.toString();
+        if (!url.startsWith("file:///")) return "";
+        try { return decodeURIComponent(url.slice(7)); }
+        catch (e) { return ""; }
+    }
     Component.onCompleted: forceActiveFocus()
     property string picked: ""
     property url picture
@@ -16,7 +27,7 @@ Item {
         if (directory) {
             picked = "";
             picture = "";
-            files.folder = url;
+            location = url;
             list.currentIndex = 0;
             list.positionViewAtBeginning();
         } else {
@@ -31,11 +42,12 @@ Item {
     }
     FolderListModel {
         id: files
-        folder: Prefs.homeUri
+        folder: browser.location
         showDirsFirst: true
         showDotAndDotDot: false
         caseSensitive: false
-        nameFilters: ["*.jpg", "*.jpeg", "*.png"]
+        showFiles: !browser.folderMode
+        nameFilters: browser.folderMode ? ["*"] : ["*.jpg", "*.jpeg", "*.png"]
     }
     Keys.onEscapePressed: back()
     Keys.onUpPressed: list.decrementCurrentIndex()
@@ -49,7 +61,7 @@ Item {
     }
     Heading {
         width: parent.width
-        text: Prefs.tr("Локальные обои", "Local wallpaper")
+        text: browser.folderMode ? Prefs.tr("Папка обоев", "Wallpaper folder") : Prefs.tr("Локальные обои", "Local wallpaper")
         hint: "PNG / JPEG  ·  32 MiB"
     }
     Action {
@@ -61,11 +73,7 @@ Item {
     }
     Meta {
         anchors { left: up.right; right: parent.right; verticalCenter: up.verticalCenter; leftMargin: 6 }
-        text: {
-            const path = files.folder.toString().replace(/^file:\/\//, "");
-            try { return decodeURIComponent(path); }
-            catch (e) { return path; }
-        }
+        text: browser.folderName
         elide: Text.ElideLeft
     }
     ListView {
@@ -94,7 +102,7 @@ Item {
         Label {
             visible: !list.count
             width: parent.width
-            text: Prefs.tr("Нет подходящих файлов", "No matching files")
+            text: browser.folderMode ? Prefs.tr("Нет вложенных папок", "No subfolders") : Prefs.tr("Нет подходящих файлов", "No matching files")
             color: Theme.muted; font.pixelSize: 12
         }
     }
@@ -118,7 +126,9 @@ Item {
             anchors.centerIn: parent
             width: parent.width - 24
             horizontalAlignment: Text.AlignHCenter
-            text: sample.status === Image.Error ? Prefs.tr("Ошибка чтения", "Cannot read image")
+            text: browser.folderMode ? Prefs.tr("Добавить JPEG и PNG из открытой папки. Вложенные и скрытые файлы пропускаются. Фон останется прежним.",
+                                                  "Add JPEG and PNG files from this folder. Skip hidden files and subfolders. Keep the current wallpaper.")
+                 : sample.status === Image.Error ? Prefs.tr("Ошибка чтения", "Cannot read image")
                  : Prefs.tr("Выберите изображение", "Select an image")
             wrapMode: Text.WordWrap
             color: Theme.muted; font.pixelSize: 12
@@ -134,8 +144,11 @@ Item {
     Action {
         anchors { bottom: parent.bottom; right: parent.right }
         height: 38; ink: Theme.ivory; idle: Theme.shadow; icon: "check"
-        label: Prefs.tr("Скопировать и применить", "Copy and apply")
-        enabled: sample.status === Image.Ready && !!browser.picked && !Personal.busy
-        onClicked: Personal.request("import", browser.picked)
+        label: browser.folderMode ? Prefs.tr("Добавить эту папку", "Add this folder") : Prefs.tr("Скопировать и применить", "Copy and apply")
+        enabled: !Personal.busy && (browser.folderMode ? !!browser.folderName : sample.status === Image.Ready && !!browser.picked)
+        onClicked: {
+            if (browser.folderMode) Personal.request("folder", browser.folderName);
+            else browser.chosen(browser.picked);
+        }
     }
 }

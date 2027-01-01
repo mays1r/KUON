@@ -8,6 +8,7 @@ Singleton {
     id: root
     property string view: ""
     property bool winHelp: false
+    property bool wallPreview: false
     property string output: ""
     property string route: "home"
     property real pluginCenter: 0

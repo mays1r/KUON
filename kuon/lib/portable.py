@@ -125,7 +125,7 @@ def local_options(data):
     return (data["settings.json"]["favorites"],
             {k: v for k, v in options(data).items() if k not in FIELDS},
             {k: data.get("personal.json", personal.EMPTY)[k] for k in ("mouse", "touchpad", "cursor")},
-            data.get("outputs.json"), data.get("workspaces.json"), data.get("win.json"))
+            data.get("outputs.json"), data.get("workspaces.json"), data.get("win.json"), data.get("wallpapers.json"))
 
 
 def fields(value):

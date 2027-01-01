@@ -45,6 +45,15 @@ Singleton {
     property var personal: JSON.parse(Quickshell.env("KUON_PERSONAL") || "{}")
     readonly property string wallpaper: personal.wallpaper || data.wallpaper
     readonly property string customImage: personal.imported ? Quickshell.env("KUON_WALLS") + "/" + personal.imported : ""
+    function wallSpec(output: string): var {
+        const screens = desktop.wallScreens || {};
+        if (output && Object.prototype.hasOwnProperty.call(screens, output)) return screens[output];
+        return {image:wallpaper === "custom" ? personal.imported : wallpaper,
+                fit:desktop.fit || "cover", dim:desktop.wallpaperDim || 0};
+    }
+    function wallUrl(name: string): string {
+        return /^[0-9a-f]{64}\.(png|jpg)$/.test(name) ? Quickshell.env("KUON_WALLS") + "/" + name : "";
+    }
     readonly property string homeUri: Quickshell.env("KUON_HOME")
     readonly property bool vintage: data.wallpaper === "higan"
     readonly property bool ru: data.language === "ru"

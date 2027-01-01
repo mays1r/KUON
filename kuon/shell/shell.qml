@@ -27,7 +27,7 @@ ShellRoot {
         Scope {
             id: output
             required property ShellScreen modelData
-            Backdrop { screen: output.modelData }
+            Backdrop { screen: output.modelData; outputName: output.modelData.name }
             Taskbar { screen: output.modelData; outputName: output.modelData.name }
             Sheets { screen: output.modelData; outputName: output.modelData.name }
             Nimb {

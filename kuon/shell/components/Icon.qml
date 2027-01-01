@@ -16,6 +16,7 @@ Item {
     // An original 24-unit set. No dependency on a patched system font.
     function pathFor(key) {
         switch (key) {
+        case "expand": return "M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15 M8 16L16 8";
         case "capture": return "M3 9V4H8 M16 4H21V9 M21 15V20H16 M8 20H3V15 M9 12H15 M12 9V15";
         case "monitor": return "M2 4H22V17H2Z M12 17V21 M7 21H17";
         case "copy": return "M8 8H21V21H8Z M4 16H3V3H16V4";

@@ -13,13 +13,14 @@ Item {
     signal cancel()
     signal accepted(string path)
     implicitHeight: 358
+    property url location: Profiles.home
     readonly property string path: {
-        try { return decodeURIComponent(files.folder.toString().replace(/^file:\/\//, "")); }
+        try { return decodeURIComponent(location.toString().replace(/^file:\/\//, "")); }
         catch (e) { return ""; }
     }
     function enter(url) {
         picked = "";
-        files.folder = url;
+        location = url;
         list.currentIndex = 0;
         list.positionViewAtBeginning();
     }
@@ -45,7 +46,7 @@ Item {
     }
     FolderListModel {
         id: files
-        folder: Profiles.home
+        folder: picker.location
         showFiles: !picker.exporting
         showDirsFirst: true
         showDotAndDotDot: false
@@ -61,7 +62,7 @@ Item {
         id: up
         y: 40; icon: "chevron"; idle: Theme.raised
         description: Prefs.tr("На уровень выше", "Parent folder")
-        enabled: !!files.parentFolder.toString() && (!Prefs.preview || files.folder.toString() !== Profiles.home)
+        enabled: !!files.parentFolder.toString() && (!Prefs.preview || picker.location.toString() !== Profiles.home)
         onClicked: picker.enter(files.parentFolder)
     }
     Action {

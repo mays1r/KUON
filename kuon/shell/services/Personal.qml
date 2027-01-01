@@ -9,6 +9,7 @@ Singleton {
     readonly property var helper: ["/usr/bin/python3", "-IB", Prefs.base + "/lib/personal.py"]
     property bool loaded: false
     property bool touchpad: false
+    property var gallery: []
     property var themes: []
     property var sizes: [16, 20, 24, 28, 32, 36, 40, 48, 56, 64]
     property var variants: []
@@ -31,6 +32,9 @@ Singleton {
         failed = false;
         action = key;
         writer.exec([...helper, key, JSON.stringify(value)]);
+    }
+    function listWalls() {
+        if (!walls.running) walls.exec([...helper, "gallery"]);
     }
     function listThemes() {
         if (!catalog.running)
@@ -57,6 +61,15 @@ Singleton {
                     }
                     root.loaded = true;
                 }
+            }
+        }
+    }
+    Process {
+        id: walls
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const info = JSON.parse(text || "{}");
+                if (info.ok && !root.busy) root.gallery = info.gallery;
             }
         }
     }
@@ -109,7 +122,11 @@ Singleton {
                         ? Prefs.tr("Сочетание уже занято. Выберите другую клавишу.", "Shortcut in use. Choose another key.")
                         : info.error === "restore"
                         ? Prefs.tr("Не удалось восстановить параметры. Войдите заново.", "Restore failed. Sign in again.")
-                        : root.action === "import"
+                        : info.error === "full"
+                        ? Prefs.tr("В профиле нет места для новых обоев.", "No room in the profile for more images.")
+                        : root.action === "folder"
+                        ? Prefs.tr("Не удалось прочитать папку.", "Could not read folder.")
+                        : root.action === "import" || root.action === "wall"
                         ? Prefs.tr("Нужен локальный PNG или JPEG до 32 МиБ.", "Choose a local PNG or JPEG up to 32 MiB.")
                         : Prefs.tr("Изменения не применены. Проверьте параметры.", "Could not apply. Check the settings.");
                     return;
@@ -118,7 +135,10 @@ Singleton {
                 Prefs.desktop = info.desktop;
                 if (root.action === "animations")
                     Prefs.data = Object.assign({}, Prefs.data, {animations:info.motion});
-                root.message = Prefs.tr("Сохранено", "Saved");
+                if (info.gallery) root.gallery = info.gallery;
+                root.message = info.report
+                    ? Prefs.tr("Добавлено ", "Added ") + info.report.added + Prefs.tr("   ·   Пропущено ", "   ·   Skipped ") + info.report.skipped
+                    : Prefs.tr("Сохранено", "Saved");
                 root.applied(root.action);
                 clearMessage.restart();
             }

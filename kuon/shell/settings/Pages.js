@@ -45,9 +45,9 @@ function catalog(ru) {
         "Переведите устройство в режим сопряжения. Если потребуется код, подтвердите его через системный агент BlueZ. Поиск длится до 25 секунд.",
         "Put the device in pairing mode. Use the system BlueZ agent for any PIN prompt. Discovery lasts up to 25 seconds.");
     group("image","Персонализация","Personalization");
-    tab("wallpaper","Appearance","Обои","Wallpaper","фон фото картинка импорт изображение масштабирование затемнение background photo import dim brightness scale fit png jpg",
-        "Импорт создаёт локальную копию JPEG или PNG до 32 МиБ. Исходная фотография остаётся на месте.",
-        "Import copies a local JPEG or PNG up to 32 MiB into your profile. The original photo stays in place.");
+    tab("wallpaper","Appearance","Обои","Wallpaper","фон фото картинка импорт изображение папка масштабирование затемнение монитор background photo folder import dim brightness scale fit png jpg",
+        "Щелчок выбирает обои. Значок в углу или пробел открывает их на весь экран. «Общие» действует на экранах без своих обоев. Изображения до 32 МиБ.",
+        "Click to apply. The corner icon or Space opens a full preview. Shared settings apply to displays without overrides. Up to 32 MiB per image.");
     tab("style","StylePage","Внешний вид","Appearance","пресеты темы палитра цвет акцент размер интерфейс по умолчанию прозрачность theme presets palette accent color opacity size scale",
         "Выберите тему и настройте её. Оболочка меняется сразу. «Применить» сохранит результат и обновит рамку Niri. Выход отменяет предпросмотр.",
         "Select a theme and adjust it. The shell previews changes live. Apply saves the result and updates the Niri ring. Leaving cancels the preview.");

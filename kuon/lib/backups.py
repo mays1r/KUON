@@ -27,12 +27,14 @@ import display
 import personal
 import plugins
 import styles
+import wallpapers
 import portable
 import runtime
 from transaction import safe_directory
 
 # Do not collect arbitrary files from ~/.config/kuon or follow its links.
-LIMITS = {styles.FILE: styles.LIMIT, "settings.json": 65536, "desktop.json": 65536, "personal.json": 8192,
+LIMITS = {styles.FILE: styles.LIMIT, wallpapers.FILE: wallpapers.LIMIT,
+          "settings.json": 65536, "desktop.json": 65536, "personal.json": 8192,
           "interface.json": 4096, "outputs.json": 65536, "win.json": 128, "workspaces.json": 128,
           "sensors.json": plugins.LIMIT, "plugins.json": plugins.LIMIT, "extensions.json": plugins.LIMIT, "panel.json": 128}
 INDEX = "profile.json"
@@ -115,6 +117,8 @@ def validate(data, files):
         desktop.check_interface(data["interface.json"])
     if "panel.json" in data:
         desktop.check_panel(data["panel.json"])
+    if wallpapers.FILE in data:
+        wallpapers.validate(data[wallpapers.FILE], files)
     if styles.FILE in data:
         styles.validate(data[styles.FILE])
     if "sensors.json" in data:

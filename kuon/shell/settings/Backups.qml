@@ -13,6 +13,10 @@ Column {
     property string scope: "settings"
     readonly property var presets: Prefs.desktop.style?.presets || []
     property int presetIndex: 0
+    onPresetsChanged: {
+        if (presetIndex >= presets.length) presetIndex = 0;
+        if (scope === "preset" && !presets.length) scope = "settings";
+    }
     readonly property var review: Profiles.review?.remote ? null : Profiles.review
     readonly property bool main: !cloud && !picker && !review
     Component.onCompleted: {
@@ -129,7 +133,7 @@ Column {
                 width: Math.floor((parent.width - 8) / 2); height: 42
                 icon: "archive"; label: Prefs.tr("Создать копию", "Create backup")
                 idle: Theme.shadow; ink: Theme.ivory
-                enabled: !Profiles.busy
+                enabled: !Profiles.busy && (page.scope !== "preset" || !!page.presets[page.presetIndex])
                 onClicked: Profiles.request("create", page.scope === "preset" ? ["preset", page.presets[page.presetIndex].name] : [page.scope])
             }
             Action {
