@@ -78,3 +78,19 @@ assert.equal(samples.network(dev("eth0", 5, 5), "", first, 2000, 2000).down, nul
 assert.equal(samples.network(dev("lo", 5, 5), "", first, 2000, 2000), null);
 assert.equal(samples.amount(1250000, ["", "k", "M"]), "1.3M");
 console.log("Monitor deltas, route selection, reset and unavailable states passed");
+
+const capture = Object.create(null);
+vm.runInNewContext(fs.readFileSync("kuon/shell/capture/Geometry.js", "utf8"), capture);
+for (const [width, height, w, h] of [[1366, 768, 1366, 768], [1093, 614, 1366, 767], [911, 512, 1366, 768],
+                                      [720, 1280, 1080, 1920]]) {
+    const select = (a, b) => Array.from(capture.crop(a, b, width, height, {width:w, height:h}));
+    const origin = {x:0, y:0};
+    const midpoint = {x:width/2, y:height/2};
+    assert.deepEqual(select({x:width+1, y:height+20}, {x:-16, y:-32}), [0, 0, w, h]);
+    const left = select(origin, midpoint);
+    assert.deepEqual(select(midpoint, origin), left);
+    const right = select(midpoint, {x:width, y:height});
+    assert.deepEqual([right[0], right[1]], [left[2], left[3]]);
+    assert.deepEqual([left[2] + right[2], left[3] + right[3]], [w, h]);
+}
+console.log("Capture endpoints, reversal, fractional DPI and portrait outputs passed");

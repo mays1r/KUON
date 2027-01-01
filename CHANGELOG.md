@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 · 2027-01-01 · Daily Workflow
+
+- **Win+E** opens the same file manager as Start. A saved assignment on E takes priority and the shortcut guide reflects it.
+- Right-click the taskbar for Taskbar, Plugins or Home. Right-click empty wallpaper for Display, Wallpaper or Personalization.
+- **Print** and **Win+Shift+S** open KUON Capture. Select a region or display, preview it, add an arrow, frame or text, then copy or save a PNG. Niri captures the focused window only on confirmation. **Ctrl+Print** keeps its quick action.
+- Capture runs on demand using `grim` and `wl-clipboard`. Existing profiles, artwork, plugins and single-Win preferences stay in place.
+
 ## 1.0.0 · 2026-12-31 · Black Archive
 
 - Open Settings for a live profile header, illustrated plugin shortcut, eight quick links and appearance controls.

@@ -115,10 +115,10 @@ def bindings(data, root=runtime.ROOT):
     # Substitute simultaneously so a remap can't accidentally capture another binding.
     mapped = {old: data[key + "Key"] for key, old in BINDS.items()}
     source = (root / "niri/bindings.kdl").read_text()
-    if "S" in mapped.values():
-        # S was a free letter in 0.2.0. A user's binding takes priority over
-        # the new shortcut. Mod+I is always available.
-        source = re.sub(r"(?m)^    Mod\+S .*// settings\n", "", source)
+    # S and E were previously free. A saved shortcut always takes priority.
+    for letter, action in (("S", "settings"), ("E", "files")):
+        if letter in mapped.values():
+            source = re.sub(rf"(?m)^    Mod\+{letter} .*// {action}\n", "", source)
     changed = re.sub(r"(?m)^(\s*Mod\+)([A-Z])(?=\s)",
                      lambda m: m[1] + mapped.get(m[2], m[2]), source)
     keys = re.findall(r"(?m)^\s*Mod\+([A-Z])\s", changed)

@@ -67,6 +67,8 @@ def main():
     if not remove:
         print("Required Arch packages:", " ".join(BASE_PACKAGES))
         print("Optional integrations:", " ".join(OPTIONAL))
+        if not Path("/usr/bin/grim").is_file() or not Path("/usr/bin/wl-copy").is_file():
+            print("For KUON Capture, install grim and wl-clipboard. Ctrl+Print still works through Niri.")
         if args.deps:
             if not Path("/usr/bin/pacman").is_file():
                 raise ValueError("This command requires an Arch-based system with pacman.")

@@ -14,6 +14,7 @@ binds {
     Mod+Space repeat=false { spawn "kuonctl" "search"; } // search
     Mod+S repeat=false { spawn "kuonctl" "settings"; } // settings
     Mod+I repeat=false { spawn "kuonctl" "settings"; } // settings
+    Mod+E repeat=false { spawn "kuonctl" "files"; } // files
     Mod+B repeat=false { spawn "kuonctl" "browser"; } // browser
     Mod+F1 repeat=false { spawn "kuonctl" "keys"; } // keys
     Mod+N repeat=false { spawn "kuonctl" "nimb"; } // nimb
@@ -89,7 +90,8 @@ binds {
     XF86MonBrightnessUp { spawn "kuonctl" "brighter"; } // brighter
     XF86MonBrightnessDown { spawn "kuonctl" "dimmer"; } // dimmer
 
-    Print { screenshot; } // shot
+    Print repeat=false { spawn "kuonctl" "capture"; } // shot
+    Mod+Shift+S repeat=false { spawn "kuonctl" "capture"; } // shot
     Ctrl+Print { screenshot-screen; } // screen
     Mod+Shift+Slash { show-hotkey-overlay; } // help
     Mod+Shift+E repeat=false { quit; } // exit

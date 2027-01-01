@@ -12,8 +12,19 @@ Singleton {
     property string route: "home"
     property real pluginCenter: 0
     property string nimbDetail: ""
-    onViewChanged: if (view !== "nimb") nimbDetail = ""
+    // Keep the current UI in place until the requested frames have been taken.
+    property string capturePhase: ""
+    function capture() {
+        if (!capturePhase) capturePhase = "freezing";
+        else if (view === "capture") close();
+        else capturePhase = "closing";
+    }
+    onViewChanged: {
+        if (view !== "nimb") nimbDetail = "";
+        if (view !== "capture" && capturePhase && capturePhase !== "freezing") capturePhase = "closing";
+    }
     readonly property string plugin: view.startsWith("plugin:") ? view.slice(7) : ""
+    readonly property bool contextMenu: view === "panel-menu" || view === "desktop-menu"
     readonly property bool popup: !!plugin || ["audio", "network", "bluetooth", "power", "calendar", "inbox"].includes(view)
 
     function settings(page, screenName) {

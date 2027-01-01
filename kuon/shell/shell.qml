@@ -4,9 +4,14 @@ import Quickshell
 import "services"
 import "panel"
 import "nimb"
+import "capture"
 
 ShellRoot {
     Commands {}
+    LazyLoader {
+        active: !!Ui.capturePhase
+        component: Capture {}
+    }
     LazyLoader {
         // Only the first login on a compositor without release bindings.
         active: !Prefs.preview && Prefs.controls !== "release" && Quickshell.env("KUON_OFFER_WIN") === "1"

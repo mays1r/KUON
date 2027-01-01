@@ -13,19 +13,18 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "kuon-paper"
     exclusionMode: ExclusionMode.Ignore
-    // Keyboard invocation may start with the cursor far from the island.
-    // Only the wallpaper behind windows listens for this outside click.
-    mask: Region {
-        width: Ui.keyboardIsland ? root.width : 0
-        height: root.height
-    }
+    WlrLayershell.keyboardFocus: context.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: Theme.bg
 
+    Wallpaper { anchors.fill: parent; choice: Prefs.wallpaper }
+    // Input on the wallpaper is already behind all applications and Nimb.
     MouseArea {
         anchors.fill: parent
-        enabled: Ui.keyboardIsland
-        onPressed: Ui.close()
+        acceptedButtons: Ui.keyboardIsland || Ui.contextMenu || Ui.popup ? Qt.AllButtons : Qt.RightButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton) context.showAt(mouse.x, mouse.y);
+            else Ui.close();
+        }
     }
-
-    Wallpaper { anchors.fill: parent; choice: Prefs.wallpaper }
+    ContextMenu { id: context; host: root }
 }

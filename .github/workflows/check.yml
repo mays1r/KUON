@@ -23,7 +23,7 @@ jobs:
             niri quickshell qt6-svg qt6-wayland qt6-declarative foot dbus mesa \
             python python-gobject gdk-pixbuf2 libxcursor adwaita-cursors xdg-desktop-portal-gtk noto-fonts ttf-dejavu \
             xorg-server-xvfb xorg-xkbcomp xorg-xdpyinfo libxkbcommon-x11 xdotool \
-            grim libxtst shellcheck desktop-file-utils nodejs git \
+            grim wl-clipboard pcmanfm libxtst shellcheck desktop-file-utils nodejs git \
             pipewire wireplumber mpv mpv-mpris
           useradd -m -s /bin/bash kuontest
           pacman -Q niri quickshell qt6-base foot mesa python xorg-server-xvfb
@@ -34,7 +34,7 @@ jobs:
       - name: Verify as an ordinary user
         run: |
           mkdir /home/kuontest/KUON /home/kuontest/previous
-          git -c safe.directory="$PWD" archive 0554ce42d4218d511b25a0d4ae4c9442415e2b40 -- \
+          git -c safe.directory="$PWD" archive 26c7757135f169bdf8d1d89182e92a4715aec575 -- \
             install uninstall preview kuon installer | tar -C /home/kuontest/previous -xf -
           git -c safe.directory="$PWD" archive --format=tar.gz --prefix="KUON-${GITHUB_SHA}/" \
             "$GITHUB_SHA" > /home/kuontest/candidate.tar.gz
@@ -47,6 +47,7 @@ jobs:
             ./tests/upgrade.py ../previous
             python3 -B tests/verify_archive.py ../previous ../candidate.tar.gz "$CANDIDATE_SHA"
             python3 -B tests/bus.py
+            python3 -B tests/daily.py
             ./tests/gui.py
             ./tests/media.py
             ./tests/measure.py --rounds 3 --idle 5

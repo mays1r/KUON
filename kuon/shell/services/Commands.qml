@@ -6,6 +6,8 @@ IpcHandler {
     function win(): void { WinKey.nativeRelease(); }
     function search(): void { Ui.toggle("search"); }
     function settings(): void { Ui.toggle("settings"); }
+    function files(): void { Apps.openDefault("files"); }
+    function capture(): void { Ui.capture(); }
     function browser(): void { Apps.browser(); }
     function keys(): void { Ui.toggle("keys"); }
     function nimb(): void { Ui.toggle("nimb"); }
@@ -24,7 +26,7 @@ IpcHandler {
     }
     function status(): string {
         return JSON.stringify({
-            view: Ui.view, output: Ui.output, applications: Apps.all.length,
+            view: Ui.view, capture: Ui.capturePhase, output: Ui.output, applications: Apps.all.length,
             workspaces: Niri.spaces.length, windows: Niri.windows.length, niri: Niri.ready,
             lang: Prefs.data.language, motion: Prefs.motion, wallpaper: Prefs.wallpaper,
             page: Ui.route, compact: Prefs.compactStart, listStart: Prefs.desktop.listStart,

@@ -3,6 +3,7 @@ const names = {
     start: ["Пуск", "Start"],
     search: ["Поиск приложений", "App search"],
     settings: ["Настройки", "Settings"],
+    files: ["Файлы", "File manager"],
     browser: ["Браузер по умолчанию", "Default browser"],
     keys: ["Сочетания клавиш", "Keyboard shortcuts"],
     nimb: ["Нимб", "Nimb"],
@@ -48,8 +49,8 @@ const names = {
     next: ["Следующий трек", "Next track"],
     brighter: ["Ярче", "Brightness up"],
     dimmer: ["Темнее", "Brightness down"],
-    shot: ["Снимок области", "Area screenshot"],
-    screen: ["Снимок экрана", "Screen screenshot"],
+    shot: ["KUON Capture · область", "KUON Capture · region"],
+    screen: ["Быстрый снимок экрана", "Quick full screen"],
     help: ["Подсказки Niri", "Niri shortcuts"],
     exit: ["Завершить сеанс", "Log out"]
 };

@@ -16,6 +16,14 @@ Item {
     // An original 24-unit set. No dependency on a patched system font.
     function pathFor(key) {
         switch (key) {
+        case "capture": return "M3 9V4H8 M16 4H21V9 M21 15V20H16 M8 20H3V15 M9 12H15 M12 9V15";
+        case "monitor": return "M2 4H22V17H2Z M12 17V21 M7 21H17";
+        case "copy": return "M8 8H21V21H8Z M4 16H3V3H16V4";
+        case "save": return "M12 3V16 M6 10L12 16 18 10 M3 17V21H21V17";
+        case "undo": return "M9 4L3 10 9 16 M3 10H15Q21 10 21 16V20";
+        case "frame": return "M3 5H21V19H3Z";
+        case "diagonal": return "M4 20L20 4 M8 4H20V16";
+        case "text": return "M4 8V4H20V8 M12 4V20 M8 20H16";
         case "cat": return "M4 12 4 4 9 8Q12 7 15 8L20 4V12Q23 21 12 21T4 12 M8 13V14 M16 13V14 M11 17H13";
         case "plugins": return "M3 3H10V10H3Z M14 14H21V21H14Z M3 14H10V21H3Z M14 7H22 M18 3V11";
         case "cpu": return "M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22";

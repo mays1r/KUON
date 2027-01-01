@@ -1,20 +1,31 @@
-# Setting up KUON 1.0.0
+# Setting up KUON 1.0.1
 
 KUON runs as a separate Wayland session on Arch Linux or CachyOS. It also offers a disposable preview from your current desktop.
 
-## Upgrading from 0.3.0
+## Upgrading from 1.0.0
 
 Open **Win+I → Updates → Check → Update** in KUON. Sign out and back in to load the new shell. Your current shortcuts, applications, wallpaper, input preferences and shared SDDM entry stay in place.
 
 To update manually, sign out of KUON and run these commands as your regular user in another desktop.
 
 ```sh
-git clone --depth 1 --branch v1.0.0 https://github.com/mays1r/KUON.git KUON-1.0.0
-cd KUON-1.0.0
+git clone --depth 1 --branch v1.0.1 https://github.com/mays1r/KUON.git KUON-1.0.1
+cd KUON-1.0.1
 ./install --check && ./install
 ```
 
 The installer compares file hashes and keeps your profile. Leave the existing session registration in place. Sign back into KUON.
+
+## Daily workflow
+
+**Win+E** calls the same Files action as Start. KUON uses your preferred file manager or the system handler for folders. Existing remaps on E win. Right-click the [taskbar](screenshots/panel-menu.png) or [empty wallpaper](screenshots/desktop-menu.png) to jump to specific settings. Use Esc or click outside to dismiss.
+
+For [KUON Capture](screenshots/capture.png), install `grim` and `wl-clipboard` from Arch if missing. `./install --deps` includes them on new installations. The graphical updater leaves system packages alone. Without `grim`, the capture panel offers Niri's native picker. Without `wl-copy`, you can still save a region to disk.
+
+- Press **Print** or **Win+Shift+S**. Drag on the desired monitor, or choose **Full screen** on that monitor. Each display has its own scale. A selection stays on one display.
+- Draw an arrow or a frame, or click to type a caption and press Enter. **Ctrl+Z** undoes the last mark. **Backspace** reselects. **Ctrl+C** copies the PNG. **Ctrl+S** saves it to `Screenshots` under your XDG Pictures folder, usually `~/Pictures/Screenshots`. **Esc** cancels the caption or capture.
+- **Window** shows the focused window's title. Niri takes that shot only after confirmation, and always copies it, including when saving. Markup is available for regions and screens. **Ctrl+Print** keeps Niri's quick full-screen action.
+- Capture holds screen frames in memory while open. It makes no network requests. On close the worker exits and the frame buffers are released. After copying, the clipboard owner retains the chosen PNG until the clipboard changes.
 
 ## Checking laptop audio
 
@@ -96,7 +107,7 @@ The updater resolves a stable `vX.Y.Z` tag to a full commit ID and requires a su
 
 Installation stops on a changed release, unsafe paths, modified managed files, insufficient space or missing dependencies. Check the reported cause before retrying. A failed file replacement restores the previous files. On success the current session keeps its own copy in the runtime directory. Sign out and back in when ready.
 
-**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [0.3.0 checkout](https://github.com/mays1r/KUON/tree/v0.3.0). Keep the shared session registration.
+**Restore** on the updater page rolls back the installed code. It asks for confirmation and uses the latest eligible backup under `~/.local/share/.kuon-backups/`. It verifies the backup and unchanged installed files offline. If you need to restore manually, sign out of KUON, run `./uninstall` from the checkout matching the installed version, then run `./install` from a clean [1.0.0 checkout](https://github.com/mays1r/KUON/tree/v1.0.0). Keep the shared session registration.
 
 ## Removal
 

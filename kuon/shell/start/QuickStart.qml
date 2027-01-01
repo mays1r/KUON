@@ -13,7 +13,7 @@ Frame {
     readonly property var actions: [
         {id:"search", icon:"search", label:Prefs.tr("Поиск", "Search"), hint:Prefs.mod + "+Space"},
         {id:"terminal", icon:"terminal", label:Prefs.tr("Терминал", "Terminal"), hint:Prefs.mod + "+" + Prefs.desktop.terminalKey},
-        {id:"files", icon:"folder", label:Prefs.tr("Файлы", "Files")},
+        {id:"files", icon:"folder", label:Prefs.tr("Файлы", "Files"), hint:Prefs.remappedE ? "" : Prefs.mod + "+E"},
         {id:"browser", icon:"globe", label:Prefs.tr("Браузер", "Browser"), hint:Prefs.mod + "+" + Prefs.desktop.browserKey},
         {id:"catalog", icon:"grid", label:Prefs.tr("Все приложения", "All applications"), next:true},
         {id:"home", icon:"settings", label:Prefs.tr("Настройки", "Settings"), hint:Prefs.settingsShortcut, line:true},

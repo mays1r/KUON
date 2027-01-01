@@ -71,6 +71,12 @@ Column {
         }
     }
     Note {
+        visible: Prefs.remappedE
+        text: Prefs.mod + "+E " + Prefs.tr("сохраняет ваше действие. Файлы доступны в Пуске.",
+            "keeps your custom action. Files is available in Start.")
+        color: Theme.rose
+    }
+    Note {
         visible: Prefs.remappedS
         text: Prefs.tr("Сохранено ваше действие для ", "Your custom action takes priority on ")
             + Prefs.mod + "+S. " + Prefs.tr("Настройки открывает ", "Open Settings with ") + Prefs.settingsShortcut + "."

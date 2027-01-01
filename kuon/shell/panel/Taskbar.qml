@@ -22,7 +22,7 @@ PanelWindow { // qmllint disable uncreatable-type
     implicitHeight: Theme.panelHeight
     exclusiveZone: Theme.panelHeight
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: quick.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: quick.shown || context.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "kuon-panel"
     color: Theme.bg
 
@@ -36,6 +36,14 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
     Rectangle { width: parent.width; height: 1; color: Prefs.desktop.panelAccent ? Theme.rose : "#593344" }
+
+    // Behind task buttons and plugins. Leave primary, middle and wheel events alone.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: mouse => context.showAt(mouse.x, mouse.y)
+    }
+    ContextMenu { id: context; host: root; taskbar: true }
 
     Hit {
         id: start
@@ -238,6 +246,15 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
 
+    // Watch clicks on the parent bar, even over the list's empty stretch.
+    Item {
+        anchors.fill: parent
+        TapHandler {
+            enabled: Ui.contextMenu
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            onPressedChanged: if (pressed) Ui.close()
+        }
+    }
     QuickPanel { id: quick; host: root; outputName: root.outputName }
     Status { id: statusRow; outputName: root.outputName; compact: root.compact }
 }

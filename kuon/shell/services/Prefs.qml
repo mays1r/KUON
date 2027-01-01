@@ -20,7 +20,9 @@ Singleton {
     property var desktop: JSON.parse(Quickshell.env("KUON_DESKTOP") || "{}")
     readonly property real zoom: (desktop.size || 100) / 100
     readonly property bool compactStart: desktop.start !== "expanded"
-    readonly property bool remappedS: [desktop.terminalKey, desktop.browserKey, desktop.nimbKey].includes("S")
+    readonly property var launchKeys: [desktop.terminalKey, desktop.browserKey, desktop.nimbKey]
+    readonly property bool remappedS: launchKeys.includes("S")
+    readonly property bool remappedE: launchKeys.includes("E")
     readonly property string settingsShortcut: mod + (remappedS ? "+I" : "+S")
     property int panelDraft: 0
     readonly property int panelHeight: panelDraft || desktop.panelHeight || 44
