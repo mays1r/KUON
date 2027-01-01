@@ -373,11 +373,14 @@ def check_prefs(d):
     assert saved["speed"] > 0 and saved["adaptive"] is False
     settings_page(d, "cursor", "cursors")
     time.sleep(.48)  # real installed theme and its Xcursor image
-    d.click(713, 418)
+    d.click(440, 257)  # KUON Archive, still only a preview
+    time.sleep(.2)
+    d.click(713, 480)
     time.sleep(.35)
+    assert not (d.sock.parent / "cursor-data").exists()
     d.click(944, 550)
     cursor = until(lambda: personal()["cursor"], what="cursor configuration")
-    assert cursor["theme"] and cursor["size"] == 36 and personal()["mouse"] == saved
+    assert cursor["theme"] == "KUON-Archive" and cursor["size"] == 36 and personal()["mouse"] == saved
     settings_page(d, "motion", "motion")
     d.click(940, 258)
     until(lambda: not d.status()["motion"], what="reduced motion")

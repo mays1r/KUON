@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" data-hotspot="12 12">
+  <!-- KUON / Black Archive · SPDX-License-Identifier: 0BSD -->
+  <g fill="#111013" stroke="#e9dfd6" stroke-width="1.65" stroke-linejoin="round">
+    <path d="M17.6 21A10.6 10.6 0 1 1 21 17.6L30 26.6 26.6 30Z"/>
+    <circle cx="12" cy="12" r="7" fill="#e9dfd6" stroke="none"/>
+    <path fill="none" stroke="#111013" stroke-width="2.25" d="M7.5 12H16.5"/>
+    <path stroke="none" fill="#e89ab1" d="M21 20 27.5 26.5 26.5 27.5 20 21Z"/>
+  </g>
+</svg>

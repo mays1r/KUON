@@ -11,7 +11,9 @@ Singleton {
     property bool touchpad: false
     property var themes: []
     property var sizes: [16, 20, 24, 28, 32, 36, 40, 48, 56, 64]
-    property string icon: ""
+    property var variants: []
+    property var frames: []
+    property bool previewError: false
     property string message: ""
     property bool failed: false
     property string action: ""
@@ -35,7 +37,8 @@ Singleton {
             catalog.exec([...helper, "themes"]);
     }
     function preview(theme, size) {
-        root.icon = "";
+        root.frames = [];
+        root.previewError = false;
         cursor.pending = theme ? JSON.stringify({theme:theme, size:size}) : "";
         if (!cursor.running) cursor.next();
     }
@@ -62,6 +65,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const info = JSON.parse(text || "{}");
+                root.variants = info.variants || [];
                 root.themes = info.themes || [];
                 if (info.sizes) root.sizes = info.sizes;
             }
@@ -80,7 +84,10 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const info = JSON.parse(text || "{}");
-                if (!cursor.pending) root.icon = info.icon || "";
+                if (!cursor.pending) {
+                    root.frames = info.frames || [];
+                    root.previewError = !root.frames.length;
+                }
             }
         }
     }

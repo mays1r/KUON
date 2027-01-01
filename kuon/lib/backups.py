@@ -19,6 +19,7 @@ import tempfile
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cursors
 import desktop
 import devices
 import github_profile as github
@@ -522,6 +523,7 @@ def restore(folder, store, stage, preview, original, current, data, incoming):
     reload = None
     if os.getenv("NIRI_SOCKET") and os.getenv("KUON_WORK"):
         work = Path(os.environ["KUON_WORK"])
+        cursors.ensure(work, data.get("personal.json", {}).get("cursor"))
         before = config(work, original, preview)
         after = config(work, data, preview)
         if before != after:

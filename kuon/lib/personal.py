@@ -12,6 +12,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop
+import cursors
 import devices
 import plugins
 import styles
@@ -236,7 +237,7 @@ def save(profile, key, value):
     else:
         devices.check(key, value)
         if key == "cursor" and value:
-            icon = devices.themes().get(value["theme"])
+            icon = cursors.ensure(Path(os.environ["KUON_WORK"]), value) or devices.themes().get(value["theme"])
             if not icon:
                 raise ValueError("Cursor theme is unavailable")
             devices.preview(icon, value["size"])
@@ -286,13 +287,14 @@ def run(args):
         return dict(state=view(read(profile.with_name("personal.json")), profile.parent),
                     touchpad=devices.touchpad(), desktop=desktop.presentation(profile, desktop.read(profile)))
     if args == ["themes"]:
-        return dict(themes=sorted(devices.themes()), sizes=list(devices.SIZES))
+        return dict(themes=sorted(devices.themes()), sizes=list(devices.SIZES), variants=list(cursors.VARIANTS))
     if len(args) == 2:
         key, raw = args
         data = json.loads(raw)
         if key == "preview":
             devices.check("cursor", data)
-            return dict(icon=devices.preview(devices.themes()[data["theme"]], data["size"]))
+            frames = devices.samples(Path(os.environ["KUON_WORK"]), data["theme"], data["size"])
+            return dict(frames=frames, **data)
         safe_directory(profile.parent)
         fd = os.open(profile.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:

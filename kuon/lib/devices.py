@@ -13,11 +13,12 @@ import tempfile
 import time
 import zlib
 
+import cursors
 import desktop
 import runtime
 
 NAME = re.compile(r"[A-Za-z0-9_.+-][A-Za-z0-9_.+ -]{0,95}")
-SIZES = (16, 20, 24, 28, 32, 36, 40, 48, 56, 64)
+SIZES = cursors.SIZES
 
 
 def touchpad(udev=Path("/run/udev/data")):
@@ -52,7 +53,7 @@ def themes():
                 if icon.is_file():
                     result[folder.name] = icon
                     break
-    return result
+    return {k: v for k, v in result.items() if k not in cursors.VARIANTS}
 
 
 class CursorImage(c.Structure):
@@ -92,6 +93,31 @@ def preview(icon, size):
         return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
     finally:
         destroy(image)
+
+
+def samples(work, theme, size):
+    """Decode precisely the frames that would be used. Preview never installs."""
+    if theme in cursors.VARIANTS:
+        renderer = cursors.Renderer()
+        with tempfile.TemporaryDirectory(dir=work) as temp:
+            frames = []
+            for name in cursors.SAMPLES:
+                path = Path(temp) / name
+                renderer.write(path, name, theme, (size,))
+                frames.append(preview(path, size))
+            return frames
+    pointer = themes()[theme]
+    frames = [preview(pointer, size)]
+    for name in cursors.SAMPLES[1:]:
+        for key in [name, *cursors.ALSO[name].split()]:
+            path = pointer.parent / key
+            if path.is_file():
+                try:
+                    frames.append(preview(path, size))
+                    break
+                except (OSError, ValueError):
+                    continue
+    return frames
 
 
 def check(key, value):

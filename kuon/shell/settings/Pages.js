@@ -31,9 +31,9 @@ function catalog(ru) {
     tab("pointer","Pointer","Мышь и тачпад","Mouse & touchpad","ускорение прокрутка указатель скорость касание клик mouse touchpad pointer tap scroll acceleration speed libinput",
         "Скорость и ускорение применяются вместе. В режиме flat перемещение указателя пропорционально движению мыши.",
         "Apply speed and acceleration together. Flat acceleration keeps movement proportional to mouse travel.");
-    tab("cursors","Cursors","Курсор","Cursor","указатель размер пакеты тема theme size xcursor",
-        "Отображаются установленные темы с доступным изображением указателя. Образец загружается из выбранного пакета.",
-        "Themes with a usable pointer are listed. The preview comes from the selected package.");
+    tab("cursors","Cursors","Курсор","Cursor","указатель размер пакеты курсоры size xcursor pearl frost жемчуг иней",
+        "Три варианта KUON и установленные пакеты. Образцы взяты из настоящих файлов Xcursor. «Восстановить» вернёт курсор Niri по умолчанию.",
+        "Choose a KUON colour or an installed theme. Samples come from real Xcursor files. Restore defaults returns to the Niri cursor.");
     tab("keyboard","Keyboard","Клавиатура","Keyboard","раскладки ввод повтор клавиш задержка частота язык xkb layout repeat rate delay language",
         "Новая раскладка действует во всём сеансе KUON. Первой в списке идёт основная раскладка.",
         "The new layout applies to the KUON session. The first layout in the list is the primary one.");
