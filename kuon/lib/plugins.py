@@ -33,12 +33,20 @@ BUILTINS = (
                       "Download and upload on the active interface."],
          parameters=[INTERVAL, dict(key="units", title=["Скорость", "Speed"], default="bytes",
                                     values=["bytes", "bits"], labels=[["Б/с", "B/s"], ["бит/с", "bit/s"]])]),
+    dict(id="thermal", module="Thermal", api=1, version="1.0.0", icon="thermal",
+         positions=["right", "left", "nimb"], defaultEnabled=False,
+         name=["Температура CPU", "CPU temperature"],
+         description=["Датчик процессора Linux.", "Processor sensor from Linux."],
+         parameters=[dict(INTERVAL, default=5, values=[2, 5, 10],
+                          labels=[["2 с", "2 s"], ["5 с", "5 s"], ["10 с", "10 s"]]),
+                     dict(key="scale", title=["Единицы", "Units"], default="C", values=["C", "F"],
+                          labels=[["°C", "°C"], ["°F", "°F"]])]),
 )
 
 
 def default(spec):
-    return dict(id=spec["id"], api=spec["api"], enabled=True,
-                position="nimb" if "nimb" in spec["positions"] else "right",
+    return dict(id=spec["id"], api=spec["api"], enabled=spec.get("defaultEnabled", True),
+                position=spec["positions"][0] if spec["id"] != "cat" else "right",
                 options={p["key"]: p["default"] for p in spec["parameters"]})
 
 
@@ -80,6 +88,41 @@ def entries(data, *, archive=False):
     return result
 
 
+def sensor_record(data):
+    spec = next(s for s in BUILTINS if s["id"] == "thermal")
+    if (not isinstance(data, dict) or data.keys() != {"index", "plugin"}
+            or type(data["index"]) is not int or not 0 <= data["index"] < 64
+            or not isinstance(data["plugin"], dict) or data["plugin"].get("id") != spec["id"]
+            or not valid(data["plugin"], spec)):
+        raise ValueError("Invalid sensor module")
+    return data
+
+
+def split(data):
+    # v1.1 validates its three IDs on ZIP creation. Keep that file readable
+    # after rollback. This is one ordered catalog with one runtime loader.
+    items = data["items"].copy()
+    result = {}
+    for i, item in enumerate(items):
+        if item["id"] == "thermal":
+            result["sensors.json"] = sensor_record(dict(index=i, plugin=items.pop(i)))
+            break
+    result["extensions.json"] = dict(format=1, items=items)
+    return result
+
+
+def complete(saved, sensor=None):
+    for spec in BUILTINS:
+        saved.setdefault(spec["id"], default(spec))
+    if sensor is None:
+        return saved
+    sensor_record(sensor)
+    saved.pop("thermal", None)
+    items = list(saved.items())
+    items.insert(sensor["index"], ("thermal", sensor["plugin"]))
+    return dict(items)
+
+
 def read(profile):
     # 0.3.0 only knows its two panel monitors and rejects other records in
     # backups. Seed the new preferences from it without touching that file.
@@ -94,9 +137,10 @@ def read(profile):
         if not path.is_file() or path.stat().st_size > LIMIT:
             raise ValueError("Invalid plugin file")
         saved = entries(json.loads(path.read_bytes()))
-    for spec in BUILTINS:
-        saved.setdefault(spec["id"], default(spec))
-    return saved
+    extra = profile.with_name("sensors.json")
+    if extra.is_symlink() or (extra.exists() and (not extra.is_file() or extra.stat().st_size > LIMIT)):
+        raise ValueError("Invalid sensor preferences")
+    return complete(saved, json.loads(extra.read_bytes()) if extra.exists() else None)
 
 
 def presentation(profile):

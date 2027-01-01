@@ -36,9 +36,10 @@ class PluginProfiles(unittest.TestCase):
     def test_panel_and_nimb_defaults_and_independent_settings(self):
         original = {p: p.read_bytes() for p in self.path.parent.iterdir() if p.is_file()}
         initial = personal.run(["load"])["desktop"]["plugins"]
-        self.assertEqual(initial["order"], ["cat", "system", "network"])
-        self.assertEqual([p["state"]["position"] for p in initial["catalog"]], ["right", "nimb", "nimb"])
-        self.assertTrue(all(p["available"] and p["state"]["enabled"] for p in initial["catalog"]))
+        self.assertEqual(initial["order"], ["cat", "system", "network", "thermal"])
+        self.assertEqual([p["state"]["position"] for p in initial["catalog"]], ["right", "nimb", "nimb", "right"])
+        self.assertTrue(all(p["available"] for p in initial["catalog"]))
+        self.assertEqual([p["state"]["enabled"] for p in initial["catalog"]], [True, True, True, False])
         self.assertFalse(self.file.exists())
         for p in initial["catalog"]:
             self.assertRegex(p["version"], r"^\d+\.\d+\.\d+$")
@@ -53,11 +54,11 @@ class PluginProfiles(unittest.TestCase):
         self.set_option("system", "memory", "used")
         self.set_option("network", "units", "bits")
         state = self.set_option("network", "move", -1)
-        self.assertEqual(state["order"], ["cat", "network", "system"])
+        self.assertEqual(state["order"], ["cat", "network", "system", "thermal"])
         self.assertEqual(self.file.stat().st_mode & 0o777, 0o600)
         self.assertFalse(session.initialize(self.path)[1])
         self.assertEqual(personal.run(["load"])["desktop"]["plugins"], state)
-        cat, a, b = (p["state"] for p in state["catalog"])
+        cat, a, b, sensor = (p["state"] for p in state["catalog"])
         self.assertEqual(cat["options"], {"interval": 2, "caption": False})
         self.assertEqual(a["options"], {"interval": 1, "memory": "used"})
         self.assertTrue(a["enabled"])
@@ -65,6 +66,35 @@ class PluginProfiles(unittest.TestCase):
         self.assertEqual(b["options"], {"interval": 2, "units": "bits"})
         self.assertFalse(b["enabled"])
         self.assertTrue(all(p.read_bytes() == raw for p, raw in original.items()))
+
+    def test_sensor_rank_is_separate_for_rollback(self):
+        self.set_option("thermal", "enabled", True)
+        self.set_option("thermal", "scale", "F")
+        self.set_option("thermal", "position", "nimb")
+        actual = self.set_option("thermal", "move", -1)
+        self.assertEqual(actual["order"], ["cat", "system", "thermal", "network"])
+        self.assertNotIn("thermal", self.file.read_text())
+        self.assertEqual(personal.run(["load"])["desktop"]["plugins"], actual)
+        saved = backups.run(["create"])["saved"]
+        self.set_option("thermal", "enabled", False)
+        token = backups.run(["inspect", saved])["review"]["token"]
+        self.assertEqual(backups.run(["restore", saved, "--confirm", token])["desktop"]["plugins"], actual)
+
+    def test_temperature_probe_prefers_cpu_package(self):
+        import thermal
+        with tempfile.TemporaryDirectory() as root:
+            base = Path(root)
+            chip = base / "hwmon/hwmon2"
+            chip.mkdir(parents=True)
+            (chip / "name").write_text("coretemp")
+            (chip / "temp1_label").write_text("Core 0")
+            (chip / "temp1_input").write_text("61000")
+            self.assertFalse(thermal.find(base))
+            (chip / "temp2_label").write_text("Package id 0")
+            (chip / "temp2_input").write_text("58000")
+            self.assertEqual(thermal.find(base)["path"], str(chip / "temp2_input"))
+            (chip / "temp2_input").write_text("invalid")
+            self.assertFalse(thermal.find(base))
 
     def test_unknown_and_incompatible_are_isolated(self):
         self.set_option("network", "enabled", True)
@@ -110,12 +140,12 @@ class PluginProfiles(unittest.TestCase):
     def test_legacy_preferences_are_read_only_and_rollback_safe(self):
         legacy = self.path.with_name("plugins.json")
         originals = [dict(plugins.default(p), position="left", enabled=p["id"] == "system")
-                     for p in reversed(plugins.BUILTINS) if p["id"] != "cat"]
+                     for p in reversed(plugins.BUILTINS) if p["id"] in ("system", "network")]
         personal.atomic(legacy, dict(format=1, items=originals))
         before = legacy.read_bytes()
         state = plugins.presentation(self.path)
-        self.assertEqual(state["order"], ["network", "system", "cat"])
-        self.assertEqual([s["state"] for s in state["catalog"][1:]], originals[::-1])
+        self.assertEqual(state["order"], ["network", "system", "cat", "thermal"])
+        self.assertEqual([s["state"] for s in state["catalog"][1:3]], originals[::-1])
         self.assertFalse(self.file.exists())
         self.set_option("system", "position", "nimb")
         self.assertEqual(legacy.read_bytes(), before)

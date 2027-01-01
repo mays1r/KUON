@@ -110,6 +110,12 @@ Column {
                         }
                     }
                 }
+                Note {
+                    visible: card.key === "thermal" && card.running && !!Extensions.samples?.thermal &&
+                        !Extensions.samples.thermal.discovering && !Extensions.samples.thermal.path
+                    text: Prefs.tr("Нет доступного датчика CPU. Опрос остановлен.",
+                                   "No readable CPU sensor. Sampling stopped.")
+                }
                 Rectangle { width: parent.width; height: 1; color: Theme.line }
                 Flow {
                     width: parent.width

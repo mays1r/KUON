@@ -187,8 +187,10 @@ PanelWindow { // qmllint disable uncreatable-type
                         font.letterSpacing: 0.8
                     }
 
-                    Player {
-                        id: card; x: 14; y: 40; width: parent.width - 28
+                    Loader {
+                        id: card; x: 14; y: 40; width: parent.width - 28; height: 76
+                        active: island.open || island.progress > 0
+                        sourceComponent: Player {}
                         opacity: island.revealRow(0.34, 0.68)
                     }
 

@@ -15,11 +15,13 @@ Item {
     property int firstFill: -1
     property int secondFill: -1
 
+    readonly property bool stack: width < 189
     component Value: Column {
         id: cell
         required property string title
         required property string amount
         required property int fill
+        visible: !tile.stack
         anchors.verticalCenter: parent.verticalCenter
         width: Math.floor(tile.width / 2) - 22
         spacing: 5
@@ -48,7 +50,32 @@ Item {
         }
     }
 
+    Loader {
+        anchors.fill: parent
+        active: tile.stack
+        sourceComponent: Column {
+            topPadding: 7
+            spacing: 3
+            Repeater {
+                model: 2
+                Row {
+                    required property int index
+                    x: 9; height: 25; spacing: 4
+                    Meta {
+                        width: 28; height: 25; color: Theme.rose; font.pixelSize: 11
+                        text: (parent.index === 0 ? tile.first : tile.second).split(" ")[0]
+                    }
+                    Meta {
+                        width: Math.max(0, tile.width - 50); height: 25; color: Theme.ivory
+                        text: parent.index === 0 ? tile.primary : tile.secondary
+                        font.pixelSize: 13; minimumPixelSize: 9; fontSizeMode: Text.HorizontalFit
+                        horizontalAlignment: Text.AlignRight
+                    }
+                }
+            }
+        }
+    }
     Value { x: 12; title: tile.first; amount: tile.primary; fill: tile.firstFill }
-    Rectangle { width: 1; height: 28; anchors.centerIn: parent; color: Theme.line }
+    Rectangle { visible: !tile.stack; width: 1; height: 28; anchors.centerIn: parent; color: Theme.line }
     Value { x: Math.floor(width + 32); title: tile.second; amount: tile.secondary; fill: tile.secondFill }
 }

@@ -36,7 +36,7 @@ def validate(value):
     desktop.check_interface(value["interface"])
     desktop.check_panel(value["panel"])
     known = plugins.entries(value["extensions"], archive=True)
-    check(set(known) == {spec["id"] for spec in plugins.BUILTINS})
+    check(set(known) in ({"cat", "system", "network"}, {spec["id"] for spec in plugins.BUILTINS}))
     if "wallpaper" in value:
         wall = value["wallpaper"]
         check(isinstance(wall, str) and (wall in personal.WALLS or personal.CUSTOM.fullmatch(wall)))
@@ -52,9 +52,7 @@ def collect(data, wallpaper=False):
     desk = options(data)
     panel = data.get("panel.json", {"height": 36 if desk["compactPanel"] else 44})
     extra = data.get("extensions.json", data.get("plugins.json", {"format": 1, "items": []}))
-    items = plugins.entries(extra, archive=True)
-    for spec in plugins.BUILTINS:
-        items.setdefault(spec["id"], plugins.default(spec))
+    items = plugins.complete(plugins.entries(extra, archive=True), data.get("sensors.json"))
     value = dict(version=1, language=state["language"], animations=state["animations"],
                  desktop={k: desk[k] for k in FIELDS}, panel=panel,
                  interface=data.get("interface.json", desktop.INTERFACE),
@@ -78,7 +76,8 @@ def merge(original, value):
     profile = original["settings.json"]
     merged["settings.json"] = dict(profile, language=value["language"], animations=value["animations"])
     merged["desktop.json"] = desktop.validate(options(original) | value["desktop"])
-    for name in ("panel", "extensions", "interface"):
+    merged.update(plugins.split(value["extensions"]))
+    for name in ("panel", "interface"):
         merged[name + ".json"] = value[name]
     if "wallpaper" in value:
         state = original.get("personal.json", personal.EMPTY).copy()

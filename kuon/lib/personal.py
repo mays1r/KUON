@@ -60,6 +60,33 @@ def atomic(path, data):
             Path(file.name).unlink(missing_ok=True)
 
 
+def commit(folder, changes, reload=None):
+    """Small grouped preference writes share Profile's checked rollback path."""
+    import backups
+    safe_directory(folder)
+    old, new = {}, {}
+    try:
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            stage = Path(temp)
+            for name, item in changes.items():
+                cap = backups.LIMITS[name]
+                path = folder / name
+                if path.exists() or path.is_symlink():
+                    old[name] = backups.digest(backups.read(path, cap))
+                raw = (json.dumps(item, ensure_ascii=False, indent=2) + "\n").encode()
+                if len(raw) > cap:
+                    raise ValueError("Preferences too large")
+                new[name] = backups.digest(raw)
+                with (stage / name).open("xb") as out:
+                    os.fchmod(out.fileno(), 0o600)
+                    out.write(raw)
+                    out.flush()
+                    os.fsync(out.fileno())
+            backups.replace(folder, stage, old, new, reload)
+    except backups.Refused as exc:
+        raise ValueError("Could not commit preferences") from exc
+
+
 def validate_image(path):
     import gi
     gi.require_version("GdkPixbuf", "2.0")
@@ -138,7 +165,7 @@ def save(profile, key, value):
     settings = profile.with_name("desktop.json")
     if key in ("plugin", "winMode", "panelHeight", "clipboard") or key in desktop.INTERFACE:
         if key == "plugin":
-            atomic(profile.with_name("extensions.json"), plugins.change(profile, value))
+            commit(profile.parent, plugins.split(plugins.change(profile, value)))
         elif key == "clipboard":
             if value not in desktop.CLIPBOARD_MODES:
                 raise ValueError("Invalid clipboard preference")

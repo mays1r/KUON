@@ -28,6 +28,7 @@ Item {
         case "text": return "M4 8V4H20V8 M12 4V20 M8 20H16";
         case "cat": return "M4 12 4 4 9 8Q12 7 15 8L20 4V12Q23 21 12 21T4 12 M8 13V14 M16 13V14 M11 17H13";
         case "plugins": return "M3 3H10V10H3Z M14 14H21V21H14Z M3 14H10V21H3Z M14 7H22 M18 3V11";
+        case "thermal": return "M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0ZM12 8V18M18 5H21M18 9H20";
         case "cpu": return "M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22";
         case "traffic": return "M7 3V20L3 16 M7 20L11 16 M17 21V4L13 8 M17 4L21 8";
         case "archive": return "M3 9L12 4 21 9 12 14Z M3 13L12 18 21 13 M3 17L12 22 21 17";

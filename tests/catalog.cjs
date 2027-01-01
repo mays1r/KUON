@@ -41,6 +41,13 @@ for (const ru of [true, false]) {
 }
 console.log("Settings destinations and bilingual search passed");
 
+const sensors = Object.create(null);
+vm.runInNewContext(fs.readFileSync("kuon/shell/plugins/Samples.js", "utf8"), sensors);
+assert.equal(sensors.degrees("52000\n"),52);
+assert.equal(sensors.degrees("N/A"),null);
+assert.equal(sensors.degrees("202000"),null);
+assert.equal(sensors.degrees(""),null);
+
 const history = Object.create(null);
 vm.runInNewContext(fs.readFileSync("kuon/shell/clipboard/History.js", "utf8"), history);
 let clips = history.remember([], "Тест\nстрока", 1);

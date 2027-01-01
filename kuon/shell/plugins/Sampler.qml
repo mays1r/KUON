@@ -10,9 +10,14 @@ import "Samples.js" as Samples
 Item {
     id: root
     required property var clients
+    required property var islandClients
     readonly property var system: host.item
     readonly property var network: link.item
+    readonly property var thermal: sensor.item
     readonly property bool scheduled: wake.running
+    function collapsed(id) {
+        return islandClients.includes(id) && (Ui.view !== "nimb" || (!!Ui.nimbDetail && Ui.nimbDetail !== id));
+    }
 
     function period(feed) {
         let fastest = Infinity;
@@ -27,7 +32,7 @@ Item {
         wake.stop();
         const now = Date.now();
         let next = Infinity;
-        for (const feed of [system, network]) {
+        for (const feed of [system, network, thermal]) {
             if (!feed || !feed.period) continue;
             if (feed.due <= now || feed.due > now + feed.period) {
                 feed.due = now + feed.period;
@@ -57,8 +62,11 @@ Item {
         property double due: 0
         property int count: 0
         signal read()
+        property int previousPeriod: 0
         onPeriodChanged: {
-            due = 0;
+            // Refresh immediately on reveal. Back off without issuing an extra read.
+            due = previousPeriod > 0 && period > previousPeriod ? Date.now() + period : 0;
+            previousPeriod = period;
             Qt.callLater(root.schedule);
         }
     }
@@ -72,7 +80,11 @@ Item {
             period: host.delay
             property var cpu: null
             property var memory: null
-            onRead: { stat.sample(); mem.sample(); }
+            onRead: {
+                stat.sample();
+                if (root.clients.system) mem.sample();
+                else machine.memory = null;
+            }
             Counter {
                 id: stat
                 filename: "/proc/stat"
@@ -94,7 +106,9 @@ Item {
         onItemChanged: Qt.callLater(root.schedule)
         sourceComponent: Feed {
             id: traffic
-            period: link.delay
+            // Two counters establish a rate. Keep a low-rate baseline only
+            // when the widget lives in the folded island, never on the panel.
+            period: count >= 2 && root.collapsed("network") ? Math.max(10000, link.delay) : link.delay
             property var counters: null
             property string device: ""
             onRead: routes.sample()
@@ -116,6 +130,47 @@ Item {
                     traffic.count++;
                 }
                 onLoadFailed: traffic.counters = null
+            }
+        }
+    }
+    Loader {
+        id: sensor
+        readonly property int delay: root.period("thermal")
+        active: delay > 0
+        onItemChanged: Qt.callLater(root.schedule)
+        sourceComponent: Feed {
+            id: packageFeed
+            property string path: ""
+            property string channel: ""
+            property bool discovering: true
+            property var degrees: null
+            period: !path || root.collapsed("thermal") ? 0 : sensor.delay
+            onRead: thermometer.sample()
+            Process {
+                running: true
+                command: ["/usr/bin/python3", "-ISB", Prefs.base + "/lib/thermal.py"]
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const result = JSON.parse(text || "{}");
+                        packageFeed.channel = result.source || "";
+                        packageFeed.path = result.path || "";
+                        packageFeed.discovering = false;
+                    }
+                }
+                onExited: packageFeed.discovering = false
+            }
+            Counter {
+                id: thermometer
+                filename: packageFeed.path
+                onLoaded: {
+                    packageFeed.degrees = Samples.degrees(text());
+                    packageFeed.count++;
+                }
+                // A removed sensor stays dormant until the next activation.
+                onLoadFailed: {
+                    packageFeed.degrees = null;
+                    packageFeed.path = "";
+                }
             }
         }
     }

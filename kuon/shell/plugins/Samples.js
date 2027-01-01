@@ -64,3 +64,10 @@ function amount(value, suffixes) {
     while (value >= 999.5 && unit < suffixes.length - 1) { value /= 1000; unit++; }
     return value.toFixed(unit && value < 9.95 ? 1 : 0) + suffixes[unit];
 }
+
+function degrees(raw) {
+    const value = raw.trim();
+    if (!/^-?[0-9]{1,6}$/.test(value)) return null;
+    const celsius = Number(value) / 1000;
+    return celsius >= -40 && celsius <= 150 ? celsius : null;
+}

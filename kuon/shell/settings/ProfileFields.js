@@ -14,7 +14,7 @@ const labels = {
     panelAccent:["Акцент панели", "Panel accent"], wallpaperDim:["Затемнение", "Dimming"],
     order:["Порядок плагинов", "Plugin order"], enabled:["включён", "enabled"], position:["место", "position"],
     interval:["интервал", "interval"], units:["единицы", "units"], memory:["память", "memory"],
-    caption:["подпись", "caption"], wallpaper:["Обои", "Wallpaper"]
+    scale:["шкала", "scale"], caption:["подпись", "caption"], wallpaper:["Обои", "Wallpaper"]
 };
 const words = {
     compact:"Компактный", expanded:"Полный", cover:"Заполнить", contain:"Вместить", stretch:"Растянуть",

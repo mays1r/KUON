@@ -32,7 +32,7 @@ from transaction import safe_directory
 # Do not collect arbitrary files from ~/.config/kuon or follow its links.
 LIMITS = {"settings.json": 65536, "desktop.json": 65536, "personal.json": 8192,
           "interface.json": 4096, "outputs.json": 65536, "win.json": 128, "workspaces.json": 128,
-          "plugins.json": plugins.LIMIT, "extensions.json": plugins.LIMIT, "panel.json": 128}
+          "sensors.json": plugins.LIMIT, "plugins.json": plugins.LIMIT, "extensions.json": plugins.LIMIT, "panel.json": 128}
 INDEX = "profile.json"
 HEADER = {"project": "KUON", "format": 1}
 MAX_TOTAL = 1024 ** 3
@@ -113,6 +113,8 @@ def validate(data, files):
         desktop.check_interface(data["interface.json"])
     if "panel.json" in data:
         desktop.check_panel(data["panel.json"])
+    if "sensors.json" in data:
+        plugins.sensor_record(data["sensors.json"])
     if "extensions.json" in data:
         plugins.entries(data["extensions.json"], archive=True)
     if "plugins.json" in data:

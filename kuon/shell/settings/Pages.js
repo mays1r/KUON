@@ -85,7 +85,7 @@ function catalog(ru) {
         "Розовая рамка указывает клавиатурный фокус. Выбранное значение выделяется фоном и отметкой.",
         "The rose outline follows keyboard focus. Selection uses a filled background and a mark.");
     group("plugins","Плагины","Plugins");
-    tab("plugins","Plugins","Встроенные","Built-in","плагины расширения котик котик.exe нимб kitty.exe cat nimb системный сетевой монитор сеть скорость трафик память озу процессор extensions plugins system monitor network monitor cpu ram traffic upload download",
+    tab("plugins","Plugins","Встроенные","Built-in","плагины расширения температура датчик thermal temperature sensor котик котик.exe нимб kitty.exe cat nimb системный сетевой монитор сеть скорость трафик память озу процессор extensions plugins system monitor network monitor cpu ram traffic upload download",
         "Нимб открывается у верхнего края экрана. На панели слева находятся рабочие столы, справа — индикаторы. Стрелки меняют порядок плагинов в выбранном месте.",
         "Open Nimb at the top of the screen. On the panel, Left follows workspaces and Right precedes status icons. Arrows set the order within each area.");
     group("update","Обновления","Updates");

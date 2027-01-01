@@ -26,6 +26,7 @@ Singleton {
     function status() {
         return {loaded: activeIds, left, right, nimb, cat: live.cat?.activity ?? "", errors: Object.keys(errors),
                 sampling: samples?.scheduled || false,
+                temperatureReads: samples?.thermal?.count || 0, hasSensor: !!samples?.thermal?.path,
                 systemReads: samples?.system?.count || 0, networkReads: samples?.network?.count || 0,
                 cpuReady: samples?.system?.cpu?.percent != null,
                 memoryReady: !!samples?.system?.memory, ratesReady: samples?.network?.counters?.down != null};
@@ -34,7 +35,7 @@ Singleton {
     Loader {
         id: sampler
         active: Object.keys(root.live).length > 0
-        sourceComponent: Sampler { clients: root.live }
+        sourceComponent: Sampler { clients: root.live; islandClients: root.nimb }
     }
     // The registry stays in package order. Moving a button never restarts a module.
     Instantiator {

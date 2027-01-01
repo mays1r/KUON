@@ -45,13 +45,13 @@ PanelWindow { // qmllint disable uncreatable-type
             overlay.page = name;
             if (name === "start") {
                 overlay.catalogOpen = Prefs.desktop.listStart;
-                if (!Prefs.compactStart) start.reset();
-                else if (overlay.catalogOpen) compactMenu.reset();
-                else quickStart.reset();
+                if (Prefs.compactStart && !overlay.catalogOpen) quickStart.reset();
+                else if (Prefs.compactStart) (compactMenu.item as Compact)?.reset();
+                else (start.item as Start)?.reset();
             }
             if (name === "search") search.reset();
             if (name === "settings") settings.reset();
-            if (name === "keys") keys.reset();
+            if (name === "keys") (keys.item as Shortcuts)?.reset();
         }
     }
 
@@ -82,20 +82,26 @@ PanelWindow { // qmllint disable uncreatable-type
             height: Math.min(438, sheetArea.availableHeight)
             x: 9
             y: parent.height - height - 9 + Math.round((1 - overlay.progress) * 16)
-            onCatalog: { overlay.catalogOpen = true; compactMenu.reset(); }
+            onCatalog: { overlay.catalogOpen = true; (compactMenu.item as Compact)?.reset(); }
             onTypeToSearch: text => { Ui.open("search", overlay.outputName); search.seed(text); }
         }
-        Compact {
+        // Keep the quick actions ready. Large application lists and shortcut
+        // rows exist only for their own view, including its closing animation.
+        Loader {
             id: compactMenu
-            visible: overlay.page === "start" && Prefs.compactStart && overlay.catalogOpen
+            focus: active
+            sourceComponent: Compact {}
+            active: (overlay.open || overlay.progress > 0) && overlay.page === "start" && Prefs.compactStart && overlay.catalogOpen
             width: Math.min(parent.width - 24, 410, Math.floor(440 / sheetArea.zoom))
             height: Math.min(548, sheetArea.availableHeight)
             x: 12
             y: parent.height - height - 12 + Math.round((1 - overlay.progress) * 24)
         }
-        Start {
+        Loader {
             id: start
-            visible: overlay.page === "start" && !Prefs.compactStart
+            focus: active
+            sourceComponent: Start {}
+            active: (overlay.open || overlay.progress > 0) && overlay.page === "start" && !Prefs.compactStart
             width: Math.min(parent.width - 24, Math.max(660, Math.min(748, Math.round(0.48 * parent.width))))
             height: Math.min(590, sheetArea.availableHeight)
             x: 12
@@ -110,9 +116,11 @@ PanelWindow { // qmllint disable uncreatable-type
             x: Math.round((parent.width - width) / 2)
             y: Math.max(sheetArea.safeTop, Math.round((parent.height - height) / 2)) + (1 - overlay.progress) * 16
         }
-        Shortcuts {
+        Loader {
             id: keys
-            visible: overlay.page === "keys"
+            focus: active
+            sourceComponent: Shortcuts {}
+            active: (overlay.open || overlay.progress > 0) && overlay.page === "keys"
             width: Math.min(656, parent.width - 24)
             height: Math.min(442, sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)
