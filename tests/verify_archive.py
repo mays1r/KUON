@@ -1,4 +1,4 @@
-"""Exercise an actual git archive using only the published 1.0.1 update engine."""
+"""Exercise an actual git archive using only the published 1.1.0 update engine."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 def verify(old, archive, sha, home):
     assert hashlib.sha256((old / "installer/payload.json").read_bytes()).hexdigest() == (
-        "162df0a86c18a5d0a276a2fb4d7a2faab7d3b32b3585b6ec6dbbae473b0f153e")
+        "2c57cf00af1ccfc9c35e94e75b42ec48e40b4de751af6514015831b7abf5eeca")
     os.environ.update(HOME=str(home), KUON_PREVIEW="0")
     sp.run([old / "install"], check=True, cwd=home, stdout=sp.PIPE)
     base = home / ".local/share/kuon"
@@ -26,7 +26,7 @@ def verify(old, archive, sha, home):
     import session
     import updates
     assert Path(updates.__file__).resolve().parent == base / "lib"
-    assert (base / "VERSION").read_text().strip() == "1.0.1"
+    assert (base / "VERSION").read_text().strip() == "1.1.0"
     work = home / "session"
     work.mkdir()
     runtime.ROOT = session.session_copy(base, work)
@@ -45,6 +45,7 @@ def verify(old, archive, sha, home):
                        windowMotion=True, compactPanel=True, terminal="foot.desktop", browserKey="S", nimbKey="E")
     personal.atomic(path.with_name("desktop.json"), desktop.validate(preferences))
     personal.save(path, "winMode", "gestures")
+    personal.save(path, "clipboard", "on")
     personal.save(path, "showDate", True)
     personal.save(path, "panelAccent", True)
     personal.save(path, "occupiedOnly", True)
@@ -66,11 +67,11 @@ def verify(old, archive, sha, home):
         with archive.open("rb") as source:
             shutil.copyfileobj(source, output)
 
-    tag = "v1.1.0"
+    tag = "v1.2.0"
     with (patch.object(release, "latest", return_value=dict(sha=sha, tag=tag, notes="test")),
           patch.object(release, "request", side_effect=request)):
         result = updates.result(["install", tag, sha])
-    assert result["ok"] and result["installed"] == "1.1.0" and result["previous"] == "1.0.1", result
+    assert result["ok"] and result["installed"] == "1.2.0" and result["previous"] == "1.1.0", result
     # The new interpreter must read the existing v1 preferences verbatim.
     new = sp.check_output([sys.executable, "-IB", "-c", """
 import json, sys
@@ -83,14 +84,16 @@ assert options["occupiedOnly"] and "workspaceStyle" not in options
 assert options["panelHeight"] == 47 and p.with_name("panel.json").exists()
 assert p.with_name("extensions.json").exists()
 catalog = options["plugins"]["catalog"]
-assert options["plugins"]["order"] == ["cat", "system", "network"]
+assert options["plugins"]["order"] == ["cat", "system", "network", "thermal"]
+assert options["style"]["current"]["accent"] == "#d7b3ea" and options["style"]["current"]["height"] == 47
+assert not options["wallScreens"] and not options["style"]["presets"]
 assert all(s["available"] for s in catalog)
 items = {s["id"]: s["state"] for s in catalog}
 assert items["system"]["enabled"] and items["system"]["position"] == "left"
 assert not items["network"]["enabled"] and items["network"]["options"]["units"] == "bits"
 assert items["cat"]["enabled"] and items["cat"]["position"] == "right"
-assert not items["cat"]["options"]["caption"]
-assert options["winMode"] == "gestures" and options["clipboard"] == "off"
+assert not items["cat"]["options"]["caption"] and not items["thermal"]["enabled"]
+assert options["winMode"] == "gestures" and options["clipboard"] == "on"
 assert options["showDate"] and options["panelAccent"] and not options["listStart"]
 assert (runtime.ROOT / "shell/assets/sakura.svg").is_file()
 keys = desktop.bindings(original).splitlines()
@@ -119,10 +122,24 @@ personal.save(p, "plugin", ["network", "position", "nimb"])
 personal.save(p, "panelHeight", 51)
 personal.save(p, "clipboard", "paused")
 personal.save(p, "plugin", ["network", "move", -1])
+personal.save(p, "plugin", ["thermal", "enabled", True])
+personal.save(p, "plugin", ["thermal", "interval", 10])
+personal.save(p, "plugin", ["thermal", "move", -1])
+import styles, desktop
+personal.save(p, "style", dict(action="save", item=dict(name="Frost", style=styles.BUILTINS[3])))
+personal.save(p, "wall", dict(output="eDP-1", image="mist", fit="contain", dim=20))
+options = desktop.presentation(p, desktop.read(p))
+assert options["plugins"]["order"] == ["cat", "network", "thermal", "system"]
+assert options["style"]["presets"][0]["name"] == "Frost"
+assert options["wallScreens"]["eDP-1"] == dict(image="mist", fit="contain", dim=20)
 """, str(base / "lib")], check=True)
     plugin_file = path.with_name("extensions.json")
     panel_file = path.with_name("panel.json")
     consent = path.with_name("clipboard.json")
+    for name in ("style.json", "wallpapers.json", "sensors.json"):
+        added = path.with_name(name)
+        assert added not in before
+        before[added] = added.read_bytes()
     before[consent] = consent.read_bytes()
     assert json.loads(before[consent]) == {"mode": "paused"}
     before[plugin_file] = plugin_file.read_bytes()
@@ -133,7 +150,7 @@ personal.save(p, "plugin", ["network", "move", -1])
     assert system["id"] == "system" and system["enabled"] and system["options"]["interval"] == 5
     assert cat["id"] == "cat" and not cat["options"]["caption"]
     restored = updates.result(["rollback", result["backup"]])
-    assert restored["ok"] and restored["installed"] == "1.0.1", restored
+    assert restored["ok"] and restored["installed"] == "1.1.0", restored
     assert runtime.read_profile(path) == profile and personal.read(companion) == state
     assert all(p.read_bytes() == contents for p, contents in before.items())
     assert desktop.read(path) == preferences
@@ -142,13 +159,19 @@ personal.save(p, "plugin", ["network", "move", -1])
     assert {p for p in path.parent.rglob("*") if p.is_file()} == set(before)
     assert (base / "shell/assets/sakura.svg").is_file()
     assert (base / "shell/plugins/Cat.qml").is_file() and (base / "lib/capture.py").is_file()
-    assert not (base / "lib/clipboard.py").exists()
+    assert (base / "lib/clipboard.py").is_file() and desktop.clipboard_mode(path) == "paused"
+    assert not (base / "lib/styles.py").exists() and not (base / "shell/cursors").exists()
+    assert not (base / "lib/thermal.py").exists()
+    import backups
+    # The old engine must still be able to make a Profile backup after downgrade.
+    os.environ["KUON_PROFILE"] = str(path)
+    assert backups.result(["create", "full"])["ok"]
     prior = desktop.presentation(path, preferences)
     assert prior["panelHeight"] == 51
     assert prior["plugins"]["order"] == ["cat", "network", "system"] and not prior["plugins"]["error"]
     restored_plugins = {s["id"]: s["state"] for s in prior["plugins"]["catalog"]}
     assert restored_plugins == {"cat": cat, "network": net, "system": system}
-    print(f"PASS  Published 1.0.1 engine accepted full {sha} archive, preserved profile and rolled back")
+    print(f"PASS  Published 1.1.0 engine accepted full {sha} archive, preserved profile and rolled back")
 
 
 if __name__ == "__main__":
