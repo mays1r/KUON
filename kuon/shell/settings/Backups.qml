@@ -53,7 +53,9 @@ Column {
             return errors[Profiles.error] || Prefs.tr("Не удалось прочитать или записать файлы. Проверьте путь и права.", "Could not read or write files. Check the path and permissions.");
         }
         switch (Profiles.done) {
-        case "create": return Prefs.tr("Копия профиля сохранена.", "Profile backup saved.");
+        case "create": return scope === "preset" ? Prefs.tr("Тема сохранена. Выберите «Экспорт ZIP».", "Theme saved. Choose Export ZIP.")
+            : Prefs.tr("Копия профиля сохранена.", "Profile backup saved.");
+        case "preset": return Prefs.tr("Тема добавлена в «Мои темы». Оформление не изменилось.", "Added to My themes. Your current look is unchanged.");
         case "import": return Prefs.tr("Копия добавлена. Текущий профиль не изменён.", "Backup added. Current profile unchanged.");
         case "export": return Prefs.tr("Копия экспортирована.", "Backup exported.");
         case "restore": return Prefs.tr("Профиль восстановлен. Для экранов и автозапуска войдите заново.", "Profile restored. Sign in again for display and startup settings.");
@@ -231,14 +233,44 @@ Column {
             color: Theme.rose; text: page.review?.path?.split("/").pop() || ""
         }
         Note {
+            visible: !page.review?.preset
             text: Prefs.tr("Файлы настроек  ", "Settings files  ") + (page.review?.settings || 0)
                 + Prefs.tr("   /   Файлы обоев  ", "   /   Wallpaper files  ") + (page.review?.images || 0)
                 + Prefs.tr("   /   Язык  ", "   /   Language  ") + (page.review?.language || "").toUpperCase()
             color: Theme.text
         }
         Loader {
-            width: parent.width; active: !!page.review; visible: active
+            width: parent.width; active: !!page.review && !page.review.preset; visible: active
             sourceComponent: ProfileReview { review: page.review }
+        }
+        Loader {
+            width: parent.width; active: !!page.review?.theme; visible: active
+            sourceComponent: Rectangle {
+                id: sample
+                readonly property var look: page.review?.theme || ({})
+                implicitHeight: 102
+                color: look.canvas || Theme.layer
+                border.color: look.accent || Theme.edge
+                border.width: look.stroke ?? 1
+                topRightRadius: look.rounding || 0
+                Label {
+                    x: 14; y: 9; width: parent.width - 28; height: 33
+                    text: page.review?.preset || ""; font.weight: Font.DemiBold; font.pixelSize: 22
+                    color: sample.look.ink || Theme.ivory
+                }
+                Meta {
+                    x: 14; y: 44; width: parent.width - 28; height: 20
+                    text: Theme.paletteTitle(sample.look.palette || "archive") + "   /   " + (sample.look.accent || "").toUpperCase()
+                    color: sample.look.accent || Theme.rose
+                }
+                Label {
+                    x: 14; y: 67; width: parent.width - 28; height: 22; font.pixelSize: 13
+                    text: Prefs.tr("Панель ", "Panel ") + sample.look.height + " px   ·   " +
+                          Prefs.tr("Нимб ", "Nimb ") + sample.look.nimbWidth + " × " + sample.look.nimbHeight + " px   ·   " +
+                          Prefs.tr("Скорость ", "Speed ") + sample.look.speed + "%"
+                    color: sample.look.ink || Theme.ivory
+                }
+            }
         }
         Note {
             visible: !!page.review?.startup?.length
@@ -253,7 +285,7 @@ Column {
         Rectangle { width: parent.width; height: 1; color: Theme.line }
         Note {
             color: Theme.ivory
-            text: page.review?.preset ? Prefs.tr("Добавить тему без изменения текущего оформления?   ", "Add the theme without changing the current appearance?   ") + page.review.preset
+            text: page.review?.preset ? Prefs.tr("Добавить в «Мои темы»? Текущее оформление сохранится.", "Add to My themes? Your active theme will stay as it is.")
                 : page.review?.partial ? Prefs.tr("Применить эти настройки? Сначала KUON сохранит полную локальную копию. Остальные параметры сохранятся.",
                 "Apply these settings? KUON creates a full local backup first and keeps your other preferences.")
                 : Prefs.tr("Заменить текущие настройки профиля? KUON сначала сохранит копию для возврата. Ваши прежние обои останутся на диске.",

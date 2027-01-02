@@ -11,7 +11,7 @@ Card {
     readonly property bool tiny: height < 128
     readonly property bool tight: height < 94
     readonly property int padding: shortRow ? 14 : 20
-    readonly property var system: Extensions.samples?.system
+    readonly property var system: visible ? Extensions.samples?.system : undefined
     readonly property var cpu: system?.cpu?.percent
     readonly property var memory: system?.memory
     readonly property int portrait: Math.round(Math.min(width * .23, height - (shortRow ? 35 : 45)))
@@ -28,6 +28,7 @@ Card {
     }
     GridLines { anchors.fill: parent; pitch: 29; ink: Qt.rgba(.91, .83, .86, .044) }
     NumberAnimation on progress {
+        running: banner.visible
         from: 0; to: 1; duration: Math.round(Prefs.duration * 1.6)
         easing.type: Easing.OutCubic
     }
@@ -38,7 +39,7 @@ Card {
         width: banner.span
         color: Theme.rose; font.pixelSize: 10
         font.letterSpacing: banner.width < 600 ? 1.5 : 2.5
-        text: "BLACK ARCHIVE   /   IDENTITY"
+        text: Theme.paletteName + "   /   IDENTITY"
     }
     Label {
         id: title

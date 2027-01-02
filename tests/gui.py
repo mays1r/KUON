@@ -314,6 +314,50 @@ def check_controls(d):
     print("PASS  Quick actions, type to search, compact catalog, popover switch, toggle, Escape, outside, deep link and window geometry")
 
 
+def check_appearance(d):
+    # Drive the real editor in a disposable profile. Neither preview nor a
+    # cancelled palette should write anything or launch a new shell.
+    path = d.profile.with_name("style.json")
+    pid = d.pid()
+    assert not path.exists()
+    key_view(d, "Alt_L+i", "settings")
+    settings_page(d, "palette", "style")
+
+    def look(name, height, saved=False):
+        def ready():
+            s = d.status()
+            if (s["palette"], s["panelHeight"]) != (name, height) or s["saving"]:
+                return False
+            if not saved:
+                return not path.exists()
+            return path.exists() and json.loads(path.read_bytes())["current"]["palette"] == name
+        until(ready, what=f"{name} {height}px saved={saved}")
+        time.sleep(.15)
+
+    pointer_click(d, 593, 270)
+    look("silver", 40)
+    pointer_click(d, 649, 357)
+    look("archive", 44)
+    pointer_click(d, 909, 270)
+    look("polar", 42)
+    d.key("ctrl+Return")
+    look("polar", 42, True)
+    pointer_click(d, 756, 270)
+    until(lambda: d.status()["palette"] == "claret", what="live theme")
+    key_view(d, "Escape", "")
+    look("polar", 42, True)
+    key_view(d, "Alt_L+i", "settings")
+    settings_page(d, "palette", "style")
+    pointer_click(d, 452, 355)
+    until(lambda: d.status()["palette"] == "archive", what="restore default colours")
+    pointer_click(d, 860, 358)
+    look("archive", 44, True)
+    key_view(d, "Escape", "")
+    assert d.pid() == pid and not d.status()["preferenceError"]
+    d.checked_log()
+    print("PASS  Live palettes, cancel, apply, exit without saving and restore defaults")
+
+
 def check_prefs(d):
     def personal():
         return json.loads(d.profile.with_name("personal.json").read_text())
@@ -695,6 +739,7 @@ def main():
     with Nested() as desktop:
         check_display(desktop)
         check_text_input(desktop)
+        check_appearance(desktop)
         check_plugins(desktop)
         check_windows(desktop)
         check_controls(desktop)

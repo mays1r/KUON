@@ -7,6 +7,7 @@ import "../services"
 
 Column {
     id: page
+    readonly property var wall: Prefs.wallSpec(Ui.output)
     spacing: 16
     Heading { width: parent.width; text: Prefs.tr("Режим меню", "Start layout"); hint: Prefs.mod + "+A" }
     Row {
@@ -25,7 +26,7 @@ Column {
                 onClicked: Personal.request("start", modelData)
                 Wallpaper {
                     x: 8; y: 8; width: parent.width - 16; height: 164
-                    choice: Prefs.wallpaper; small: true
+                    choice: page.wall.image; fit: page.wall.fit; dim: page.wall.dim; small: true
                     Rectangle {
                         x: 9; y: 24; height: 126
                         width: Math.round(parent.width * (tile.small ? (Prefs.desktop.listStart ? .52 : .34) : .84))

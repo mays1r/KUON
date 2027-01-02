@@ -31,6 +31,8 @@ class Cursors(unittest.TestCase):
     def test_pack_hotspots_animations_and_aliases(self):
         self.assertEqual(set(cursors.ALSO), {p.stem for p in cursors.ART.glob("*.svg")})
         folder = cursors.ensure(self.work, self.pointer).parent
+        self.assertTrue((folder / "5c6cd98b3f3ebcb1f9c7f1c204630408").samefile(folder / "help"))
+        self.assertTrue((folder / "640fb0e74195791501fd1ed57b41487f").samefile(folder / "alias"))
         actions = {"default": (4, 3), "right_ptr": (28, 3), "pointer": (12, 3),
                    "grab": (15, 16), "grabbing": (15, 16), "zoom-in": (12, 12), "zoom-out": (12, 12)}
         for badge in ("progress", "alias", "copy", "dnd-move", "no-drop", "context-menu", "help"):
@@ -79,6 +81,8 @@ class Cursors(unittest.TestCase):
         self.assertEqual(env["XCURSOR_THEME"], "Original")
         self.assertTrue(env["XCURSOR_PATH"].endswith(":/original"))
         self.assertTrue(env["XDG_DATA_DIRS"].endswith(":/system"))
+        with self.assertRaises(ValueError):
+            cursors.ensure(self.work / "unsafe:path", self.pointer)
         cursors.data_path(self.work).symlink_to(self.work)
         with self.assertRaises(ValueError):
             cursors.ensure(self.work, self.pointer)

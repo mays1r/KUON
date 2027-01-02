@@ -73,9 +73,11 @@ class Styles(unittest.TestCase):
                              dict(version=1, preset=dict(name="Dark Red", style=self.look)))
         unseen = backups.run(["inspect", output])["review"]
         self.assertEqual(unseen["preset"], "Dark Red 2")
+        self.assertEqual(unseen["theme"], self.look)
         self.assertFalse(backups.result(["restore", output, "--confirm", "bad"])["ok"])
         self.assertEqual(len(styles.read(self.path)["presets"]), 1)
         result = self.restore(output)
+        self.assertEqual(result["addedPreset"], "Dark Red 2")
         self.assertEqual([s["name"] for s in styles.read(self.path)["presets"]], ["Dark Red", "Dark Red 2"])
         self.assertIsNone(styles.read(self.path)["current"])
         self.assertEqual(result["desktop"]["panelHeight"], 49)

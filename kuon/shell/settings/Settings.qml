@@ -310,7 +310,15 @@ Frame {
                 id: pane
                 x: editor.padding; y: x
                 width: parent.width - x * 2
-                active: (settings.live || settings.closing) && settings.current.id !== "updates"
+                // Reuse Home across consecutive visits on this output. Any
+                // other page still unloads after the closing animation.
+                property bool warmHome: false
+                visible: settings.live || settings.closing
+                active: (visible || (warmHome && settings.home)) && settings.current.id !== "updates"
+                onVisibleChanged: {
+                    if (!visible) reveal.stop();
+                    else if (warmHome && settings.home) reveal.restart();
+                }
                 property real entry: 1
                 opacity: 0.5 + 0.5 * entry
                 transform: Translate { y: (1 - pane.entry) * 12 }
@@ -318,6 +326,7 @@ Frame {
                 focus: active
                 onLoaded: {
                     const homePage = item as Home;
+                    warmHome = !!homePage;
                     if (homePage) homePage.viewportHeight = Qt.binding(() => scroll.height);
                     reveal.restart();
                 }

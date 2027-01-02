@@ -113,13 +113,16 @@ PanelWindow { // qmllint disable uncreatable-type
                 ink: Theme.rose
             }
             Meta {
-                x: 41; width: parent.width - 79
+                readonly property bool narrow: island.compactWidth < 216
+                x: narrow ? 33 : 41; width: parent.width - (narrow ? 64 : 79)
+                fontSizeMode: narrow && !island.open && !Media.track ? Text.HorizontalFit : Text.FixedSize
+                minimumPixelSize: 10
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: 12; font.weight: Font.Medium
                 horizontalAlignment: Text.AlignHCenter
                 text: island.open ? Theme.paletteName + "   /   " + Prefs.tr("НИМБ", "NIMB")
                     : Media.track || (island.monitor
-                    ? "CPU " + island.monitor.cpuText + "  ·  RAM " + island.monitor.memoryText
+                    ? (narrow ? "" : "CPU ") + island.monitor.cpuText + (narrow ? "  RAM " : "  ·  RAM ") + island.monitor.memoryText
                     : Media.audio ? Media.muted ? Prefs.tr("Без звука", "Muted")
                                                : Prefs.tr("Звук  ", "Audio  ") + Media.volume + "%"
                                   : Prefs.tr("НИМБ", "NIMB"))

@@ -150,14 +150,15 @@ def launch(preview, temp=None):
     env["KUON_OFFER_WIN"] = "1" if fresh and not preview and tools["CONTROLS"] != "release" else "0"
     state = personal.read(path.with_name("personal.json"))
     options = desktop.read(path, profile["animations"])
-    cursors.environment(env, work)
     effective = state
     try:
+        cursors.environment(env, work)
         cursors.ensure(work, state["cursor"])
     except (ValueError, OSError):
         # A missing optional SVG renderer must not prevent a desktop login.
-        effective = dict(state, cursor=None)
-        print("KUON: cursor unavailable, using the compositor default for this login.", file=sys.stderr)
+        if state["cursor"] and state["cursor"]["theme"] in cursors.VARIANTS:
+            effective = dict(state, cursor=None)
+            print("KUON: cursor unavailable, using the compositor default for this login.", file=sys.stderr)
     config = devices.configuration(root, work, tools["CONTROLS"], preview, profile["animations"],
                                    effective, options, styles.ring(styles.loaded(path)))
     if config.parent != root / "niri":

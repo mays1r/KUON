@@ -498,6 +498,7 @@ def operation(folder, store, home, preview, args, stage):
         if not partial and portable.local_options(original) != portable.local_options(data):
             changes.append("local")
         return dict(review=dict(path=str(source), preset=imported_name, local=local, partial=partial, token=token,
+                                theme=contents["preset"]["style"] if imported_name else None,
                                 settings=len(files.keys() & LIMITS.keys()) + int(partial),
                                 images=sum(name.startswith("wallpapers/") for name in files), skipWin=skip_win,
                                 startup=[] if partial else data.get("desktop.json", {}).get("startup", []),
@@ -509,7 +510,10 @@ def operation(folder, store, home, preview, args, stage):
     require(action == "restore")
     if skip_win:
         incoming.pop("win.json")
-    return restore(folder, store, stage, preview, original, current, data, incoming)
+    result = restore(folder, store, stage, preview, original, current, data, incoming)
+    if partial and "preset" in contents:
+        result["addedPreset"] = data[styles.FILE]["presets"][-1]["name"]
+    return result
 
 
 def restore(folder, store, stage, preview, original, current, data, incoming):

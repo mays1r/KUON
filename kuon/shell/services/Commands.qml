@@ -1,4 +1,5 @@
 import Quickshell.Io
+import "../theme"
 
 IpcHandler {
     target: "kuon"
@@ -32,7 +33,7 @@ IpcHandler {
             lang: Prefs.data.language, motion: Prefs.motion, wallpaper: Prefs.wallpaper,
             page: Ui.route, compact: Prefs.compactStart, listStart: Prefs.desktop.listStart,
             settingsKey: Prefs.settingsShortcut, windowMotion: Prefs.desktop.windowMotion,
-            accent: Prefs.desktop.accent, gaps: Prefs.desktop.gaps, panelHeight: Prefs.panelHeight,
+            palette: Theme.palette, accent: Theme.accent, gaps: Prefs.desktop.gaps, panelHeight: Prefs.panelHeight,
             saving: Personal.busy, preferenceError: Personal.failed, favorites: Apps.favorites.length,
             profileError: Prefs.error, audio: !!Media.audio, volume: Media.volume,
             muted: Media.muted, player: !!Media.player, playing: !!Media.player?.isPlaying,

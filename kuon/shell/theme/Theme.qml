@@ -7,8 +7,11 @@ QtObject {
     property var design: ({})
     property int panelHeight: 44
     readonly property string palette: design.palette || "archive"
-    readonly property string paletteName: palette === "silver" ? "SILVER TYPE" : palette === "polar" ? "POLAR GRAPHITE"
-        : palette === "claret" ? "DARK CLARET" : "BLACK ARCHIVE"
+    readonly property string paletteName: paletteTitle(palette)
+    function paletteTitle(name: string): string {
+        return name === "silver" ? "SILVER TYPE" : name === "polar" ? "POLAR GRAPHITE"
+            : name === "claret" ? "DARK CLARET" : "BLACK ARCHIVE";
+    }
     readonly property color layer: design.canvas || "#111013"
     readonly property color text: design.ink || "#e9e3e1"
     readonly property color rose: design.accent || "#e89ab1"

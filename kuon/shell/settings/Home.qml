@@ -7,6 +7,7 @@ import "../services"
 
 Column {
     id: home
+    readonly property var wall: Prefs.wallSpec(Ui.output)
     property int viewportHeight: 0
     readonly property bool dense: width < 720 || viewportHeight < 520
     readonly property bool shortPage: viewportHeight < 390
@@ -151,7 +152,7 @@ Column {
                     onClicked: Ui.settings("wallpaper")
                     Wallpaper {
                         anchors.fill: parent; anchors.margins: 2
-                        choice: Prefs.wallpaper; small: true
+                        choice: home.wall.image; fit: home.wall.fit; dim: home.wall.dim; small: true
                     }
                     Rectangle {
                         anchors.fill: parent; anchors.margins: 2
@@ -185,7 +186,7 @@ Column {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                             color: Theme.rose; font.pixelSize: 11
                             text: ({rose:Prefs.tr("Пыльная роза", "Dusty rose"), wine:Prefs.tr("Кармин", "Carmine"),
-                                    iris:Prefs.tr("Ирис", "Iris")})[Prefs.desktop.accent] || ""
+                                    iris:Prefs.tr("Ирис", "Iris")})[Theme.accent] || Theme.rose.toString().toUpperCase()
                         }
                     }
                     Accents { dense: true; swatchHeight: home.tight ? 22 : home.shortPage ? 28 : home.dense ? 34 : 40 }

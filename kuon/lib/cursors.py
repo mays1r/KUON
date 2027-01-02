@@ -48,15 +48,15 @@ ALSO = {
     "not-allowed": "forbidden crossed_circle circle pirate 03b6e0fcb3499374a867c041f52298f0",
     "no-drop": "dnd-no-drop dnd-none no_drop dnd-forbidden",
     "X_cursor": "x-cursor x_cursor",
-    "dnd-move": "drag-move dnd_move 4498f0e0c1937ffe01fd06f973665830 9081237383d90e509aa00f00170e968f",
-    "copy": "dnd-copy drag-copy 1081e37283d90000800003c07f3ef6bf 6407b0e94181790501fd1e167b474872",
-    "alias": "dnd-link drag-link 3085a0e285430894940527032f8b26df 5c6cd98b3f3ebcb1f9c7f1c204630408",
+    "dnd-move": "drag-move dnd_move 4498f0e0c1937ffe01fd06f973665830 9081237383d90e509aa00f00170e968f fcf21c00b30f7e3f83fe0dfd12e71cff",
+    "copy": "dnd-copy drag-copy 1081e37283d90000800003c07f3ef6bf 6407b0e94181790501fd1e167b474872 b66166c04f8c3109214a4fbd64a50fc8",
+    "alias": "dnd-link drag-link 3085a0e285430894940527032f8b26df 640fb0e74195791501fd1ed57b41487f a2a266d0498c3104214a47bd64ab0fc8",
     "context-menu": "dnd-ask context_menu",
-    "help": "question_arrow left_ptr_help whats_this 5c6cd98b3f3ebcb1f9c7f1c204630402 d9ce0ab605698f320427677b458ad60b",
+    "help": "question_arrow left_ptr_help whats_this 5c6cd98b3f3ebcb1f9c7f1c204630408 d9ce0ab605698f320427677b458ad60b",
     "zoom-in": "zoom_in",
     "zoom-out": "zoom_out",
     "wait": "watch clock busy",
-    "progress": "left_ptr_watch half-busy 08e8e1c95fe2fc01f976f1e063a24ccd 3ecb610c1bf2410f44200f48c40d3599",
+    "progress": "left_ptr_watch half-busy 08e8e1c95fe2fc01f976f1e063a24ccd 3ecb610c1bf2410f44200f48c40d3599 00000000000000020006000e7e9ffc3f",
     "n-resize": "top_side sb_up_arrow top_tee",
     "s-resize": "bottom_side sb_down_arrow bottom_tee",
     "e-resize": "right_side sb_right_arrow right_tee",
@@ -160,15 +160,16 @@ class Renderer:
 
 
 def data_path(work):
-    return work / "cursor-data"
+    data = work / "cursor-data"
+    if ":" in str(data):
+        raise ValueError("Invalid KUON cursor search path")
+    return data
 
 
 def environment(env, work):
     # Set the search path before Niri starts, so live changes work too.
     # A path alone selects no theme and creates nothing in the user's home.
     data = data_path(work)
-    if ":" in str(data):
-        raise ValueError("Invalid KUON runtime path")
     home = Path.home()
     local = Path(env.get("XDG_DATA_HOME", home / ".local/share"))
     system = env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"

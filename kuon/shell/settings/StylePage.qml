@@ -11,7 +11,6 @@ Column {
     readonly property var catalog: Prefs.desktop.style
     readonly property var saved: catalog?.presets || []
     readonly property var design: Prefs.appearance
-    readonly property var names: ["BLACK ARCHIVE", "SILVER TYPE", "DARK CLARET", "POLAR GRAPHITE"]
     readonly property bool dense: width < 532
     property int section: 0
     property bool applying: false
@@ -52,11 +51,11 @@ Column {
         function onViewChanged() { if (Ui.view !== "settings") page.cancel(); }
     }
     Component.onDestruction: if (Prefs.themePreview) Prefs.themePreview = null
-    Keys.onPressed: event => {
-        if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_Return) {
-            apply();
-            event.accepted = true;
-        }
+    // Consume the chord before the focused tile handles plain Return.
+    Shortcut {
+        sequences: ["Ctrl+Return", "Ctrl+Enter"]
+        enabled: page.visible && Ui.view === "settings" && Ui.route === "style"
+        onActivated: page.apply()
     }
 
     Heading {
@@ -71,12 +70,11 @@ Column {
             Hit {
                 id: tile
                 required property var modelData
-                required property int index
                 readonly property var look: modelData
                 readonly property bool current: page.design.palette === look.palette
                 width: Math.floor((page.width - 21) / 4)
                 height: page.dense ? 76 : 90
-                description: page.names[index]
+                description: Theme.paletteTitle(look.palette)
                 idle: Theme.layer
                 border.color: activeFocus || current ? Theme.rose : Theme.line
                 border.width: activeFocus ? 2 : 1

@@ -112,8 +112,8 @@ PanelWindow { // qmllint disable uncreatable-type
             x: 12
             y: parent.height - height - 12 + Math.round((1 - overlay.progress) * 32)
         }
-        // Create the navigation once on its first visit per output. Settings
-        // unloads the editor on close, but an in-flight update must survive.
+        // Load navigation on the first visit to this output. Settings keeps
+        // only its Home page and in-flight updates across closes.
         Loader {
             id: settings
             active: false

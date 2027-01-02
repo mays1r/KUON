@@ -64,7 +64,7 @@ Singleton {
             Prefs.error = false;
             Personal.message = "";
         }
-        done = reply.review ? "" : operation;
+        done = reply.review || operation === "list" ? "" : reply.addedPreset ? "preset" : operation;
     }
     Process {
         id: worker
