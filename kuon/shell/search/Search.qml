@@ -7,7 +7,7 @@ import "../components"
 
 Frame {
     id: search
-    readonly property var results: Apps.matches(field.text)
+    readonly property var results: visible ? Apps.matches(field.text) : []
     readonly property bool compact: height < 330
 
     function releaseFocus() { field.focus = false; }

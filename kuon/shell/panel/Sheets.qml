@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -50,7 +52,10 @@ PanelWindow { // qmllint disable uncreatable-type
                 else (start.item as Start)?.reset();
             }
             if (name === "search") search.reset();
-            if (name === "settings") settings.reset();
+            if (name === "settings") {
+                settings.active = true;
+                (settings.item as Settings)?.reset();
+            }
             if (name === "keys") (keys.item as Shortcuts)?.reset();
         }
     }
@@ -107,10 +112,16 @@ PanelWindow { // qmllint disable uncreatable-type
             x: 12
             y: parent.height - height - 12 + Math.round((1 - overlay.progress) * 32)
         }
-        Settings {
+        // Create the navigation once on its first visit per output. Settings
+        // unloads the editor on close, but an in-flight update must survive.
+        Loader {
             id: settings
+            active: false
             visible: overlay.page === "settings"
-            closing: visible && !overlay.open && overlay.progress > 0
+            focus: visible && overlay.open
+            sourceComponent: Settings {
+                closing: settings.visible && !overlay.open && overlay.progress > 0
+            }
             width: Math.min(1160, parent.width - 32)
             height: Math.min(676, sheetArea.availableHeight)
             x: Math.round((parent.width - width) / 2)

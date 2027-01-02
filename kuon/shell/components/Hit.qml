@@ -22,7 +22,7 @@ Rectangle {
     border.width: activeFocus ? Math.max(2, Theme.stroke) : Theme.stroke
     border.color: activeFocus ? Theme.rose : "transparent"
     opacity: enabled ? 1 : 0.45
-    Behavior on color { ColorAnimation { duration: Prefs.fast } }
+    Behavior on color { ColorAnimation { duration: hit.visible ? Prefs.fast : 0 } }
     transform: Translate {
         y: hit.pressed && Prefs.motion ? 1.5 : 0
         Behavior on y { NumberAnimation { duration: Prefs.motion ? 84 : 0; easing.type: Easing.OutQuad } }

@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 import statistics
+import subprocess
 import sys
 import time
 from unittest.mock import patch
@@ -12,8 +13,6 @@ import nested
 
 sys.path.insert(0, str(nested.REPO / "kuon/lib"))
 import personal
-
-CURRENT = nested.REPO
 
 
 def ticks(pid):
@@ -58,9 +57,18 @@ def window(d, pid, compositor, version, phase, seconds):
 
 def compare(repo, enabled, seconds):
     with patch.multiple(nested, REPO=repo, SHELL=repo / "kuon/shell"), nested.Nested() as d:
-        if repo == CURRENT and not enabled:
-            for key in ("cat", "system", "network"):
-                personal.save(d.profile, "plugin", [key, "enabled", False])
+        if not enabled:
+            # Edit only the disposable profile with the matching release's schema.
+            disable = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import personal
+for key in sys.argv[3:]:
+    personal.save(Path(sys.argv[2]), "plugin", [key, "enabled", False])
+"""
+            subprocess.run([sys.executable, "-IB", "-c", disable, repo / "kuon/lib",
+                            d.profile, *d.status()["plugins"]["loaded"]], check=True)
         d.restart()
         if enabled:
             nested.until(lambda: d.status()["plugins"]["sampling"], what="shared sampler started")
@@ -72,25 +80,34 @@ def compare(repo, enabled, seconds):
         if enabled:
             assert info["cpuReady"] and info["memoryReady"] and info["networkReads"] >= 2
         version = (repo / "kuon/VERSION").read_text().strip()
+        def observe(phase):
+            before = d.status()["plugins"]
+            window(d, pid, compositor, version, phase, seconds)
+            after = d.status()["plugins"]
+            reads = {k: after[k] - before[k] for k in ("systemReads", "networkReads", "temperatureReads") if k in after}
+            print(f"  {phase} samples {reads}", flush=True)
+            if not enabled:
+                assert not any(reads.values()) and not after["sampling"] and not after["loaded"]
         if not enabled:
-            window(d, pid, compositor, version, "off", seconds)
+            observe("off")
             return
         # Exercise the actual Wayland idle timer. Keep the sampler enabled.
         d.move(120, 300)
         start = time.monotonic()
-        window(d, pid, compositor, version, "stock", seconds)
+        observe("stock")
         time.sleep(max(0, start + 32 - time.monotonic()))
-        window(d, pid, compositor, version, "stock-idle", seconds)
+        observe("stock-idle")
         assert d.status()["plugins"]["systemReads"] > info["systemReads"]
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("previous", type=Path, help="Trusted checkout of KUON v0.3.0")
+    parser.add_argument("previous", type=Path, help="Trusted checkout of KUON v1.1.0")
     parser.add_argument("--seconds", type=int, default=15)
     args = parser.parse_args()
     assert os.geteuid() != 0 and args.seconds >= 5
-    assert (args.previous / "kuon/VERSION").read_text().strip() == "0.3.0"
+    assert (args.previous / "kuon/VERSION").read_text().strip() == "1.1.0"
     compare(args.previous.resolve(), False, args.seconds)
     compare(nested.REPO, False, args.seconds)
+    compare(args.previous.resolve(), True, args.seconds)
     compare(nested.REPO, True, args.seconds)

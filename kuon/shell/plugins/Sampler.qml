@@ -109,6 +109,7 @@ Item {
             // Two counters establish a rate. Keep a low-rate baseline only
             // when the widget lives in the folded island, never on the panel.
             period: count >= 2 && root.collapsed("network") ? Math.max(10000, link.delay) : link.delay
+            property int lastInterval: 0
             property var counters: null
             property string device: ""
             onRead: routes.sample()
@@ -126,8 +127,12 @@ Item {
                 id: net
                 filename: "/proc/net/dev"
                 onLoaded: {
-                    traffic.counters = Samples.network(text(), traffic.device, traffic.counters, Date.now(), traffic.period);
+                    // An interval spent folded is still a valid baseline for
+                    // the first visible rate, even with a one-second cadence.
+                    const interval = Math.max(traffic.period, traffic.lastInterval);
+                    traffic.counters = Samples.network(text(), traffic.device, traffic.counters, Date.now(), interval);
                     traffic.count++;
+                    traffic.lastInterval = traffic.period;
                 }
                 onLoadFailed: traffic.counters = null
             }
