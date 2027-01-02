@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 · 2027-01-02 · Personalization
+
+- Keep BLACK ARCHIVE / 異端 or preview Silver Type, Dark Claret and Polar Graphite. Tune colours, opacity, borders, corners, panel and Nimb geometry, and motion. Apply, cancel or restore defaults.
+- Save and rename looks in **My themes**. Export a single checked ZIP through KUON Profile. Review the incoming colours before adding it. Duplicate names get a suffix.
+- Choose the optional KUON Xcursor pack in Archive, Pearl or Frost. The session builds 37 vector shapes at 15 sizes. Existing cursor choices remain in place.
+- Browse local wallpaper thumbnails, import a file or folder and test scaling and dimming full screen. Each output can inherit the shared image or keep its own settings. No bundled wallpaper changed.
+- Add optional CPU temperature to the taskbar or Nimb. The existing plugin loader handles settings, ordering and unloading. The folded network tile samples less often.
+- Load menus and editors on demand. Reuse Home on repeat visits. Keep 1.1.0 profiles readable across a code rollback. [Test environment and measurements](docs/VALIDATION.md).
+
 ## 1.1.0 · 2027-01-01 · Clipboard, Profile & Capture
 
 - **Win+V** opens an opt-in Wayland text history. Search, pin, delete, pause or clear up to 50 in-memory entries. Enter copies and Ctrl+V pastes. Sources that mark secrets are skipped. Existing custom launch keys take precedence. **Win+Shift+Space** still toggles floating.

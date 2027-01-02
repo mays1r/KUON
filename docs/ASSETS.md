@@ -10,7 +10,7 @@ These three photographs were released under [Creative Commons Zero 1.0](https://
 | [Nightfall](../kuon/shell/assets/city.jpg) | [Toronto night cityscape](https://commons.wikimedia.org/?curid=61726199), [Gleb Kozenko](https://unsplash.com/photos/iAgVs9eoGZg), 2017 | Commons 3840 × 2560 JPEG · CC0 |
 | [Ridgeline](../kuon/shell/assets/ridge.jpg) | [Ominous clouds over mountains](https://commons.wikimedia.org/?curid=62218542), [Nathan Anderson](https://unsplash.com/photos/FiP5S6EDr50), 2017 | Commons 3840 × 2563 JPEG · CC0 |
 
-[Wallpaper.qml](../kuon/shell/components/Wallpaper.qml) fits each photo to the display without stretching it and shades the edges at runtime. User imports keep their own colours. Local files are kept in the profile and never uploaded.
+[Wallpaper.qml](../kuon/shell/components/Wallpaper.qml) uses an aspect-preserving crop by default and shades the edges at runtime. User imports keep their own colours. Imports stay local unless the user explicitly includes the current wallpaper in a confirmed private GitHub transfer.
 
 ## Project files
 
@@ -23,11 +23,12 @@ These three photographs were released under [Creative Commons Zero 1.0](https://
 | [Taskbar kitten](../kuon/shell/assets/cat.png) | Original pixel artwork. [Source](../tools/kitten.cjs) draws 32 poses in one 288 × 104 atlas at build time. |
 | [Settings portrait](../kuon/shell/assets/kitten.jpg) | Original kitten and flower portrait created for KUON with OpenAI image generation. |
 | [Interface icons](../kuon/shell/components/Icon.qml) | Original paths on a 24-unit grid. |
+| [KUON cursor artwork](../kuon/shell/cursors/) | Original SVG paths, hotspot coordinates and [Xcursor renderer](../kuon/lib/cursors.py). [0BSD license](CURSORS.md#license) for this set and renderer. |
 | [Screenshots](screenshots/) | Captures of the running software. Program names, icons and trademarks belong to their respective owners. |
 
 The supplied Black Archive stylesheet and Shikimori screenshot were visual references for the palette, grid, proportions and typography. KUON ships its own components. The reference CSS, site logo and anime images are excluded. No other desktop project's code or assets are bundled.
 
-The repository owner has not selected a public redistribution license for the original KUON files. No third-party license below is applied to them. Rights in generated material are subject to applicable law and the [OpenAI terms](https://openai.com/policies/terms-of-use/).
+Outside the explicitly licensed cursor files, the repository owner has not selected a public redistribution license for the original KUON files. No third-party license below is applied to them. Rights in generated material are subject to applicable law and the [OpenAI terms](https://openai.com/policies/terms-of-use/).
 
 ## Supplied by the system
 

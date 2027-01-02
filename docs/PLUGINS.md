@@ -1,8 +1,8 @@
 # KUON plugin API 1
 
-KUON 1.0.0 loads trusted QML shipped in the verified KUON payload. There is no plugin directory under the user profile, online catalog, remote import or command field. A built-in runs in the shell process with the shell's privileges. Review it as application code.
+KUON 1.2.0 loads trusted QML shipped in the verified KUON payload. There is no plugin directory under the user profile, online catalog, remote import or command field. A built-in runs in the shell process with the shell's privileges. Review it as application code.
 
-The [cat](../kuon/shell/plugins/Cat.qml) has a taskbar view. [System Monitor](../kuon/shell/plugins/SystemMonitor.qml) and [Network Monitor](../kuon/shell/plugins/NetworkMonitor.qml) have both taskbar and [Nimb](screenshots/nimb.png) views. [Settings](screenshots/plugins.png) reads the three manifests.
+The [cat](../kuon/shell/plugins/Cat.qml) has a taskbar view. [System Monitor](../kuon/shell/plugins/SystemMonitor.qml), [Network Monitor](../kuon/shell/plugins/NetworkMonitor.qml) and [CPU temperature](../kuon/shell/plugins/Thermal.qml) have both taskbar and [Nimb](screenshots/nimb.png) views. [Settings](screenshots/sensors-120.png) reads all four manifests.
 
 ## Register a built-in
 
@@ -16,7 +16,8 @@ The [cat](../kuon/shell/plugins/Cat.qml) has a taskbar view. [System Monitor](..
 | `api`, `version` | Host API integer `1` and the module's own semantic version string |
 | `module` | Local QML basename matching `[A-Z][A-Za-z0-9]*`, without a suffix |
 | `icon`, `name`, `description` | Icon key and two localized pairs in Russian, English order |
-| `positions` | Allowed subset of `left`, `right` and `nimb`. Built-ins start enabled and default to `nimb` when supported, otherwise `right`. |
+| `positions` | Allowed subset of `left`, `right` and `nimb`. The first position is the default, with the cat on the right for compatibility. |
+| `defaultEnabled` | Boolean. Defaults to true for the original three plugins. CPU temperature opts out. |
 | `parameters` | Ordered records with `key`, localized `title`, typed `default`, allowed `values` and a pair of `labels` per choice |
 
 Keep parameter keys distinct from `enabled`, `position` and `move`. Use finite choices and stable types. Changing a saved schema requires migration or compatibility handling. A module version bump alone does not migrate data.
@@ -35,7 +36,9 @@ Keep parameter keys distinct from `enabled`, `position` and `move`. Use finite c
 
 ## Shared measurements
 
-Declare `feeds: ["system"]` or `feeds: ["network"]`. [Sampler.qml](../kuon/shell/plugins/Sampler.qml) shares a single one-shot timer across all subscribers and outputs. It schedules each active feed at its shortest requested `interval` in seconds. Built-ins allow 1, 2 or 5 seconds and default to 2. An unused feed releases its FileViews. Disabling the last plugin unloads the sampler. The cat and System Monitor share the same CPU counters. Home reads the same sample while available and shows a link to Plugins otherwise.
+Declare `feeds: ["system"]`, `feeds: ["network"]` or `feeds: ["thermal"]`. [Sampler.qml](../kuon/shell/plugins/Sampler.qml) shares a single one-shot timer across all subscribers and outputs. It schedules each active feed at its shortest requested `interval` in seconds. The cat and the system and network monitors allow 1, 2 or 5 seconds and default to 2. An unused feed releases its FileViews. Disabling the last plugin unloads the sampler. The cat and System Monitor share the same CPU counters. Only System Monitor requests memory. A visible Home can reuse these readings. The network tile takes two initial samples before it backs off to at most one reading every 10 seconds while hidden inside Nimb. Revealing the tile refreshes it using the actual elapsed time.
+
+CPU temperature is disabled by default. When enabled, [thermal.py](../kuon/lib/thermal.py) runs once to locate the first readable Linux `coretemp` package channel or a CPU thermal zone. The shared sampler reads millidegrees Celsius at 2, 5 or 10 second intervals. The tile pauses while folded. No timer is scheduled for an unavailable or unplugged channel. Toggle off and on to rediscover it. Fahrenheit is a view preference.
 
 [CatMotion.js](../kuon/shell/plugins/CatMotion.js) selects sleep, walk, run and jump at rising CPU levels of 0, 12, 35 and 70%. Dropping two points below a threshold switches back. A missing first reading displays a dash. [CatSprite](../kuon/shell/plugins/CatSprite.qml) clips one cached texture and advances its frame at most once every 91 ms. Reduced motion, a hidden view or a focused fullscreen window stops the frame timer. One Wayland idle notification per cat instance pauses the animation after 30 seconds without input. There is no input device access. The sampler continues to track CPU load.
 
@@ -43,13 +46,14 @@ Declare `feeds: ["system"]` or `feeds: ["network"]`. [Sampler.qml](../kuon/shell
 | --- | --- |
 | `samples?.system?.cpu?.percent` | Busy percentage between two aggregate `/proc/stat` samples, with idle and iowait excluded from busy time |
 | `samples?.system?.memory` | `total`, `available` and `used` in KiB plus `percent` from `/proc/meminfo` |
+| `samples?.thermal?.degrees` | CPU package temperature in Celsius or `null` when unavailable |
 | `samples?.network?.counters` | Selected interface `name`, `rx` and `tx` in bytes, `down` and `up` in bytes per second |
 
 [Samples.js](../kuon/shell/plugins/Samples.js) chooses the lowest-metric IPv4 default route, then a connected Quickshell interface, then the sole non-loopback interface. This avoids adding a VPN and its carrier together. Rates use elapsed time and `/proc/net/dev`. UI labels convert to decimal bytes or bits per second. Handle missing values, the first sample, counter resets and changes of interface with a dash.
 
 ## Portable profile
 
-An untouched profile needs no new file. A change goes through `Extensions.set(id, field, value)`, the existing personal settings writer and an atomic replacement of `~/.config/kuon/extensions.json`. `move` takes `-1` or `1`. The ordered list determines placement in each location. If the new file is absent, KUON reads the previous `plugins.json` and supplies defaults for missing built-ins. It leaves the old file untouched for rollback.
+An untouched profile needs no new file. A change goes through `Extensions.set(id, field, value)`, the existing personal settings writer and an atomic replacement of `~/.config/kuon/extensions.json`. `move` takes `-1` or `1`. The ordered list determines placement in each location. Version 1.1.0 validates exactly the earlier built-ins for ZIP backups. To keep rollback compatible, `sensors.json` holds the thermal record and its insertion index. The reader joins them into the same catalog. Portable Profile ZIPs store the combined list. If the new file is absent, KUON reads the previous `plugins.json` and supplies defaults for missing built-ins. It leaves the old file untouched for rollback.
 
 ```json
 {
